@@ -1,5 +1,5 @@
 // Service worker do Meu Personal: cache das páginas, dados e imagens dos exercícios para uso offline.
-const CACHE = "meupersonal-v4";
+const CACHE = "meupersonal-v5";
 
 self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", (event) => {
@@ -29,8 +29,9 @@ self.addEventListener("fetch", (event) => {
 
   // Páginas e assets do próprio app: rede primeiro, cache como reserva
   if (url.origin === self.location.origin) {
+    // cache: "no-cache" confirma com o servidor, para nunca abrir uma versão antiga depois de publicar
     event.respondWith(
-      fetch(req)
+      fetch(req, { cache: "no-cache" })
         .then((res) => {
           if (res.ok) caches.open(CACHE).then((c) => c.put(req, res.clone()));
           return res;
