@@ -5,6 +5,12 @@ compatibility_date = "2026-10-01"
 [vars]
 HASHIA_MODEL = "claude-sonnet-5-5"
 
+# Limite de mensagens por IP (gratuito): 20 pedidos por minuto
+[[ratelimits]]
+name = "LIMITE"
+namespace_id = "1001"
+simple = { limit = 20, period = 60 }
+
 # Segredos (não ficam no arquivo):
 #   npx wrangler secret put HASHIA_KEY   → a chave hsk_ da HashIA
-#   npx wrangler secret put APP_CODE     → um código que você inventa e digita no app (Configurar IA)
+#   (opcional) npx wrangler secret put APP_CODE → passa a exigir código no app; sem ele a conexão é automática

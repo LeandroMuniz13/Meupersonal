@@ -1,7 +1,7 @@
 "use client";
 
 import { FERRAMENTAS, executarFerramenta, type Acoes } from "@/lib/agente";
-import { configPadrao, rodarAgente, ErroIA, montarSistema, urlProxy, MODELOS_IA, type ConfigIA, type ContextoIA, type MsgIA } from "@/lib/ia";
+import { configPadrao, rodarAgente, ErroIA, montarSistema, MODELOS_IA, type ConfigIA, type ContextoIA, type MsgIA } from "@/lib/ia";
 import { useStored } from "@/lib/store";
 import { cn } from "@/lib/utils";
 import { Bot, Loader2, Wand2, Send, Settings2, Square, Trash2 } from "lucide-react";
@@ -29,10 +29,7 @@ export function PersonalIA({ contexto, acoes, pedido }: { contexto: ContextoIA; 
   const abortar = useRef<AbortController | null>(null);
   const fim = useRef<HTMLDivElement>(null);
 
-  const semCodigo = cfgPronta && !cfg.codigo.trim() && urlProxy(cfg).startsWith("https://");
-  useEffect(() => {
-    if (semCodigo) setConfig(true);
-  }, [semCodigo]);
+  // conexão automática: o Worker não exige código, então a configuração só abre se a pessoa pedir
   useEffect(() => {
     fim.current?.scrollIntoView({ behavior: "smooth", block: "end" });
   }, [msgs, gerando]);
@@ -117,8 +114,8 @@ export function PersonalIA({ contexto, acoes, pedido }: { contexto: ContextoIA; 
         <div className="space-y-3 rounded-3xl border border-zinc-800 bg-zinc-900/60 p-4">
           <h3 className="font-bold text-zinc-100">Configurar IA (HashIA)</h3>
           <label className="block space-y-1 text-xs font-semibold text-zinc-400">
-            Código de acesso
-            <input type="password" autoComplete="off" value={cfg.codigo} onChange={(e) => setCfg({ ...cfg, codigo: e.target.value })} placeholder="o código definido no Worker (APP_CODE)" className={campo} />
+            Código de acesso (opcional)
+            <input type="password" autoComplete="off" value={cfg.codigo} onChange={(e) => setCfg({ ...cfg, codigo: e.target.value })} placeholder="não precisa — conexão automática" className={campo} />
           </label>
           <label className="block space-y-1 text-xs font-semibold text-zinc-400">
             Endereço do servidor (opcional)
