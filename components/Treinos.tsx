@@ -3,15 +3,17 @@
 import { recomendar } from "@/lib/perfil";
 import { modelos } from "@/lib/planos";
 import type { Exercicio, Perfil, Rotina, Sessao } from "@/lib/types";
-import { fmtData, uid } from "@/lib/utils";
-import { fotoTreino } from "@/lib/fotosApp";
+import { cn, fmtData, uid } from "@/lib/utils";
+import { fotoApp, fotoTreino } from "@/lib/fotosApp";
 import { duracaoRotina, intensidadeRotina, musculosDaRotina } from "@/lib/musculos";
-import { ArrowDown, ArrowUp, CalendarDays, ClipboardList, Clock, Copy, Dumbbell, Lightbulb, Pencil, Play, Plus, RefreshCw, Sparkles, Trash2, Zap } from "lucide-react";
+import { ArrowDown, ArrowUp, BarChart3, CalendarDays, ClipboardList, Clock, Copy, Dumbbell, History, Lightbulb, Pencil, Plus, RefreshCw, Trash2, Zap } from "lucide-react";
 import { useCallback, useMemo, useState, type Dispatch, type SetStateAction } from "react";
 import { BodyMap } from "./BodyMap";
 import { ExercisePicker } from "./ExercisePicker";
 import { TreinoDetalhe } from "./TreinoDetalhe";
+import { SetaRedonda } from "./Inicio";
 import { Button, Empty, Modal } from "./ui";
+import { Carrossel, Foto, MetaChip, PhotoHero, PhotoRowCard, PillTabs, PlayIcon, SectionHeader } from "./premium";
 
 interface Props {
   mapa: Map<string, Exercicio>;
@@ -51,39 +53,23 @@ export function Treinos({ mapa, exercicios, rotinas, setRotinas, historico, onIn
   const RotinaCard = ({ r, recomendado }: { r: Rotina; recomendado?: boolean }) => {
     const quando = ultimaVez(r);
     const mus = musculosDaRotina(r, mapa);
-    const capa = fotoTreino(r, mapa, 700) ?? r.itens.map((i) => mapa.get(i.exId)?.imagens[0]).find(Boolean);
+    const capa = fotoTreino(r, mapa, 500) ?? r.itens.map((i) => mapa.get(i.exId)?.imagens[0]).find(Boolean);
     return (
-      <button
+      <PhotoRowCard
+        foto={capa}
+        titulo={r.nome}
+        subtitulo={mus.resumo}
         onClick={() => setAberta(r)}
-        className="group flex flex-col overflow-hidden rounded-3xl border border-zinc-800/80 bg-zinc-900/50 text-left transition hover:-translate-y-0.5 hover:border-lime-400/50"
-      >
-        <div className="relative h-36 w-full overflow-hidden">
-          {capa ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={capa} alt="" loading="lazy" className="foto-ex h-full w-full object-cover transition duration-500 group-hover:scale-105" />
-          ) : (
-            <span className="grid h-full place-items-center bg-zinc-900"><Dumbbell className="h-8 w-8 text-zinc-700" /></span>
-          )}
-          <div className="absolute inset-0 bg-gradient-to-t from-zinc-950 via-zinc-950/30 to-transparent" />
-          <div className="absolute left-3 top-3 flex gap-1.5">
-            {recomendado && <span className="rounded-full bg-lime-400 px-2.5 py-1 text-[11px] font-bold text-zinc-950">Recomendado</span>}
-            {quando && <span className="rounded-full bg-black/60 px-2.5 py-1 text-[11px] font-semibold text-zinc-200 backdrop-blur">Último: {quando}</span>}
-          </div>
-          <span className="absolute bottom-3 right-3 grid h-10 w-10 place-items-center rounded-full bg-lime-400 text-zinc-950 shadow-lg transition group-hover:scale-110">
-            <Play className="h-4 w-4 fill-current" />
-          </span>
-        </div>
-        <div className="flex flex-1 items-center gap-3 p-4 pt-3">
-          <div className="min-w-0 flex-1">
-            <p className="line-clamp-2 text-[11px] font-bold uppercase leading-snug tracking-wider text-lime-400">{mus.resumo}</p>
-            <h3 className="line-clamp-2 font-bold leading-snug text-white">{r.nome}</h3>
-            <p className="mt-1 flex items-center gap-1.5 text-xs text-zinc-500">
-              <Clock className="h-3.5 w-3.5" /> {duracaoRotina(r)} min • {intensidadeRotina(r, mapa)} • {r.itens.length} exercícios
-            </p>
-          </div>
-          <BodyMap compacto lado="frente" primarios={mus.primarios} secundarios={mus.secundarios} className="w-11 shrink-0" />
-        </div>
-      </button>
+        direita={<SetaRedonda />}
+        metas={
+          <>
+            {recomendado && <span className="rounded-full bg-lime-400 px-2 py-0.5 text-[11px] font-bold text-zinc-950">Recomendado</span>}
+            <MetaChip icon={<Clock />}>{duracaoRotina(r)} min</MetaChip>
+            <MetaChip icon={<BarChart3 />}>{intensidadeRotina(r, mapa)}</MetaChip>
+            {quando && <MetaChip icon={<History />}>{quando}</MetaChip>}
+          </>
+        }
+      />
     );
   };
 
@@ -117,63 +103,98 @@ export function Treinos({ mapa, exercicios, rotinas, setRotinas, historico, onIn
   const minhas = rotinas.filter((r) => !r.modelo);
   const [filtroMod, setFiltroMod] = useState<"todos" | "musculacao" | "calistenia" | "mobilidade" | "cardio">("todos");
 
+  const filtros = [
+    { id: "todos", label: "Todos" },
+    { id: "musculacao", label: "Força" },
+    { id: "calistenia", label: "Calistenia" },
+    { id: "mobilidade", label: "Mobilidade" },
+    { id: "cardio", label: "Cardio" }
+  ] as const;
+  const biblioteca = [...modelos]
+    .filter((r) => filtroMod === "todos" || modalidadeDe(r, mapa) === filtroMod)
+    .sort((a, b) => Number(rec?.rotinas.includes(b) ?? 0) - Number(rec?.rotinas.includes(a) ?? 0));
+
   return (
     <div className="space-y-8">
-      {perfil && rec ? (
-        <section className="rounded-3xl border border-lime-400/30 bg-gradient-to-br from-lime-400/10 via-zinc-900/60 to-zinc-900/60 p-5">
-          <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
-            <div>
-              <p className="text-xs font-bold uppercase tracking-widest text-lime-300">Plano para o seu nível</p>
-              <h2 className="text-xl font-black text-white">
-                {perfil.nivel} · {perfil.dias} treinos por semana
-              </h2>
-            </div>
-            <Button size="sm" variant="secondary" onClick={onAvaliar}>
-              <RefreshCw className="h-4 w-4" /> Refazer avaliação
-            </Button>
-          </div>
+      <header>
+        <h1 className="text-3xl font-bold text-white">Seus treinos</h1>
+        <p className="mt-1 text-sm text-zinc-400">Plano do seu nível, suas rotinas e programas prontos.</p>
+      </header>
 
+      {perfil && rec ? (
+        <section className="space-y-4">
           {treinoHoje ? (
-            <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-lime-400 p-4 text-zinc-950">
-              <div>
-                <p className="text-xs font-bold uppercase tracking-widest text-zinc-950/70">Hoje ({diaHoje}) · {musculosDaRotina(treinoHoje.rotina, mapa).resumo}</p>
-                <p className="font-display text-lg font-bold">{treinoHoje.rotina.nome}</p>
+            <PhotoHero foto={fotoTreino(treinoHoje.rotina, mapa, 1000)} altura="min-h-[280px]" className="grid">
+              <span className="w-fit rounded-full bg-lime-400 px-2.5 py-0.5 text-[11px] font-bold text-zinc-950">Hoje · {diaHoje}</span>
+              <h2 className="mt-2 text-2xl font-bold leading-tight text-white">{treinoHoje.rotina.nome}</h2>
+              <p className="mt-1 line-clamp-1 text-sm text-zinc-300">{musculosDaRotina(treinoHoje.rotina, mapa).resumo}</p>
+              <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
+                <MetaChip icon={<Clock />}>{duracaoRotina(treinoHoje.rotina)} min</MetaChip>
+                <MetaChip icon={<BarChart3 />}>{intensidadeRotina(treinoHoje.rotina, mapa)}</MetaChip>
+                <MetaChip icon={<Dumbbell />}>{treinoHoje.rotina.itens.length} exercícios</MetaChip>
               </div>
-              <button onClick={() => setAberta(treinoHoje.rotina)} className="inline-flex items-center gap-2 rounded-full bg-zinc-950 px-5 py-2.5 text-sm font-bold text-lime-300">
-                <Play className="h-4 w-4 fill-current" /> Ver treino de hoje
+              <button
+                onClick={() => setAberta(treinoHoje.rotina)}
+                className="mt-4 inline-flex w-fit items-center gap-2.5 rounded-full bg-lime-400 py-2 pl-2 pr-5 text-sm font-semibold text-zinc-950 shadow-[0_10px_36px_-10px] shadow-lime-400/70 transition hover:bg-lime-300"
+              >
+                <span className="grid h-8 w-8 place-items-center rounded-full bg-zinc-950 text-lime-400"><PlayIcon className="h-4 w-4" /></span>
+                Ver treino de hoje
               </button>
-            </div>
+            </PhotoHero>
           ) : (
-            <p className="mb-4 rounded-2xl border border-zinc-800 bg-zinc-950/50 p-3 text-sm text-zinc-400">
-              Hoje ({diaHoje}) é dia de descanso no seu plano. Se quiser treinar mesmo assim, escolha uma rotina abaixo.
-            </p>
+            <div className="flex items-center gap-3 rounded-[22px] border border-zinc-800/80 bg-zinc-900/70 p-4">
+              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-lime-400/15 text-lime-400"><CalendarDays className="h-5 w-5" /></span>
+              <p className="text-sm text-zinc-300">
+                Hoje ({diaHoje}) é dia de <b className="text-white">descanso</b> no seu plano. Se quiser treinar mesmo assim, escolha uma rotina abaixo.
+              </p>
+            </div>
           )}
 
-          <div className="mb-4 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
+          <div className="flex items-end justify-between gap-3">
+            <div className="min-w-0">
+              <h2 className="text-xl font-bold text-white">Plano da semana</h2>
+              <p className="text-sm text-zinc-400">{perfil.nivel} · {perfil.dias} treinos por semana</p>
+            </div>
+            <button onClick={onAvaliar} className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-zinc-800 px-3 py-1.5 text-xs font-semibold text-zinc-300 transition hover:border-zinc-600 hover:text-white">
+              <RefreshCw className="h-3.5 w-3.5" /> Refazer avaliação
+            </button>
+          </div>
+
+          <Carrossel>
             {rec.agenda.map((a) => {
               const mus = musculosDaRotina(a.rotina, mapa);
+              const ehHoje = a.dia === diaHoje;
               return (
                 <button
                   key={a.dia}
                   onClick={() => setAberta(a.rotina)}
-                  className={`flex flex-col rounded-2xl border p-3 text-left transition hover:border-lime-400/60 ${a.dia === diaHoje ? "border-lime-400 bg-lime-400/10" : "border-zinc-800 bg-zinc-950/50"}`}
+                  className={cn(
+                    "flex w-36 shrink-0 flex-col overflow-hidden rounded-[22px] border text-left transition sm:w-40",
+                    ehHoje ? "border-lime-400 bg-lime-400/10" : "border-zinc-800/80 bg-zinc-900/70 hover:border-zinc-700"
+                  )}
                 >
-                  <span className="flex items-center gap-1 text-xs font-black text-lime-300">
-                    <CalendarDays className="h-3.5 w-3.5" /> {a.dia}
-                  </span>
-                  <BodyMap compacto primarios={mus.primarios} secundarios={mus.secundarios} className="mx-auto my-2 w-24" />
-                  <span className="line-clamp-2 text-[11px] font-bold uppercase leading-snug tracking-wide text-lime-400/90">{mus.resumo}</span>
-                  <span className="line-clamp-2 text-xs font-semibold text-zinc-300">{a.rotina.nome}</span>
+                  <div className="relative h-24 w-full">
+                    <Foto src={fotoTreino(a.rotina, mapa, 400)} alt="" className="foto-ex absolute inset-0" />
+                    <div className="absolute inset-0 bg-gradient-to-t from-zinc-950/90 to-transparent" />
+                    <span className={cn("absolute left-2.5 top-2.5 rounded-full px-2 py-0.5 text-[11px] font-bold", ehHoje ? "bg-lime-400 text-zinc-950" : "bg-black/60 text-white backdrop-blur")}>
+                      {a.dia}{ehHoje ? " · hoje" : ""}
+                    </span>
+                    <BodyMap compacto lado="frente" primarios={mus.primarios} secundarios={mus.secundarios} className="absolute bottom-1.5 right-2 w-7" />
+                  </div>
+                  <div className="space-y-0.5 p-3">
+                    <p className="line-clamp-1 text-[11px] font-semibold uppercase tracking-wide text-lime-400">{mus.resumo}</p>
+                    <p className="line-clamp-2 font-display text-sm font-bold leading-snug text-white">{a.rotina.nome}</p>
+                  </div>
                 </button>
               );
             })}
-          </div>
+          </Carrossel>
 
           {rec.dicas.length > 0 && (
-            <ul className="space-y-1 text-sm text-zinc-300">
+            <ul className="space-y-2 rounded-[22px] border border-zinc-800/80 bg-zinc-900/70 p-4 text-sm text-zinc-300">
               {rec.dicas.map((d) => (
-                <li key={d} className="flex gap-2">
-                  <Lightbulb className="mt-0.5 h-4 w-4 shrink-0 text-amber-400" />
+                <li key={d} className="flex gap-2.5">
+                  <Lightbulb className="mt-0.5 h-4 w-4 shrink-0 text-lime-400" />
                   {d}
                 </li>
               ))}
@@ -181,78 +202,63 @@ export function Treinos({ mapa, exercicios, rotinas, setRotinas, historico, onIn
           )}
         </section>
       ) : (
-        <button
+        <PhotoRowCard
+          foto={fotoApp("onboarding", 400)}
+          titulo="Descubra seu nível e receba um plano"
+          subtitulo="9 perguntas rápidas sobre objetivo, rotina e testes de força."
           onClick={onAvaliar}
-          className="flex w-full items-center gap-4 rounded-3xl border border-lime-400/40 bg-lime-400/10 p-5 text-left transition hover:border-lime-400"
-        >
-          <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-lime-400 text-zinc-950">
-            <Sparkles className="h-6 w-6" />
-          </span>
-          <span>
-            <span className="block font-bold text-white">Descubra seu nível e receba um plano</span>
-            <span className="text-sm text-zinc-400">9 perguntas rápidas sobre objetivo, rotina e testes de força.</span>
-          </span>
-        </button>
+          direita={<SetaRedonda tom="lime" />}
+        />
       )}
 
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid grid-cols-2 gap-3">
         <button
           onClick={() => onIniciar(null)}
-          className="flex items-center gap-4 rounded-3xl border border-lime-400/30 bg-gradient-to-br from-lime-400/20 to-transparent p-5 text-left transition hover:border-lime-400/60"
+          className="flex flex-col gap-3 rounded-[22px] border border-lime-400 bg-lime-400 p-4 text-left text-zinc-950 shadow-[0_10px_30px_-12px] shadow-lime-400/70 transition active:scale-[0.98]"
         >
-          <span className="grid h-12 w-12 place-items-center rounded-2xl bg-lime-400 text-zinc-950"><Zap className="h-6 w-6" /></span>
+          <Zap className="h-6 w-6" />
           <span>
-            <span className="block font-bold text-white">Treino livre</span>
-            <span className="text-sm text-zinc-400">Comece agora e adicione exercícios no caminho.</span>
+            <span className="block font-display font-bold">Treino livre</span>
+            <span className="text-xs text-zinc-950/70">Comece agora e adicione exercícios no caminho.</span>
           </span>
         </button>
         <button
           onClick={() => setEditando({ id: uid(), nome: "Minha rotina", itens: [] })}
-          className="flex items-center gap-4 rounded-3xl border border-zinc-800 bg-zinc-900/60 p-5 text-left transition hover:border-zinc-600"
+          className="flex flex-col gap-3 rounded-[22px] border border-zinc-800/80 bg-zinc-900/70 p-4 text-left transition hover:border-zinc-700 active:scale-[0.98]"
         >
-          <span className="grid h-12 w-12 place-items-center rounded-2xl bg-zinc-800 text-zinc-200"><Plus className="h-6 w-6" /></span>
+          <Plus className="h-6 w-6 text-lime-400" />
           <span>
-            <span className="block font-bold text-white">Criar rotina</span>
-            <span className="text-sm text-zinc-400">Monte seu treino A/B/C com séries, reps e descanso.</span>
+            <span className="block font-display font-bold text-white">Criar rotina</span>
+            <span className="text-xs text-zinc-400">Monte seu treino A/B/C com séries, reps e descanso.</span>
           </span>
         </button>
       </div>
 
-      <section>
-        <h2 className="mb-3 text-lg font-black text-white">Minhas rotinas</h2>
+      <section className="space-y-3">
+        <SectionHeader titulo="Minhas rotinas" />
         {minhas.length === 0 ? (
           <Empty icon={<ClipboardList className="h-8 w-8" />} title="Você ainda não tem rotinas">
             Crie uma do zero ou personalize um dos modelos abaixo.
           </Empty>
         ) : (
-          <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+          <div className="grid gap-3 md:grid-cols-2">
             {minhas.map((r) => <RotinaCard key={r.id} r={r} />)}
           </div>
         )}
       </section>
 
-      <section>
-        <h2 className="mb-1 text-lg font-black text-white">Biblioteca de treinos</h2>
-        <p className="mb-3 text-sm text-zinc-500">Programas prontos feitos para os seus objetivos. Use como estão ou personalize.</p>
-        <div className="mb-3 flex gap-2 overflow-x-auto pb-1">
-          {(["todos", "musculacao", "calistenia", "mobilidade", "cardio"] as const).map((m) => (
-            <button
-              key={m}
-              onClick={() => setFiltroMod(m)}
-              className={`shrink-0 rounded-full border px-4 py-1.5 text-sm font-bold transition ${filtroMod === m ? "border-lime-400 bg-lime-400 text-zinc-950" : "border-zinc-800 bg-zinc-900 text-zinc-300 hover:border-zinc-600"}`}
-            >
-              {{ todos: "Todos", musculacao: "Força", calistenia: "Calistenia", mobilidade: "Mobilidade", cardio: "Cardio" }[m]}
-            </button>
+      <section className="space-y-3">
+        <div>
+          <h2 className="text-xl font-bold text-white">Biblioteca de treinos</h2>
+          <p className="mt-0.5 text-sm text-zinc-400">Programas prontos para os seus objetivos. Use como estão ou personalize.</p>
+        </div>
+        <PillTabs opcoes={[...filtros]} valor={filtroMod} onChange={setFiltroMod} />
+        <div className="grid gap-3 md:grid-cols-2">
+          {biblioteca.map((r) => (
+            <RotinaCard key={r.id} r={r} recomendado={rec?.rotinas.includes(r)} />
           ))}
         </div>
-        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-          {[...modelos]
-            .filter((r) => filtroMod === "todos" || modalidadeDe(r, mapa) === filtroMod)
-            .sort((a, b) => Number(rec?.rotinas.includes(b) ?? 0) - Number(rec?.rotinas.includes(a) ?? 0))
-            .map((r) => (
-              <RotinaCard key={r.id} r={r} recomendado={rec?.rotinas.includes(r)} />
-            ))}
-        </div>
+        {biblioteca.length === 0 && <p className="py-6 text-center text-sm text-zinc-400">Nenhum programa nesta categoria ainda.</p>}
       </section>
 
       <TreinoDetalhe

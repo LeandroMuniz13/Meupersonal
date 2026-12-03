@@ -36,3 +36,9 @@ Atualizado em 2026-12-03. App Next.js 15 (export estático), React 19, TS, Tailw
 - Orquestração reforçada (lib/agente.ts `criarExecutor`, lib/ia.ts parser/higienizar/detector de laço, ferramenta `editar_rotina`). Teste: `npx tsx scripts/teste-agente.mts` (39 verificações).
 - Dieta: campo de texto livre em "o que não come" → restricoes.alimentos ("queijo" não bloqueia leite/iogurte; "lactose" bloqueia laticínios).
 - Visual: escala tipográfica, safe-area do iPhone, nav inferior legível, FAB do cronômetro sem cobrir conteúdo, crédito no rodapé do Perfil.
+
+## 2026-12-03 (noite) — Visual premium
+- Novo `components/premium.tsx` (PillTabs, SegmentTabs, RoundAction, PhotoHero, PhotoRowCard, PhotoTile, Carrossel) — base do visual premium.
+- Redesenhadas: Início, Treinos, Detalhe do treino, Plano, Avaliações, Dieta, Treino em andamento (timer circular + checklist de séries), Detalhe do exercício (abas Como fazer/Músculos/Dicas), Biblioteca, Personal (chat).
+- Troca Rotinas/Skills/Biblioteca usa SegmentTabs; cronômetro flutuante só em Treinos/Exercícios.
+- Build estático validado (basePath /Meupersonal). Desenvolvido por Leandro Muniz.

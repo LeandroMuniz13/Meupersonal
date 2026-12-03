@@ -13,6 +13,7 @@ import { Inicio, type AbaApp } from "@/components/Inicio";
 import { Onboarding } from "@/components/Onboarding";
 import { Progresso } from "@/components/Progresso";
 import { RestTimer } from "@/components/RestTimer";
+import { SegmentTabs } from "@/components/premium";
 import { novoExercicioSessao, SessaoAtiva } from "@/components/SessaoAtiva";
 import { Skills } from "@/components/Skills";
 import { TreinoDetalhe } from "@/components/TreinoDetalhe";
@@ -320,6 +321,9 @@ export default function Home() {
                 onIniciar={iniciar}
                 onVerTreino={setTreinoAberto}
                 irPara={setAba}
+                progresso={progresso}
+                onReplanejar={replanejar}
+                backupAntigo={historico.length > 0 && (!ultimoBackup || Date.now() - new Date(ultimoBackup).getTime() > 14 * 24 * 3600 * 1000)}
               />
             )}
 
@@ -337,17 +341,15 @@ export default function Home() {
                 />
               ) : (
                 <div className="space-y-5">
-                  <div className="grid grid-cols-3 rounded-2xl border border-zinc-800 bg-zinc-900/60 p-1">
-                    {(["plano", "skills", "biblioteca"] as const).map((s) => (
-                      <button
-                        key={s}
-                        onClick={() => (s === "biblioteca" ? setAba("exercicios") : setSubTreino(s))}
-                        className={cn("rounded-xl py-2.5 text-sm font-bold transition", subTreino === s ? "bg-lime-400 text-zinc-950" : "text-zinc-400 hover:text-white")}
-                      >
-                        {s === "plano" ? "Rotinas" : s === "skills" ? "Skills" : "Biblioteca"}
-                      </button>
-                    ))}
-                  </div>
+                  <SegmentTabs
+                    opcoes={[
+                      { id: "plano", label: "Rotinas" },
+                      { id: "skills", label: "Skills" },
+                      { id: "biblioteca", label: "Biblioteca" }
+                    ]}
+                    valor={subTreino}
+                    onChange={(s) => (s === "biblioteca" ? setAba("exercicios") : setSubTreino(s))}
+                  />
                   {subTreino === "plano" ? (
                     <Treinos
                       mapa={mapa}
@@ -447,7 +449,7 @@ export default function Home() {
         onOpen={setDetalheId}
       />
 
-      {!(sessao && aba === "treinos") && <RestTimer />}
+      {!sessao && (aba === "treinos" || aba === "exercicios") && <RestTimer />}
 
       <ExerciseDetail
         ex={detalhe}

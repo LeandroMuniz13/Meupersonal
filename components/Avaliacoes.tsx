@@ -3,10 +3,13 @@
 import { andamento, fmtData, planoEmTexto } from "@/lib/plano";
 import type { AvaliacaoSalva } from "@/lib/types";
 import { cn } from "@/lib/utils";
-import { ClipboardCheck, ClipboardList, Copy, FileText, Plus, Trash2 } from "lucide-react";
+import { Check, ClipboardCheck, ClipboardList, Copy, FileText, Plus, Trash2 } from "lucide-react";
+import { fotoApp } from "@/lib/fotosApp";
 import { useState } from "react";
 import { PlanoView } from "./PlanoView";
 import { Button, Modal } from "./ui";
+import { PhotoHero, PhotoRowCard } from "./premium";
+import { SetaRedonda } from "./Inicio";
 
 const kg = (v: number) => v.toLocaleString("pt-BR", { maximumFractionDigits: 1 });
 
@@ -39,51 +42,75 @@ export function Avaliacoes({
   const atual = ordenadas[0];
 
   return (
-    <section className="space-y-3">
-      <div className="flex items-center justify-between gap-3">
-        <h2 className="text-lg font-black text-white">Avaliações e plano</h2>
-        <Button size="sm" variant="secondary" onClick={onNova}>
+    <section className="space-y-4">
+      <div className="flex items-end justify-between gap-3">
+        <div className="min-w-0">
+          <h2 className="text-xl font-bold text-white">Avaliações e plano</h2>
+          <p className="text-sm text-zinc-400">Seu plano atual e o histórico das avaliações.</p>
+        </div>
+        <button onClick={onNova} className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-lime-400 px-3.5 py-2 text-xs font-bold text-zinc-950 shadow-[0_0_24px_-6px] shadow-lime-400/60 transition hover:bg-lime-300">
           <Plus className="h-4 w-4" /> Nova avaliação
-        </Button>
+        </button>
       </div>
 
       {!atual ? (
-        <button onClick={onNova} className="w-full rounded-3xl border border-lime-400/40 bg-lime-400/10 p-5 text-left">
-          <p className="font-bold text-white">Nenhuma avaliação salva ainda</p>
-          <p className="text-sm text-zinc-400">Faça a avaliação para gerar seu plano completo: objetivos, prazo, fases e reavaliações.</p>
-        </button>
+        <PhotoRowCard
+          foto={fotoApp("onboarding", 400)}
+          titulo="Nenhuma avaliação salva ainda"
+          subtitulo="Faça a avaliação para gerar seu plano completo: objetivos, prazo, fases e reavaliações."
+          onClick={onNova}
+          direita={<SetaRedonda tom="lime" />}
+        />
       ) : (
         <>
-          <button onClick={() => onAbrir(atual)} className="w-full rounded-3xl border border-lime-400/40 bg-gradient-to-br from-lime-400/15 to-transparent p-4 text-left transition hover:border-lime-400">
-            <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-lime-400">Plano atual</p>
-            <p className="mt-1 text-lg font-black text-white">{atual.plano.titulo}</p>
-            {(() => {
-              const and = andamento(atual.plano);
-              return (
-                <>
-                  <div className="mt-3 h-2 overflow-hidden rounded-full bg-zinc-800">
+          {(() => {
+            const and = andamento(atual.plano);
+            return (
+              <button onClick={() => onAbrir(atual)} className="group block w-full text-left">
+                <PhotoHero foto={fotoApp("onboarding", 900)} altura="min-h-[230px]" className="grid transition group-hover:border-lime-400/60">
+                  <span className="w-fit rounded-full bg-lime-400 px-2.5 py-0.5 text-[11px] font-bold text-zinc-950">Plano atual</span>
+                  <p className="mt-2 font-display text-xl font-bold leading-snug text-white [text-wrap:balance]">{atual.plano.titulo}</p>
+                  <div className="mt-3 h-2 overflow-hidden rounded-full bg-white/10">
                     <div className="h-full rounded-full bg-lime-400" style={{ width: `${and.pct}%` }} />
                   </div>
-                  <p className="mt-1.5 text-xs text-zinc-400">
-                    {and.concluido ? "Concluído: hora de reavaliar" : `Semana ${and.semana} de ${atual.plano.semanas} · fase ${and.fase.nome}`}
-                  </p>
-                </>
-              );
-            })()}
-            <span className="mt-3 inline-flex items-center gap-1.5 text-sm font-bold text-lime-300">
-              <FileText className="h-4 w-4" /> Ver plano completo
-            </span>
-          </button>
+                  <div className="mt-2 flex items-center justify-between gap-3">
+                    <p className="text-xs text-zinc-300">
+                      {and.concluido ? "Concluído: hora de reavaliar" : `Semana ${and.semana} de ${atual.plano.semanas} · fase ${and.fase.nome}`}
+                    </p>
+                    <span className="inline-flex shrink-0 items-center gap-1.5 text-sm font-semibold text-lime-300">
+                      <FileText className="h-4 w-4" /> Ver plano
+                    </span>
+                  </div>
+                </PhotoHero>
+              </button>
+            );
+          })()}
 
-          <div className="overflow-hidden rounded-3xl border border-zinc-800">
+          <div className="space-y-2">
             {ordenadas.map((a, i) => {
               const ant = ordenadas[i + 1];
               const p = a.perfil;
+              const ehAtual = i === 0;
               return (
-                <div key={a.id} className={cn("flex items-center gap-3 bg-zinc-900/50 p-3", i > 0 && "border-t border-zinc-800")}>
+                <div
+                  key={a.id}
+                  className={cn(
+                    "flex items-center gap-3 rounded-[22px] border p-3 transition",
+                    ehAtual ? "border-lime-400 bg-lime-400/10" : "border-zinc-800/80 bg-zinc-900/70"
+                  )}
+                >
+                  <span
+                    className={cn(
+                      "grid h-6 w-6 shrink-0 place-items-center rounded-full border-2",
+                      ehAtual ? "border-lime-400 bg-lime-400 text-zinc-950" : "border-zinc-700"
+                    )}
+                    aria-label={ehAtual ? "Avaliação atual" : undefined}
+                  >
+                    {ehAtual && <Check className="h-3.5 w-3.5" strokeWidth={3} />}
+                  </span>
                   <button onClick={() => onAbrir(a)} className="min-w-0 flex-1 text-left">
-                    <p className="text-sm font-bold text-zinc-100">
-                      {fmtData(p.data)} <span className="font-semibold text-zinc-500">· {p.nivel}</span>
+                    <p className="text-sm font-semibold text-white">
+                      {fmtData(p.data)} <span className="font-medium text-zinc-400">· {p.nivel}</span>
                     </p>
                     <p className="text-xs tabular-nums text-zinc-400">
                       {kg(p.peso)} kg {ant && <Delta v={p.peso - ant.perfil.peso} unidade=" kg" inverter={p.objetivo === "emagrecer"} />} · ~{p.gordura}% gordura{" "}
@@ -107,7 +134,7 @@ export function Avaliacoes({
                       </Button>
                     </span>
                   ) : (
-                    <button onClick={() => setExcluindo(a.id)} aria-label="Excluir avaliação" className="grid h-10 w-10 shrink-0 place-items-center rounded-xl text-zinc-500 hover:bg-zinc-800 hover:text-red-300">
+                    <button onClick={() => setExcluindo(a.id)} aria-label="Excluir avaliação" className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-zinc-500 transition hover:bg-white/10 hover:text-red-300">
                       <Trash2 className="h-4 w-4" />
                     </button>
                   )}
@@ -115,7 +142,7 @@ export function Avaliacoes({
               );
             })}
           </div>
-          <p className="text-xs text-zinc-500">As avaliações ficam salvas neste aparelho. Use “Copiar plano em texto” para guardar uma cópia onde quiser.</p>
+          <p className="text-xs text-zinc-400">As avaliações ficam salvas neste aparelho. Use “Copiar plano em texto” para guardar uma cópia onde quiser.</p>
         </>
       )}
     </section>
@@ -155,9 +182,9 @@ export function PlanoSheet({ avaliacao, onClose }: { avaliacao: AvaliacaoSalva |
             ["Gordura", `~${p.gordura}%`],
             ["Calorias", `${avaliacao.kcal.toLocaleString("pt-BR")} kcal`]
           ].map(([r, v]) => (
-            <div key={r} className="rounded-2xl border border-zinc-800 bg-zinc-900/60 p-3">
-              <p className="text-[11px] font-bold uppercase tracking-wider text-zinc-500">{r}</p>
-              <p className="font-black tabular-nums text-white">{v}</p>
+            <div key={r} className="rounded-[22px] border border-zinc-800/80 bg-zinc-900/70 p-3">
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">{r}</p>
+              <p className="font-display font-bold tabular-nums text-white">{v}</p>
             </div>
           ))}
         </div>
@@ -165,7 +192,7 @@ export function PlanoSheet({ avaliacao, onClose }: { avaliacao: AvaliacaoSalva |
         <PlanoView plano={avaliacao.plano} />
 
         <div className="space-y-2">
-          <Button size="lg" variant="secondary" className="w-full" onClick={copiar}>
+          <Button size="lg" variant="secondary" className="w-full rounded-full" onClick={copiar}>
             {copiado === "ok" ? <ClipboardCheck className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
             {copiado === "ok" ? "Plano copiado" : "Copiar plano em texto"}
           </Button>
