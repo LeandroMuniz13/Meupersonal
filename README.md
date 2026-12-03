@@ -1,91 +1,162 @@
-# Meu Personal — Musculação e Calistenia
+# Meu Personal — Treino, Dieta e Personal com IA
 
-App de treino (PWA) com **876 exercícios** do dataset aberto [yuhonas/free-exercise-db](https://github.com/yuhonas/free-exercise-db) (domínio público), com imagens de execução, mapa muscular e registro de treinos. Tudo em português e funcionando offline depois do primeiro acesso.
+App de treino, dieta e evolução (PWA) com um **Personal de IA que conversa e age no app**. Em português, feito para celular, funciona offline depois do primeiro acesso.
 
-## O que tem
+- **App:** https://leandromuniz13.github.io/Meupersonal/
+- **Código:** https://github.com/LeandroMuniz13/Meupersonal
+- **Uso:** pessoal, família e amigos. Sem login: os dados de cada pessoa ficam só no aparelho dela (`localStorage`, chaves `fitbio:*`), com backup manual.
+
+Desenvolvido por Leandro Muniz.
+
+---
+
+## 1. Arquitetura
+
+| Camada | Como é |
+| --- | --- |
+| Front-end | Next.js 15 com exportação estática (`output: "export"`), React 19, TypeScript, Tailwind |
+| Hospedagem | GitHub Pages, publicado por GitHub Actions (`.github/workflows/pages.yml`) a cada push na `main`. `basePath` = `/Meupersonal` |
+| Fontes | Locais via `@fontsource` (Inter e Sora). O build no CI não alcança o Google Fonts |
+| Offline | `public/sw.js`, cache `meupersonal-v5`, rede primeiro com `fetch(req, { cache: "no-cache" })`: abre sempre a versão mais nova e funciona sem internet |
+| IA | Cloudflare Worker `meu-personal-ia` (`worker/`) que repassa para a API HashIA (formato OpenAI, só stream SSE) |
+
+### Worker da IA (`worker/meu-personal-ia.js`)
+- A chave da API fica **só** como segredo do Worker (`HASHIA_KEY`). Nunca no app nem no repositório (o repositório é público).
+- Aceita só as origens do site e de `localhost:3000`; exige o header `Origin`.
+- Limite de 20 mensagens por minuto por IP (binding de rate limit `LIMITE`). Não há limite diário.
+- `max_tokens`: o app pede 3000 e o Worker limita a 3000.
+- Injeta no prompt uma "regra do servidor" de escopo (só treino e nutrição), que a IA não consegue desligar.
+- Modelo padrão: `claude-sonnet-5-5` (variável `HASHIA_MODEL`).
+
+---
+
+## 2. Funcionalidades
 
 | Aba | Recursos |
 | --- | --- |
-| **Exercícios** | Busca em português (“supino”, “barra fixa”, “glúteo”…), filtro tocando no músculo do corpo, modalidade (Musculação / Calistenia / Mobilidade / Cardio), nível, equipamento e favoritos |
-| **Detalhe** | Animação início→fim, câmera lenta, mapa muscular (principais × auxiliares), passo a passo com tradução para PT, dicas de ouro, erros comuns, exercícios mais fáceis/difíceis, vídeo do YouTube salvo por exercício |
-| **Treinos** | 6 modelos prontos (Calistenia iniciante/intermediário, Push/Pull/Legs, Core), criar e editar rotinas, treino livre, registro de carga × reps por série, “última vez” de cada exercício, descanso automático com bip/vibração |
-| **Skills** | Escadas de progressão: Muscle-up, Flexão com um braço, Paralelas, Parada de mão, Pistol squat, L-sit, Front lever |
-| **Progresso** | Treinos, semanas seguidas, séries, horas, mapa de calor dos músculos (7 dias), músculos esquecidos, treinos por semana, recordes pessoais e histórico |
+| **Início** | Treino de hoje, metas do dia, plano da semana, atalhos, aviso de backup, botão "Replanejar com a IA" |
+| **Treinos** | Rotinas (prontas e personalizadas), Skills de calistenia e Biblioteca. Treino em andamento com cronômetro circular de descanso, checklist de séries, carga × reps e "última vez" |
+| **Biblioteca** | ~215 exercícios curados, nomes e passo a passo em português, filtro por mapa do corpo e chips de músculo, nível, equipamento e favoritos. Detalhe com abas Como fazer / Músculos / Dicas e ilustrações animadas |
+| **Dieta** | Metas de kcal, proteína, carbo, gordura e água. Questionário (tipo de dieta, grupos que evita, alimentos que não come em texto livre, 3/4/5 refeições, whey). Cardápio com comida de verdade, opções por refeição, água e refeições feitas |
+| **Progresso** | Peso, cintura, fotos antes/depois, treinos por semana, mapa de calor, ritmo de perda e aderência à dieta |
+| **Personal** | Chat com a IA, que também executa ações no app (seção 4) |
+| **Perfil** | Dados da avaliação, cor do app, metas, restrições (alimentos, exercícios, observações) e backup |
 
-Os dados ficam no `localStorage` do navegador (cada aparelho tem o seu).
+**Avaliação física (~3 min):** sexo, idade, peso, altura, objetivo, % de gordura (fotos de referência ou fita métrica), meta de gordura, local, dias por semana, experiência, testes (flexões, barras, agachamentos, prancha) e lesões. Gera nível, metas e um plano em 4 fases (8 a 52 semanas) com reavaliações a cada 4 semanas.
 
-## Como rodar
+**Visual:** tema escuro com destaque verde-limão, cards com foto, abas em pílula, botões redondos. Componentes em `components/premium.tsx`.
+
+---
+
+## 3. Cálculos nutricionais (`lib/nutricao.ts`)
+
+Entradas validadas: idade 14–90, peso 35–250 kg, altura 130–220 cm.
+
+1. **Taxa metabólica basal (Mifflin-St Jeor):** `10×peso + 6,25×altura(cm) − 5×idade + 5` (homem) ou `− 161` (mulher).
+2. **Gasto diário** = TMB × fator pelos dias de treino: 2 = 1,375 · 3 = 1,45 · 4 = 1,5 · 5 = 1,6 · 6 = 1,7.
+3. **Objetivo:**
+   - Emagrecer com gordura acima da meta: −20% (−25% se gordura ≥ 28% H / ≥ 36% M).
+   - Hipertrofia: +10% com gordura baixa (≤ 20% H / ≤ 28% M), 0% no meio, −10% com muita gordura.
+   - Outros objetivos com gordura acima da meta: −15%. Senão, manutenção.
+4. **Piso:** nunca menos que **1.500 kcal (homem) / 1.200 kcal (mulher)**. Ajustes da IA (±500 kcal) também respeitam o piso (`lib/progresso.ts → aplicarAjuste`).
+5. **Macros** (`distribuirMacros`, sempre cabem nas calorias):
+   - Proteína = mín(2,0 g/kg de peso, 2,6 g/kg de massa magra).
+   - Gordura = 25% das kcal, mínimo 0,5 g/kg.
+   - Carboidrato = o resto (mínimo 50 g). Se não couber, a proteína é reduzida (mínimo 40 g).
+6. **Água** = 35 ml/kg em copos de 250 ml, teto de 4,5 L.
+7. **% de gordura pela fita (Marinha dos EUA, em cm)**, aceita só resultados entre 3% e 60%:
+   - homem: `495 / (1,0324 − 0,19077×log10(cintura − pescoço) + 0,15456×log10(altura)) − 450`
+   - mulher: `495 / (1,29579 − 0,35004×log10(cintura + quadril − pescoço) + 0,221×log10(altura)) − 450`
+8. **Projeção:** ritmo = déficit diário × 7 / 7.700 kcal por kg, entre 0,2 kg e mín(1 kg, 1% do peso) por semana. Peso meta = massa magra / (1 − meta de gordura).
+
+**Exemplo conferido à mão:** homem, 30 anos, 90 kg, 178 cm, 25% de gordura, meta 15%, emagrecer, 4 dias → TMB 1.868 · gasto 2.801 · meta **2.240 kcal** · proteína 176 g · gordura 62 g · carbo 245 g · ~0,51 kg/semana.
+
+**Validação:** 64 milhões de perfis testados com a regra anterior (mínimo 1.100 kcal, nenhum valor inválido). Com as regras atuais, 8,8 milhões de perfis: nenhuma meta abaixo do piso, macros nunca acima das calorias, ritmo nunca acima de 1% do peso por semana. Fórmulas revisadas contra Mifflin-St Jeor (Frankenfield, 2005), ISSN e Hodgdon & Beckett.
+
+---
+
+## 4. Personal de IA (`lib/ia.ts`, `lib/agente.ts`)
+
+- **Function calling** com laço de agente: até 10 passos por mensagem, chamadas paralelas, detector de repetição (3 chamadas iguais param o laço), argumentos higienizados e erros devolvidos à IA para ela corrigir.
+- **Contexto no prompt:** perfil, metas, preferências e restrições da dieta, plano, rotinas, últimos treinos, progresso e a lista de exercícios do app.
+- **Escopo:** só personal trainer, nutricionista e nutrólogo (dicas gerais). Outros assuntos são recusados em uma frase. Regra no app e reforçada no Worker.
+- **Calorias:** a IA só cita a meta calculada pelo app, nunca indica menos que o piso e deixa claro quando um número é de uma refeição, não do dia.
+- **Segurança:** dor ou sintoma de alerta → orientar procurar médico.
+- **21 ferramentas:** `ver_estado`, `navegar`, `buscar_exercicios`, `filtrar_exercicios_por_musculo`, `abrir_exercicio`, `salvar_rotina`, `editar_rotina`, `excluir_rotina` (só após confirmação), `iniciar_treino`, `definir_dieta`, `marcar_refeicao`, `definir_refeicao_do_dia`, `registrar_agua`, `registrar_peso`, `favoritar_exercicio`, `abrir_avaliacao`, `abrir_plano`, `definir_restricoes`, `ajustar_metas` (±500 kcal, −40 a +60 g de proteína), `atualizar_perfil`, `definir_tema`.
+- **`definir_refeicao_do_dia`:** a IA monta uma refeição de hoje (até 6 itens com kcal e proteína estimados). Serve para registrar o que a pessoa comeu fora do plano e para replanejar uma refeição. Aparece na Dieta como "Montada pelo seu Personal".
+- **Regra do provedor:** a API recusa ("Failed to parse the function call arguments") chamadas com argumentos vazios `{}`. Por isso toda ferramenta tem pelo menos um campo obrigatório (as sem dados próprios usam `motivo`; `ver_estado` usa `secao`). Se o erro aparecer, o app tenta de novo uma vez; se falhar, mostra uma mensagem em português.
+- **Testes:** `npx tsx scripts/teste-agente.mts` (49 verificações com IA simulada). Testado também com a IA real no site.
+
+---
+
+## 5. Segurança e privacidade
+
+- Nenhuma chave ou senha em arquivo do repositório. Segredos só no Worker.
+- Dados e fotos ficam só no aparelho de cada pessoa.
+- Qualquer pessoa com o link usa a IA na cota do dono (limite por minuto, sem limite diário).
+
+---
+
+## 6. Limitações conhecidas
+
+- Aceita pessoas de 14 a 17 anos sem aviso específico; nada específico para gestantes e lactantes.
+- Fator de atividade não cobre 0–1 dia de treino (o mínimo do app é 2 dias).
+- Kcal e proteína das refeições montadas pela IA são estimativas do modelo.
+- Sem limite diário de uso da IA por pessoa e sem sincronização entre aparelhos.
+
+---
+
+## 7. Como rodar e publicar
 
 ```powershell
 npm install
-npm run dev
+npm run dev          # http://localhost:3000
+npm run dev:celular  # acessar pelo celular na mesma rede (http://IP-DO-PC:3000)
 ```
 
-Abra http://localhost:3000
+**Publicar o app:** `git add -A`, `git commit -m "..."`, `git push`. O GitHub Actions publica em ~2 minutos.
 
-### Acessar pelo celular (mesma rede Wi-Fi)
+**Worker da IA** (PowerShell, dentro de `worker/`):
 
 ```powershell
-npm run dev:celular
+npx.cmd wrangler login
+npx.cmd wrangler deploy
+npx.cmd wrangler secret put HASHIA_KEY
 ```
 
-Descubra o IP do PC com `ipconfig` (ex.: 192.168.0.10) e abra `http://192.168.0.10:3000` no celular. Se não abrir, libere a porta 3000 no Firewall do Windows.
+**Teste local da IA:** `npm run ia-proxy` sobe o mesmo Worker em http://localhost:8787 (precisa da variável `HASHIA_KEY` no terminal).
 
-### Publicar de graça (acesso de qualquer lugar + instalar como app)
+---
 
-O projeto gera um site estático (`npm run build` → pasta `out/`).
-
-- **Vercel**: importe o repositório em vercel.com → Deploy. Pronto.
-- **Netlify**: arraste a pasta `out/` em app.netlify.com/drop.
-- **GitHub Pages** (jeito automático, já configurado): suba esta pasta como um repositório no GitHub (branch `main`), vá em **Settings → Pages → Source: GitHub Actions**. A cada `git push` o workflow `.github/workflows/pages.yml` compila e publica em `https://SEU-USUARIO.github.io/NOME-DO-REPO/`. O `basePath` é definido sozinho a partir do nome do repositório.
-
-Depois de publicado, no celular use “Adicionar à tela inicial” para instalar como app.
-
-## Personal com IA (HashIA) — orquestra o app inteiro
-
-A aba **Personal** é um chat com uma IA que age como personal trainer e **opera o app por function calling**: navega entre abas, filtra exercícios por músculo, cria/edita/apaga rotinas, inicia treino, responde o questionário da dieta, marca refeições, registra água e peso, favorita exercícios e abre avaliação/plano.
-
-O navegador não consegue chamar a API da HashIA direto (CORS fechado) e a chave `hsk_` nunca fica no app. Mesmo padrão do Nômade Bilíngue: um **Cloudflare Worker** guarda a chave como segredo.
-
-1. `cd worker` e `npx wrangler login`
-2. `npx wrangler deploy` (cria `https://meu-personal-ia.<sua-conta>.workers.dev`)
-3. `npx wrangler secret put HASHIA_KEY` (cole a chave `hsk_`)
-4. `npx wrangler secret put APP_CODE` (um código que você inventa)
-5. No app: aba Personal → engrenagem → digite o código de acesso. Se o endereço do Worker for outro, ajuste `WORKER_PADRAO` em `lib/ia.ts` (ou preencha "Endereço do servidor").
-
-Para testar no PC sem Cloudflare: `$env:HASHIA_KEY="hsk_..."; $env:APP_CODE="meu-codigo"; npm run ia-proxy` (sobe o mesmo Worker em http://localhost:8787).
-
-O Worker só aceita origens do GitHub Pages do dono e localhost (lista `ORIGENS` em `worker/meu-personal-ia.js`), só o endpoint de chat e limita o tamanho.
-
-## Atualizar a base de exercícios
-
-```powershell
-npm run update-data
-```
-
-## Estrutura
+## 8. Estrutura
 
 ```
-app/            página e layout (Next.js App Router, export estático)
-components/     Explorar, ExerciseDetail, Player, BodyMap, Treinos, SessaoAtiva, Skills, Progresso, RestTimer
-lib/            dados (exercises, i18n, planos, skills), biomecânica, timer, tradução, localStorage
-public/data/    exercises.json (cópia local do dataset)
-public/sw.js    service worker (offline)
+app/            página única e layout (export estático)
+components/     telas (Inicio, Treinos, SessaoAtiva, Dieta, Progresso, PersonalIA, PerfilTela, Onboarding…) e premium.tsx
+lib/            nutricao, perfil, plano, progresso, agente (ferramentas da IA), ia (prompt e laço), exercícios, i18n
+public/         dados dos exercícios, ilustrações, sw.js, manifest
+worker/         Cloudflare Worker da IA
+scripts/        testes do agente, proxy local, atualização de dados
 ```
 
-## Publicar como artifact (claude.ai)
+---
 
-`node scripts/build-artifact.mjs` baixa fotos e imagens para `public/media/`, compila com caminhos relativos e gera `out/` pronta para publicar (a pasta `_next` vira `nx`, porque o artifact reserva nomes com `_`). Depois do build, reinicie o `npm run dev`.
+## 9. Pontos para avaliação
+
+1. Os cálculos da seção 3 estão corretos e seguros? Algum caso perigoso que passou?
+2. As regras de déficit, superávit e os pisos fazem sentido para quem treina 2 a 6 vezes por semana?
+3. A forma como a IA age no app é segura? Que pedidos poderiam fazer a IA alterar algo indevido?
+4. O escopo e as regras do prompt resistem a pedidos fora do escopo ou a tentativas de mudar as regras?
+5. Riscos de custo e abuso da IA com o link público. Que limite seria recomendado?
+6. O que falta para o app ser realmente útil para um iniciante que quer emagrecer?
+7. Quais seriam as 10 melhorias prioritárias?
+
+---
 
 ## Créditos
 
-- Ilustrações de exercícios: Exercise data by [RepDB](https://repdb.co) — usadas apenas dentro do app (sem redistribuir o dataset).
+- Exercícios e imagens: [free-exercise-db](https://github.com/yuhonas/free-exercise-db) (domínio público).
+- Ilustrações de exercícios: Exercise data by [RepDB](https://repdb.co), usadas só dentro do app (sem redistribuir o dataset).
+- Fotos: [Unsplash](https://unsplash.com) (licença Unsplash).
 
-- Exercícios e imagens: [free-exercise-db](https://github.com/yuhonas/free-exercise-db).
-- Fotos editoriais: [Unsplash](https://unsplash.com) (licença Unsplash).
-
-## Integração, perfil e replanejamento
-
-- **Perfil**: dados da avaliação, cor do app (verde ou vermelho), metas do dia, restrições (alimentos que não come, exercícios que não faz, observações) e backup (exportar/importar/apagar).
-- **Restrições**: o cardápio e a Biblioteca respeitam o que você marcou; o Personal também (diga no chat "não como camarão" e ele registra).
-- **Replanejamento**: o app calcula o ritmo do peso, treinos por semana e aderência à dieta. O botão "Replanejar com a IA" (Início e Progresso) faz o Personal ajustar calorias/proteína, rotinas e dieta (ferramentas `ajustar_metas`, `salvar_rotina`, `definir_dieta`). O ajuste aparece no Perfil e pode ser desfeito.
+Desenvolvido por Leandro Muniz.
