@@ -1,4 +1,4 @@
-import type { Metas } from "./nutricao";
+import { distribuirMacros, type Metas } from "./nutricao";
 import type { Perfil, Pesagem, Sessao } from "./types";
 import { inicioSemana } from "./utils";
 
@@ -30,10 +30,13 @@ export interface DiaResumo {
 
 export function aplicarAjuste(m: Metas, a: AjusteMetas | null): Metas {
   if (!a || (!a.kcal && !a.proteina)) return m;
-  const kcal = Math.max(1100, m.kcal + a.kcal);
-  const proteina = Math.max(40, m.proteina + a.proteina);
-  const carbo = Math.max(50, Math.round((kcal - proteina * 4 - m.gordura * 9) / 4));
-  return { ...m, kcal, proteina, carbo, estrategia: `${m.estrategia} Ajuste do Personal: ${a.kcal >= 0 ? "+" : ""}${a.kcal} kcal (${a.motivo}).` };
+  // nunca abaixo do mínimo seguro da pessoa (1500 kcal homem / 1200 kcal mulher)
+  const kcal = Math.max(m.piso ?? 1200, m.kcal + a.kcal);
+  const base = m.peso && m.massaMagra ? distribuirMacros(kcal, m.peso, m.massaMagra) : { proteina: m.proteina, gordura: m.gordura, carbo: m.carbo };
+  const proteina = Math.max(40, Math.min(base.proteina + a.proteina, Math.floor((kcal - base.gordura * 9 - 200) / 4)));
+  const gordura = base.gordura;
+  const carbo = Math.max(50, Math.round((kcal - proteina * 4 - gordura * 9) / 4));
+  return { ...m, kcal, proteina, gordura, carbo, estrategia: `${m.estrategia} Ajuste do Personal: ${a.kcal >= 0 ? "+" : ""}${a.kcal} kcal (${a.motivo}).` };
 }
 
 export interface ResumoProgresso {

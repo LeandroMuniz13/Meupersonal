@@ -274,7 +274,7 @@ export default function Home() {
     <SexoCorpoContext.Provider value={perfil?.sexo ?? "M"}>
     <div className="min-h-screen pb-[calc(10rem+env(safe-area-inset-bottom))] md:pb-10">
       <header className="sticky top-0 z-30 border-b border-zinc-900 bg-[#09090b]/90 pt-[env(safe-area-inset-top)] backdrop-blur-xl">
-        <div className="mx-auto flex h-16 max-w-6xl items-center gap-3 px-4 md:h-[72px] lg:gap-4">
+        <div className="mx-auto flex h-16 max-w-6xl items-center gap-2 px-4 min-[360px]:gap-3 md:h-[72px] lg:gap-4">
           <button onClick={() => setAba("inicio")} className="flex shrink-0 items-center gap-2">
             <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-lime-400 text-zinc-950"><Dumbbell className="h-5 w-5" /></span>
             <span className="whitespace-nowrap font-display text-lg font-bold leading-none text-white">Meu <span className="text-lime-400">Personal</span></span>
@@ -293,12 +293,12 @@ export default function Home() {
           <button
             onClick={() => (perfil ? setAba("perfil") : setAvaliacaoAberta(true))}
             className={cn(
-              "ml-auto flex shrink-0 items-center gap-2 whitespace-nowrap rounded-2xl border px-3 py-2 text-xs font-semibold transition",
+              "ml-auto flex min-w-0 shrink items-center gap-1.5 whitespace-nowrap rounded-2xl border px-2.5 py-2 text-xs font-semibold transition min-[360px]:gap-2 min-[360px]:px-3",
               perfil ? "border-zinc-800 text-zinc-300 hover:border-zinc-600 md:max-lg:hidden" : "border-lime-400/50 bg-lime-400/10 text-lime-200"
             )}
           >
             {perfil ? <UserRound className="h-4 w-4 text-lime-400" /> : <Sparkles className="h-4 w-4" />}
-            {perfil ? perfil.nivel : "Fazer avaliação"}
+            <span className="truncate">{perfil ? perfil.nivel : "Fazer avaliação"}</span>
           </button>
         </div>
       </header>

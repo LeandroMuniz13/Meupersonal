@@ -13,6 +13,25 @@ export interface Metas {
   carbo: number; // g
   agua: number; // ml
   estrategia: string;
+  /** mínimo seguro de kcal para esta pessoa (por sexo; nunca abaixo disso, nem com ajuste) */
+  piso?: number;
+  /** base para redistribuir os macros quando há ajuste */
+  peso?: number;
+  massaMagra?: number;
+}
+
+/**
+ * Proteína, gordura e carboidrato que SEMPRE cabem nas calorias:
+ * proteína = mín(2 g/kg, 2,6 g/kg de massa magra); gordura = 25% das kcal (mín. 0,5 g/kg);
+ * carboidrato = o resto (mín. 50 g). Se não couber, a proteína cede primeiro.
+ */
+export function distribuirMacros(kcal: number, peso: number, massaMagra: number) {
+  const gordura = Math.round(Math.max(0.5 * peso, (0.25 * kcal) / 9));
+  let proteina = Math.round(Math.min(2 * peso, 2.6 * massaMagra));
+  const sobraMin = 50 * 4;
+  if (proteina * 4 + gordura * 9 + sobraMin > kcal) proteina = Math.max(40, Math.floor((kcal - gordura * 9 - sobraMin) / 4));
+  const carbo = Math.max(50, Math.round((kcal - proteina * 4 - gordura * 9) / 4));
+  return { proteina, gordura, carbo };
 }
 
 const fatorAtividade: Record<number, number> = { 2: 1.375, 3: 1.45, 4: 1.5, 5: 1.6, 6: 1.7 };
@@ -49,9 +68,7 @@ export function calcularMetas(p: Perfil): Metas {
   const piso = p.sexo === "F" ? 1200 : 1500;
   const kcal = Math.max(piso, Math.round((gasto * (1 + ajustePct / 100)) / 10) * 10);
   const massaMagra = p.peso * (1 - p.gordura / 100);
-  const proteina = Math.round(Math.min(2 * p.peso, 2.6 * massaMagra));
-  const gordura = Math.round(0.8 * p.peso);
-  const carbo = Math.max(50, Math.round((kcal - proteina * 4 - gordura * 9) / 4));
+  const { proteina, gordura, carbo } = distribuirMacros(kcal, p.peso, massaMagra);
 
   return {
     tmb: Math.round(tmb),
@@ -61,8 +78,11 @@ export function calcularMetas(p: Perfil): Metas {
     proteina,
     gordura,
     carbo,
-    agua: Math.round((p.peso * 35) / 250) * 250,
-    estrategia
+    agua: Math.min(4500, Math.round((p.peso * 35) / 250) * 250),
+    estrategia,
+    piso,
+    peso: p.peso,
+    massaMagra
   };
 }
 
@@ -90,7 +110,9 @@ export function projetar(p: Perfil, metas: Metas): Projecao {
   const perder = Math.max(0, p.peso - pesoMeta);
   // Ritmo pelo déficit real (≈7.700 kcal por kg de gordura), limitado a 0,2–1 kg/semana
   const deficit = metas.gasto - metas.kcal;
-  const ritmo = deficit > 0 ? Math.round(Math.min(1, Math.max(0.2, (deficit * 7) / 7700)) * 100) / 100 : 0;
+  // teto de 1% do peso por semana (ou 1 kg): perder mais rápido que isso custa músculo
+  const teto = Math.min(1, 0.01 * p.peso);
+  const ritmo = deficit > 0 ? Math.round(Math.min(teto, Math.max(0.2, (deficit * 7) / 7700)) * 100) / 100 : 0;
   const semanas = perder > 0.5 && ritmo > 0 ? Math.ceil(perder / ritmo) : 0;
 
   const pontos = new Set([4, 8, 12, 16, 24, 36, 52].filter((s) => s < semanas));
@@ -102,7 +124,7 @@ export function projetar(p: Perfil, metas: Metas): Projecao {
       return { semana: s, peso: Math.round(peso * 10) / 10, gordura: Math.round(((peso - massaMagra) / peso) * 1000) / 10 };
     });
 
-  const inicio = new Date(p.data);
+  const inicio = Number.isFinite(new Date(p.data).getTime()) ? new Date(p.data) : new Date();
   const dataMeta = semanas ? new Date(inicio.getTime() + semanas * 7 * 86400000).toISOString() : null;
   return {
     massaMagra: Math.round(massaMagra * 10) / 10,
