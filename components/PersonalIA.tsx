@@ -1,0 +1,179 @@
+"use client";
+
+import { configPadrao, conversar, ErroIA, montarSistema, MODELOS_IA, type ConfigIA, type ContextoIA, type MsgIA } from "@/lib/ia";
+import { useStored } from "@/lib/store";
+import { cn } from "@/lib/utils";
+import { Bot, Loader2, Send, Settings2, Square, Trash2 } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Button } from "./ui";
+
+const atalhos = [
+  "Monte o treino de hoje para mim",
+  "Revise meus últimos treinos e diga o que ajustar",
+  "Como estou indo rumo à minha meta?",
+  "Tenho pouco tempo: faça um treino de 20 minutos",
+  "Estou com dor/desconforto, o que faço?",
+  "Como ajusto a dieta para perder gordura mais rápido?"
+];
+
+/** Chat com a IA que age como personal trainer, usando os dados do app como contexto */
+export function PersonalIA({ contexto }: { contexto: ContextoIA }) {
+  const [cfg, setCfg, cfgPronta] = useStored<ConfigIA>("fitbio:ia", configPadrao);
+  const [msgs, setMsgs] = useStored<MsgIA[]>("fitbio:ia-chat", []);
+  const [config, setConfig] = useState(false);
+  const [texto, setTexto] = useState("");
+  const [gerando, setGerando] = useState(false);
+  const [erro, setErro] = useState<string | null>(null);
+  const abortar = useRef<AbortController | null>(null);
+  const fim = useRef<HTMLDivElement>(null);
+
+  const semChave = cfgPronta && !cfg.chave.trim();
+  useEffect(() => {
+    if (semChave) setConfig(true);
+  }, [semChave]);
+  useEffect(() => {
+    fim.current?.scrollIntoView({ behavior: "smooth", block: "end" });
+  }, [msgs, gerando]);
+
+  const sistema = useMemo(() => montarSistema(contexto), [contexto]);
+
+  async function enviar(conteudo: string) {
+    const t = conteudo.trim();
+    if (!t || gerando) return;
+    setErro(null);
+    setTexto("");
+    const historico: MsgIA[] = [...msgs, { role: "user", content: t }];
+    setMsgs([...historico, { role: "assistant", content: "" }]);
+    setGerando(true);
+    const ctrl = new AbortController();
+    abortar.current = ctrl;
+    try {
+      const final = await conversar(
+        cfg,
+        sistema,
+        historico,
+        (parcial) => setMsgs([...historico, { role: "assistant", content: parcial }]),
+        ctrl.signal
+      );
+      setMsgs([...historico, { role: "assistant", content: final || "(sem resposta)" }]);
+    } catch (e) {
+      if ((e as Error).name === "AbortError") {
+        setMsgs((l) => (l.at(-1)?.role === "assistant" && !l.at(-1)?.content ? l.slice(0, -1) : l));
+      } else {
+        setMsgs(historico);
+        setErro(e instanceof ErroIA ? e.message : "Algo deu errado. Tente de novo.");
+        if (e instanceof ErroIA && /chave|401|inválida|revogada|expirou/i.test(e.message)) setConfig(true);
+      }
+    } finally {
+      setGerando(false);
+      abortar.current = null;
+    }
+  }
+
+  const campo = "h-11 w-full rounded-2xl border border-zinc-800 bg-zinc-950 px-3 text-sm text-zinc-200 outline-none focus:ring-4 focus:ring-lime-400/30";
+
+  return (
+    <div className="mx-auto flex max-w-2xl flex-col gap-4">
+      <div className="flex items-center justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <span className="grid h-11 w-11 place-items-center rounded-2xl bg-lime-400 text-zinc-950">
+            <Bot className="h-6 w-6" />
+          </span>
+          <div>
+            <h2 className="text-lg font-black text-white">Personal IA</h2>
+            <p className="text-xs text-zinc-400">Conhece seu perfil, plano, dieta e treinos</p>
+          </div>
+        </div>
+        <div className="flex gap-1">
+          {msgs.length > 0 && (
+            <Button variant="ghost" size="icon" aria-label="Limpar conversa" onClick={() => setMsgs([])}>
+              <Trash2 className="h-4 w-4" />
+            </Button>
+          )}
+          <Button variant={config ? "secondary" : "ghost"} size="icon" aria-label="Configurar IA" onClick={() => setConfig((v) => !v)}>
+            <Settings2 className="h-4 w-4" />
+          </Button>
+        </div>
+      </div>
+
+      {config && (
+        <div className="space-y-3 rounded-3xl border border-zinc-800 bg-zinc-900/60 p-4">
+          <h3 className="font-bold text-zinc-100">Configurar IA (HashIA)</h3>
+          <label className="block space-y-1 text-xs font-semibold text-zinc-400">
+            Chave da API (começa com hsk_)
+            <input type="password" autoComplete="off" value={cfg.chave} onChange={(e) => setCfg({ ...cfg, chave: e.target.value })} placeholder="hsk_…" className={campo} />
+          </label>
+          <label className="block space-y-1 text-xs font-semibold text-zinc-400">
+            Endereço do proxy
+            <input value={cfg.proxy} onChange={(e) => setCfg({ ...cfg, proxy: e.target.value })} placeholder="http://localhost:8787" className={campo} />
+          </label>
+          <label className="block space-y-1 text-xs font-semibold text-zinc-400">
+            Modelo
+            <select value={cfg.modelo} onChange={(e) => setCfg({ ...cfg, modelo: e.target.value })} className={campo}>
+              {MODELOS_IA.map((m) => (
+                <option key={m.id} value={m.id}>
+                  {m.nome}
+                </option>
+              ))}
+            </select>
+          </label>
+          <p className="text-xs leading-relaxed text-zinc-500">
+            A chave fica só neste aparelho (localStorage). Cada pergunta gasta do seu saldo no HashIA e envia seu perfil, plano e treinos para a IA responder com precisão. O navegador não fala direto com a API do HashIA: use o proxy do
+            README (<code className="text-zinc-400">npm run ia-proxy</code> no PC, ou o Worker da Cloudflare para o GitHub Pages).
+          </p>
+          <Button size="sm" onClick={() => setConfig(false)}>
+            Pronto
+          </Button>
+        </div>
+      )}
+
+      <div className="min-h-[40vh] space-y-3">
+        {msgs.length === 0 && (
+          <div className="space-y-3 rounded-3xl border border-dashed border-zinc-800 p-5">
+            <p className="text-sm text-zinc-300">Oi! Sou seu personal. Pergunte qualquer coisa sobre treino, dieta ou evolução, ou comece por aqui:</p>
+            <div className="flex flex-wrap gap-2">
+              {atalhos.map((a) => (
+                <button key={a} onClick={() => enviar(a)} className="rounded-2xl border border-zinc-800 bg-zinc-900 px-3 py-2 text-left text-xs font-bold text-zinc-300 transition hover:border-lime-400/60 hover:text-white">
+                  {a}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+        {msgs.map((m, i) => (
+          <div key={i} className={cn("flex", m.role === "user" ? "justify-end" : "justify-start")}>
+            <div
+              className={cn(
+                "max-w-[88%] whitespace-pre-wrap rounded-3xl px-4 py-3 text-sm leading-relaxed",
+                m.role === "user" ? "rounded-br-lg bg-lime-400 font-semibold text-zinc-950" : "rounded-bl-lg border border-zinc-800 bg-zinc-900 text-zinc-200"
+              )}
+            >
+              {m.content || (gerando && i === msgs.length - 1 ? <Loader2 className="h-4 w-4 animate-spin text-zinc-500" /> : null)}
+            </div>
+          </div>
+        ))}
+        {erro && <p className="rounded-2xl border border-red-500/40 bg-red-500/10 p-3 text-sm text-red-200">{erro}</p>}
+        <div ref={fim} />
+      </div>
+
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          void enviar(texto);
+        }}
+        className="sticky bottom-20 flex gap-2 rounded-3xl border border-zinc-800 bg-[#0c0c0f]/95 p-2 backdrop-blur md:bottom-4"
+      >
+        <input value={texto} onChange={(e) => setTexto(e.target.value)} placeholder="Pergunte ao seu personal…" className="h-11 min-w-0 flex-1 bg-transparent px-3 text-sm text-zinc-100 outline-none" />
+        {gerando ? (
+          <Button type="button" size="icon" variant="secondary" aria-label="Parar" onClick={() => abortar.current?.abort()}>
+            <Square className="h-4 w-4" />
+          </Button>
+        ) : (
+          <Button type="submit" size="icon" aria-label="Enviar" disabled={!texto.trim()}>
+            <Send className="h-4 w-4" />
+          </Button>
+        )}
+      </form>
+    </div>
+  );
+}

@@ -1,0 +1,15 @@
+{
+  "name": "Meu Personal — Treino e Dieta",
+  "short_name": "Meu Personal",
+  "description": "Treinos, plano alimentar e evolução com fotos.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#09090b",
+  "theme_color": "#09090b",
+  "lang": "pt-BR",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}

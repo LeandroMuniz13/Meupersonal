@@ -1,0 +1,83 @@
+import { musculosDaRotina } from "./musculos";
+import type { Exercicio, Rotina } from "./types";
+import { BASE_PATH, MIDIA_LOCAL } from "./utils";
+
+/**
+ * Fotos editoriais do app (Unsplash — licença Unsplash: uso gratuito, inclusive comercial).
+ * A URL base é guardada sem parâmetros; `fotoApp` pede o tamanho certo ao CDN.
+ */
+const FOTOS: Record<string, string> = {
+  hero_inicio: "https://images.unsplash.com/photo-1595078475328-1ab05d0a6a0e",
+  onboarding: "https://images.unsplash.com/photo-1605296867724-fa87a8ef53fd",
+  banner_passos: "https://images.unsplash.com/photo-1569407615722-7bf9d5fccc2d",
+  treino_push: "https://images.unsplash.com/photo-1690731033723-ad718c6e585a",
+  treino_pull: "https://images.unsplash.com/photo-1634225251578-d5f6ffced78a",
+  treino_legs: "https://images.unsplash.com/photo-1793393443886-f6e6f29d28fa",
+  treino_fullbody: "https://images.unsplash.com/photo-1704223523449-ca3925f89dcc",
+  treino_calistenia: "https://images.unsplash.com/photo-1758521959675-5874879f3977",
+  treino_circuito: "https://images.unsplash.com/photo-1757911943473-d655859cefb7",
+  treino_core: "https://images.unsplash.com/photo-1765302741884-e846c7a178df",
+  treino_mobilidade: "https://images.unsplash.com/photo-1552196527-bffef41ef674",
+  dieta_hero: "https://images.unsplash.com/photo-1761315600943-d8a5bb0c499f",
+  cafe_ovos_pao: "https://images.unsplash.com/photo-1525351484163-7529414344d8",
+  cafe_iogurte_aveia: "https://images.unsplash.com/photo-1763825613390-287a9db0803d",
+  lanche_fruta_castanhas: "https://images.unsplash.com/photo-1772461286783-ff70dd48c7fb",
+  lanche_queijo_fruta: "https://images.unsplash.com/photo-1570917333569-eb1ad88fd4c1",
+  almoco_prato_brasileiro: "https://images.unsplash.com/photo-1762631383556-7fa1365898b7",
+  almoco_carne_batata_doce: "https://images.unsplash.com/photo-1585903211716-c5633c87554d",
+  lanche_iogurte_proteico: "https://images.unsplash.com/photo-1558017487-06bf9f82613a",
+  lanche_sanduiche: "https://images.unsplash.com/photo-1539252554453-80ab65ce3586",
+  jantar_peixe_legumes: "https://images.unsplash.com/photo-1519708227418-c8fd9a32b7a2",
+  jantar_omelete_arroz: "https://images.unsplash.com/photo-1510693206972-df098062cb71",
+};
+
+export const CREDITO_FOTOS = "Fotos: Unsplash";
+
+export function fotoApp(chave: string, largura = 800): string | undefined {
+  const u = FOTOS[chave];
+  if (!u) return undefined;
+  if (MIDIA_LOCAL) return `${BASE_PATH}/media/fotos/${chave}.jpg`;
+  return `${u}?w=${largura}&q=70&auto=format&fit=crop`;
+}
+
+const porModelo: Record<string, string> = {
+  "modelo-push": "treino_push",
+  "modelo-pull": "treino_pull",
+  "modelo-legs": "treino_legs",
+  "modelo-fullbody": "treino_fullbody",
+  "modelo-cali-iniciante": "treino_calistenia",
+  "modelo-cali-intermediario": "treino_calistenia",
+  "modelo-cali-avancado": "treino_calistenia",
+  "modelo-circuito": "treino_circuito",
+  "modelo-core": "treino_core"
+};
+
+/** Foto de capa de um treino: pelo modelo ou pelos músculos dominantes */
+export function fotoTreino(r: Rotina, mapa: Map<string, Exercicio>, largura = 900): string | undefined {
+  let chave = porModelo[r.id];
+  if (!chave) {
+    const exs = r.itens.map((i) => mapa.get(i.exId)).filter(Boolean) as Exercicio[];
+    const g = musculosDaRotina(r, mapa).gruposAtivos;
+    if (exs.length && exs.every((e) => e.modalidade === "mobilidade")) chave = "treino_mobilidade";
+    else if (g.length >= 6) chave = "treino_fullbody";
+    else if (g[0] === "pernas" || g[0] === "gluteos") chave = "treino_legs";
+    else if (g[0] === "costas" || g[0] === "biceps") chave = "treino_pull";
+    else if (g[0] === "peito" || g[0] === "ombros" || g[0] === "triceps") chave = "treino_push";
+    else if (g[0] === "abdomen") chave = "treino_core";
+    else chave = "treino_fullbody";
+  }
+  return fotoApp(chave, largura);
+}
+
+const porRefeicao: Record<string, [string, string]> = {
+  cafe: ["cafe_ovos_pao", "cafe_iogurte_aveia"],
+  lanche1: ["lanche_fruta_castanhas", "lanche_queijo_fruta"],
+  almoco: ["almoco_prato_brasileiro", "almoco_carne_batata_doce"],
+  lanche2: ["lanche_iogurte_proteico", "lanche_sanduiche"],
+  jantar: ["jantar_peixe_legumes", "jantar_omelete_arroz"]
+};
+
+export function fotoRefeicao(refeicaoId: string, opcao: number, largura = 300): string | undefined {
+  const c = porRefeicao[refeicaoId]?.[opcao];
+  return c ? fotoApp(c, largura) : undefined;
+}

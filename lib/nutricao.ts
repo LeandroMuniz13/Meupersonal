@@ -1,0 +1,345 @@
+import type { Perfil } from "./types";
+
+/* ============ Calorias e macros ============ */
+
+export interface Metas {
+  tmb: number;
+  gasto: number;
+  kcal: number;
+  ajustePct: number; // negativo = déficit
+  proteina: number; // g
+  gordura: number; // g
+  carbo: number; // g
+  agua: number; // ml
+  estrategia: string;
+}
+
+const fatorAtividade: Record<number, number> = { 2: 1.375, 3: 1.45, 4: 1.5, 5: 1.6, 6: 1.7 };
+
+/** Taxa metabólica basal (Mifflin-St Jeor) */
+export function calcularTmb(p: Pick<Perfil, "peso" | "altura" | "idade" | "sexo">) {
+  return 10 * p.peso + 6.25 * p.altura - 5 * p.idade + (p.sexo === "M" ? 5 : -161);
+}
+
+export function calcularMetas(p: Perfil): Metas {
+  const tmb = calcularTmb(p);
+  const gasto = tmb * (fatorAtividade[p.dias] ?? 1.45);
+  const acimaDaMeta = p.gordura > p.metaGordura;
+  const muitaGordura = p.gordura >= (p.sexo === "F" ? 36 : 28);
+
+  let ajustePct = 0;
+  let estrategia = "Manutenção: comer o que você gasta, focando em qualidade e proteína.";
+  if (p.objetivo === "emagrecer" && acimaDaMeta) {
+    ajustePct = muitaGordura ? -25 : -20;
+    estrategia = `Déficit de ${-ajustePct}%: perda de gordura constante preservando os músculos.`;
+  } else if (p.objetivo === "hipertrofia") {
+    ajustePct = muitaGordura ? -10 : p.gordura > (p.sexo === "F" ? 28 : 20) ? 0 : 10;
+    estrategia =
+      ajustePct > 0
+        ? "Superávit leve de 10%: ganhar músculo com o mínimo de gordura."
+        : ajustePct < 0
+          ? "Recomposição: déficit leve para secar enquanto o treino constrói músculo."
+          : "Recomposição: manutenção com proteína alta para trocar gordura por músculo.";
+  } else if (acimaDaMeta) {
+    ajustePct = -15;
+    estrategia = "Déficit moderado de 15%: reduzir gordura sem perder rendimento nos treinos.";
+  }
+
+  const piso = p.sexo === "F" ? 1200 : 1500;
+  const kcal = Math.max(piso, Math.round((gasto * (1 + ajustePct / 100)) / 10) * 10);
+  const massaMagra = p.peso * (1 - p.gordura / 100);
+  const proteina = Math.round(Math.min(2 * p.peso, 2.6 * massaMagra));
+  const gordura = Math.round(0.8 * p.peso);
+  const carbo = Math.max(50, Math.round((kcal - proteina * 4 - gordura * 9) / 4));
+
+  return {
+    tmb: Math.round(tmb),
+    gasto: Math.round(gasto),
+    kcal,
+    ajustePct,
+    proteina,
+    gordura,
+    carbo,
+    agua: Math.round((p.peso * 35) / 250) * 250,
+    estrategia
+  };
+}
+
+/* ============ Projeção de evolução ============ */
+
+export interface Marco {
+  semana: number;
+  peso: number;
+  gordura: number;
+}
+
+export interface Projecao {
+  massaMagra: number;
+  pesoMeta: number;
+  perder: number;
+  ritmo: number; // kg/semana
+  semanas: number;
+  dataMeta: string | null;
+  marcos: Marco[];
+}
+
+export function projetar(p: Perfil, metas: Metas): Projecao {
+  const massaMagra = p.peso * (1 - p.gordura / 100);
+  const pesoMeta = massaMagra / (1 - p.metaGordura / 100);
+  const perder = Math.max(0, p.peso - pesoMeta);
+  // Ritmo pelo déficit real (≈7.700 kcal por kg de gordura), limitado a 0,2–1 kg/semana
+  const deficit = metas.gasto - metas.kcal;
+  const ritmo = deficit > 0 ? Math.round(Math.min(1, Math.max(0.2, (deficit * 7) / 7700)) * 100) / 100 : 0;
+  const semanas = perder > 0.5 && ritmo > 0 ? Math.ceil(perder / ritmo) : 0;
+
+  const pontos = new Set([4, 8, 12, 16, 24, 36, 52].filter((s) => s < semanas));
+  if (semanas) pontos.add(semanas);
+  const marcos = [...pontos]
+    .sort((a, b) => a - b)
+    .map((s) => {
+      const peso = Math.max(pesoMeta, p.peso - ritmo * s);
+      return { semana: s, peso: Math.round(peso * 10) / 10, gordura: Math.round(((peso - massaMagra) / peso) * 1000) / 10 };
+    });
+
+  const inicio = new Date(p.data);
+  const dataMeta = semanas ? new Date(inicio.getTime() + semanas * 7 * 86400000).toISOString() : null;
+  return {
+    massaMagra: Math.round(massaMagra * 10) / 10,
+    pesoMeta: Math.round(pesoMeta * 10) / 10,
+    perder: Math.round(perder * 10) / 10,
+    ritmo: Math.round(ritmo * 100) / 100,
+    semanas,
+    dataMeta,
+    marcos
+  };
+}
+
+/* ============ Cardápio ============ */
+
+interface Alimento {
+  nome: string;
+  un: "g" | "un" | "fatia";
+  kcal: number; // por 100 g ou por unidade
+  p: number;
+  c: number;
+  g: number;
+}
+
+const A: Record<string, Alimento> = {
+  ovo: { nome: "Ovo (cozido ou mexido)", un: "un", kcal: 70, p: 6, c: 0.5, g: 5 },
+  pao: { nome: "Pão integral", un: "fatia", kcal: 70, p: 3.5, c: 12, g: 1 },
+  banana: { nome: "Banana", un: "un", kcal: 90, p: 1, c: 23, g: 0.3 },
+  maca: { nome: "Maçã ou pera", un: "un", kcal: 70, p: 0.3, c: 19, g: 0.2 },
+  iogurte: { nome: "Iogurte natural desnatado", un: "g", kcal: 45, p: 4.5, c: 6, g: 0.3 },
+  aveia: { nome: "Aveia em flocos", un: "g", kcal: 390, p: 14, c: 66, g: 7 },
+  castanha: { nome: "Castanhas ou amendoim", un: "g", kcal: 620, p: 18, c: 16, g: 55 },
+  queijo: { nome: "Queijo branco (minas)", un: "g", kcal: 260, p: 17, c: 3, g: 20 },
+  whey: { nome: "Whey protein", un: "g", kcal: 400, p: 80, c: 8, g: 6 },
+  arroz: { nome: "Arroz (cozido)", un: "g", kcal: 130, p: 2.5, c: 28, g: 0.3 },
+  feijao: { nome: "Feijão (cozido)", un: "g", kcal: 77, p: 4.8, c: 14, g: 0.5 },
+  frango: { nome: "Frango grelhado", un: "g", kcal: 165, p: 31, c: 0, g: 3.6 },
+  patinho: { nome: "Carne magra (patinho)", un: "g", kcal: 200, p: 30, c: 0, g: 8 },
+  peixe: { nome: "Peixe (tilápia/merluza)", un: "g", kcal: 130, p: 26, c: 0, g: 2.7 },
+  batata: { nome: "Batata-doce (cozida)", un: "g", kcal: 86, p: 1.6, c: 20, g: 0.1 },
+  legumes: { nome: "Legumes cozidos", un: "g", kcal: 35, p: 2, c: 7, g: 0.2 },
+  azeite: { nome: "Azeite", un: "g", kcal: 884, p: 0, c: 0, g: 100 },
+  tapioca: { nome: "Tapioca (goma)", un: "g", kcal: 340, p: 0, c: 85, g: 0 },
+  tofu: { nome: "Tofu firme", un: "g", kcal: 145, p: 15, c: 3, g: 8 }
+};
+
+/* ============ Preferências (questionário da dieta) ============ */
+
+export interface PreferenciasDieta {
+  tipo: "onivoro" | "vegetariano" | "vegano";
+  /** ids de EVITAR: ovo, leite, gluten, peixe, carne, frango, castanha, feijao */
+  evita: string[];
+  refeicoes: 3 | 4 | 5;
+  whey: boolean;
+}
+
+export const evitaOpcoes: { id: string; label: string }[] = [
+  { id: "leite", label: "Leite e derivados (lactose)" },
+  { id: "gluten", label: "Glúten (pão, aveia)" },
+  { id: "ovo", label: "Ovo" },
+  { id: "peixe", label: "Peixe" },
+  { id: "frango", label: "Frango" },
+  { id: "carne", label: "Carne vermelha" },
+  { id: "castanha", label: "Castanhas e amendoim" },
+  { id: "feijao", label: "Feijão" }
+];
+
+export const prefPadrao: PreferenciasDieta = { tipo: "onivoro", evita: [], refeicoes: 5, whey: true };
+
+/** categorias de cada alimento, usadas para respeitar o que a pessoa evita */
+const TAGS: Record<string, string[]> = {
+  ovo: ["ovo"],
+  pao: ["gluten"],
+  aveia: ["gluten"],
+  iogurte: ["leite"],
+  queijo: ["leite"],
+  whey: ["leite"],
+  castanha: ["castanha"],
+  frango: ["frango"],
+  patinho: ["carne"],
+  peixe: ["peixe"],
+  feijao: ["feijao"]
+};
+
+function bloqueados(pref: PreferenciasDieta): Set<string> {
+  const b = new Set(pref.evita);
+  if (pref.tipo !== "onivoro") ["frango", "carne", "peixe"].forEach((x) => b.add(x));
+  if (pref.tipo === "vegano") ["ovo", "leite"].forEach((x) => b.add(x));
+  return b;
+}
+
+type ItemBase = [chave: string, qtd: number, escala: boolean];
+
+interface Refeicao {
+  id: string;
+  nome: string;
+  hora: string;
+  pct: number;
+  opcoes: { titulo: string; itens: ItemBase[]; livre?: string }[];
+}
+
+const refeicoes: Refeicao[] = [
+  {
+    id: "cafe",
+    nome: "Café da manhã",
+    hora: "07:00",
+    pct: 0.25,
+    opcoes: [
+      { titulo: "Ovos e pão", itens: [["ovo", 2, true], ["pao", 2, true], ["banana", 1, false]], livre: "Café ou chá sem açúcar" },
+      { titulo: "Iogurte com aveia", itens: [["iogurte", 170, false], ["aveia", 30, true], ["banana", 1, false], ["whey", 15, true]] },
+      { titulo: "Tapioca com ovo", itens: [["tapioca", 40, true], ["ovo", 2, true], ["banana", 1, false]] },
+      { titulo: "Tapioca com banana e castanhas", itens: [["tapioca", 40, true], ["banana", 1, false], ["castanha", 15, true]] },
+      { titulo: "Tapioca com banana", itens: [["tapioca", 50, true], ["banana", 2, false]] }
+    ]
+  },
+  {
+    id: "lanche1",
+    nome: "Lanche da manhã",
+    hora: "10:00",
+    pct: 0.1,
+    opcoes: [
+      { titulo: "Fruta e castanhas", itens: [["maca", 1, false], ["castanha", 15, true]] },
+      { titulo: "Queijo e fruta", itens: [["queijo", 40, true], ["maca", 1, false]] },
+      { titulo: "Frutas", itens: [["maca", 1, true], ["banana", 1, true]] }
+    ]
+  },
+  {
+    id: "almoco",
+    nome: "Almoço",
+    hora: "12:30",
+    pct: 0.3,
+    opcoes: [
+      { titulo: "Prato brasileiro", itens: [["arroz", 100, true], ["feijao", 80, true], ["frango", 120, true], ["azeite", 5, false]], livre: "Salada verde à vontade" },
+      { titulo: "Carne com batata-doce", itens: [["batata", 150, true], ["patinho", 120, true], ["legumes", 150, false], ["azeite", 5, false]], livre: "Salada verde à vontade" },
+      { titulo: "Peixe com arroz", itens: [["arroz", 100, true], ["peixe", 150, true], ["legumes", 150, false], ["azeite", 5, false]], livre: "Salada verde à vontade" },
+      { titulo: "Arroz, feijão e ovos", itens: [["arroz", 100, true], ["feijao", 80, true], ["ovo", 2, true], ["legumes", 150, false]], livre: "Salada verde à vontade" },
+      { titulo: "Arroz, feijão e tofu", itens: [["arroz", 100, true], ["feijao", 80, true], ["tofu", 120, true], ["azeite", 5, false]], livre: "Salada verde à vontade" },
+      { titulo: "Tofu com batata-doce", itens: [["batata", 150, true], ["tofu", 150, true], ["legumes", 150, false], ["azeite", 5, false]], livre: "Salada verde à vontade" }
+    ]
+  },
+  {
+    id: "lanche2",
+    nome: "Lanche da tarde",
+    hora: "16:00",
+    pct: 0.15,
+    opcoes: [
+      { titulo: "Iogurte proteico", itens: [["iogurte", 170, false], ["aveia", 20, true], ["whey", 20, true]] },
+      { titulo: "Sanduíche leve", itens: [["pao", 2, true], ["queijo", 40, true]] },
+      { titulo: "Fruta e castanhas", itens: [["banana", 1, false], ["castanha", 20, true]] },
+      { titulo: "Frutas", itens: [["maca", 1, true], ["banana", 1, true]] }
+    ]
+  },
+  {
+    id: "jantar",
+    nome: "Jantar",
+    hora: "19:30",
+    pct: 0.2,
+    opcoes: [
+      { titulo: "Peixe com legumes", itens: [["peixe", 150, true], ["batata", 100, true], ["legumes", 200, false], ["azeite", 5, false]] },
+      { titulo: "Omelete com arroz", itens: [["ovo", 3, true], ["arroz", 80, true], ["legumes", 150, false]], livre: "Salada verde à vontade" },
+      { titulo: "Frango com batata-doce", itens: [["frango", 150, true], ["batata", 100, true], ["legumes", 200, false]] },
+      { titulo: "Arroz, feijão e tofu", itens: [["arroz", 80, true], ["feijao", 80, true], ["tofu", 120, true], ["legumes", 150, false]] },
+      { titulo: "Tofu com batata-doce", itens: [["batata", 150, true], ["tofu", 150, true], ["legumes", 200, false]] }
+    ]
+  }
+];
+
+function valores(a: Alimento, qtd: number) {
+  const f = a.un === "g" ? qtd / 100 : qtd;
+  return { kcal: a.kcal * f, p: a.p * f, c: a.c * f, g: a.g * f };
+}
+
+function arredondar(a: Alimento, qtd: number) {
+  if (a.un === "g") return Math.max(a.kcal > 500 ? 5 : 10, Math.round(qtd / (a.kcal > 500 ? 5 : 10)) * (a.kcal > 500 ? 5 : 10));
+  return Math.max(1, Math.round(qtd));
+}
+
+export interface ItemCardapio {
+  nome: string;
+  qtd: string;
+  kcal: number;
+}
+
+export interface RefeicaoCardapio {
+  id: string;
+  nome: string;
+  hora: string;
+  alvo: number;
+  opcoes: { titulo: string; itens: ItemCardapio[]; livre?: string; kcal: number; proteina: number }[];
+}
+
+/** fatia do dia de cada refeição conforme o nº de refeições escolhido */
+const DIVISAO: Record<3 | 4 | 5, Record<string, number>> = {
+  3: { cafe: 0.3, almoco: 0.4, jantar: 0.3 },
+  4: { cafe: 0.27, almoco: 0.33, lanche2: 0.15, jantar: 0.25 },
+  5: { cafe: 0.25, lanche1: 0.1, almoco: 0.3, lanche2: 0.15, jantar: 0.2 }
+};
+
+export function montarCardapio(kcalDia: number, pref: PreferenciasDieta = prefPadrao): RefeicaoCardapio[] {
+  const bloq = bloqueados(pref);
+  const divisao = DIVISAO[pref.refeicoes] ?? DIVISAO[5];
+  return refeicoes.filter((r) => divisao[r.id] !== undefined).map((r) => {
+    const alvo = Math.round((kcalDia * divisao[r.id]) / 10) * 10;
+    const permitidas = r.opcoes
+      .map((op) => ({ ...op, itens: pref.whey ? op.itens : op.itens.filter((i) => i[0] !== "whey") }))
+      .filter((op) => op.itens.every(([k]) => !(TAGS[k] ?? []).some((t) => bloq.has(t))));
+    // se tudo foi bloqueado, cai na primeira opção sem restrição de grupo (frutas ou tapioca)
+    const opcoes = permitidas.length ? permitidas : r.opcoes.filter((o) => o.itens.every(([k]) => !TAGS[k])).slice(0, 1);
+    return {
+      id: r.id,
+      nome: r.nome,
+      hora: r.hora,
+      alvo,
+      opcoes: (opcoes.length ? opcoes : r.opcoes.slice(0, 1)).map((op) => {
+        const fixo = op.itens.filter((i) => !i.at(2)).reduce((s, [k, q]) => s + valores(A[k], q).kcal, 0);
+        const escalavel = op.itens.filter((i) => i.at(2)).reduce((s, [k, q]) => s + valores(A[k], q).kcal, 0);
+        const fator = escalavel ? Math.min(2.5, Math.max(0.4, (alvo - fixo) / escalavel)) : 1;
+        let kcal = 0;
+        let proteina = 0;
+        const itens = op.itens.map(([k, q, esc]) => {
+          const a = A[k];
+          const qtd = arredondar(a, esc ? q * fator : q);
+          const v = valores(a, qtd);
+          kcal += v.kcal;
+          proteina += v.p;
+          const unidade = a.un === "g" ? `${qtd} g` : a.un === "fatia" ? `${qtd} ${qtd > 1 ? "fatias" : "fatia"}` : `${qtd} un`;
+          return { nome: a.nome, qtd: unidade, kcal: Math.round(v.kcal) };
+        });
+        return { titulo: op.titulo, itens, livre: op.livre, kcal: Math.round(kcal), proteina: Math.round(proteina) };
+      })
+    };
+  });
+}
+
+export const dicasDieta = [
+  "Coloque uma fonte de proteína em todas as refeições: ela segura a fome e protege os músculos.",
+  "Metade do prato de verduras e legumes: muito volume e poucas calorias.",
+  "Evite calorias líquidas (refrigerante, suco, álcool). Prefira água, café e chá sem açúcar.",
+  "Durma 7–8 horas: dormir pouco aumenta a fome e atrapalha a perda de gordura.",
+  "Regra 80/20: siga o plano em 80% das refeições e aproveite a vida no resto, sem culpa.",
+  "Pese-se 1–2 vezes por semana, em jejum, e olhe a média — o peso oscila de um dia para o outro."
+];
