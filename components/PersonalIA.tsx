@@ -6,7 +6,7 @@ import { useStored } from "@/lib/store";
 import { cn } from "@/lib/utils";
 import { fotoTreino } from "@/lib/fotosApp";
 import { duracaoRotina } from "@/lib/musculos";
-import { Bot, CalendarDays, Clock, Dumbbell, Loader2, Wand2, Send, Settings2, Square, Trash2 } from "lucide-react";
+import { Bot, CalendarDays, Clock, Dumbbell, Loader2, Wand2, Send, Settings2, Square, Trash2, Undo2 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Foto, MetaChip, PlayIcon, RoundAction } from "./premium";
 
@@ -22,14 +22,27 @@ const atalhos = [
   "Como ajusto a dieta para perder gordura mais rápido?"
 ];
 
+/** ferramentas que mudam dados (as outras só leem ou navegam) — se alguma rodou, a resposta pode ser desfeita */
+const MUTANTES = new Set([
+  "salvar_rotina", "editar_rotina", "excluir_rotina", "iniciar_treino", "definir_dieta", "marcar_refeicao", "definir_refeicao_do_dia",
+  "registrar_agua", "registrar_peso", "favoritar_exercicio", "definir_restricoes", "ajustar_metas", "atualizar_perfil", "definir_tema"
+]);
+
+export interface PontoRestauracao {
+  salvar(): unknown;
+  restaurar(foto: unknown): void;
+}
+
 /** Chat com a IA que age como personal trainer, usando os dados do app como contexto */
-export function PersonalIA({ contexto, acoes, pedido }: { contexto: ContextoIA; acoes: Acoes; pedido?: { texto: string; n: number } | null }) {
+export function PersonalIA({ contexto, acoes, pedido, ponto }: { contexto: ContextoIA; acoes: Acoes; pedido?: { texto: string; n: number } | null; ponto?: PontoRestauracao }) {
   const [cfg, setCfg, cfgPronta] = useStored<ConfigIA>("fitbio:ia", configPadrao);
   const [msgs, setMsgs] = useStored<MsgIA[]>("fitbio:ia-chat", []);
   const [config, setConfig] = useState(false);
   const [texto, setTexto] = useState("");
   const [gerando, setGerando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
+  /** foto do app antes da última resposta que mudou algo (para o botão Desfazer) */
+  const [desfazer, setDesfazer] = useState<unknown>(null);
   const abortar = useRef<AbortController | null>(null);
   const fim = useRef<HTMLDivElement>(null);
   // ações sempre da renderização mais recente (o laço do agente dura vários renders)
@@ -48,6 +61,10 @@ export function PersonalIA({ contexto, acoes, pedido }: { contexto: ContextoIA; 
     if (!t || gerando) return;
     setErro(null);
     setTexto("");
+    setDesfazer(null);
+    const antes = ponto?.salvar();
+    let mudou = false;
+    const executar = criarExecutor(() => acoesRef.current);
     const historico: MsgIA[] = [...msgs, { role: "user", content: t }];
     setMsgs(historico);
     setGerando(true);
@@ -60,7 +77,11 @@ export function PersonalIA({ contexto, acoes, pedido }: { contexto: ContextoIA; 
         sistema,
         historico,
         FERRAMENTAS,
-        criarExecutor(() => acoesRef.current),
+        async (nome, args) => {
+          const r = await executar(nome, args);
+          if (r.ok && MUTANTES.has(nome)) mudou = true;
+          return r;
+        },
         (l) => {
           ultimas = l;
           setMsgs(l);
@@ -77,6 +98,7 @@ export function PersonalIA({ contexto, acoes, pedido }: { contexto: ContextoIA; 
         if (e instanceof ErroIA && /código|401|chave/i.test(e.message)) setConfig(true);
       }
     } finally {
+      if (mudou && antes !== undefined) setDesfazer(antes);
       setGerando(false);
       abortar.current = null;
     }
@@ -192,6 +214,9 @@ export function PersonalIA({ contexto, acoes, pedido }: { contexto: ContextoIA; 
             )}
 
             <div className="space-y-2 pl-[42px]">
+              <p className="pb-1 text-[11px] leading-relaxed text-zinc-500">
+                Para responder, suas mensagens e um resumo do seu perfil, metas, dieta e treinos vão para a IA (HashIA). Os números são estimativas, e tudo que o Personal mudar pode ser desfeito.
+              </p>
               <p className="text-xs font-semibold text-zinc-500">Sugestões</p>
               <div className="flex flex-wrap gap-2">
                 {atalhos.map((a) => (
@@ -232,6 +257,20 @@ export function PersonalIA({ contexto, acoes, pedido }: { contexto: ContextoIA; 
               </div>
             </div>
           )
+        )}
+        {desfazer !== null && !gerando && (
+          <div className="pl-[42px]">
+            <button
+              onClick={() => {
+                ponto?.restaurar(desfazer);
+                setDesfazer(null);
+                setMsgs((l) => [...l, { role: "assistant", content: "Pronto, desfiz as alterações da minha última resposta. O app voltou a ficar como estava antes." }]);
+              }}
+              className="inline-flex items-center gap-1.5 rounded-full border border-zinc-700 bg-zinc-900/70 px-3.5 py-2 text-xs font-semibold text-zinc-200 transition hover:border-lime-400/60 hover:text-white"
+            >
+              <Undo2 className="h-3.5 w-3.5 text-lime-400" /> Desfazer o que o Personal mudou
+            </button>
+          </div>
         )}
         {erro && <p className="rounded-[22px] border border-red-500/40 bg-red-500/10 p-3 text-sm text-red-200">{erro}</p>}
         <div ref={fim} className="scroll-mb-[calc(11rem+env(safe-area-inset-bottom))]" />

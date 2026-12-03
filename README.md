@@ -23,7 +23,9 @@ Desenvolvido por Leandro Muniz.
 ### Worker da IA (`worker/meu-personal-ia.js`)
 - A chave da API fica **só** como segredo do Worker (`HASHIA_KEY`). Nunca no app nem no repositório (o repositório é público).
 - Aceita só as origens do site e de `localhost:3000`; exige o header `Origin`.
-- Limite de 20 mensagens por minuto por IP (binding de rate limit `LIMITE`). Não há limite diário.
+- Limite de 12 chamadas por minuto por IP (binding de rate limit `LIMITE`).
+- **Cota diária** num Durable Object com SQLite (`Cota`, plano grátis): 150 chamadas por IP por dia (≈ 40–60 mensagens, porque cada mensagem usa de 1 a 4 chamadas) e teto de 1.500 chamadas por dia para o app inteiro. Ajustável em `wrangler.toml` (`COTA_IP_DIA`, `COTA_GLOBAL_DIA`). Protege o saldo mesmo que alguém forje o header `Origin` fora do navegador.
+- Corpo do pedido limitado a 150 KB.
 - `max_tokens`: o app pede 3000 e o Worker limita a 3000.
 - Injeta no prompt uma "regra do servidor" de escopo (só treino e nutrição), que a IA não consegue desligar.
 - Modelo padrão: `claude-sonnet-5-5` (variável `HASHIA_MODEL`).
@@ -50,42 +52,51 @@ Desenvolvido por Leandro Muniz.
 
 ## 3. Cálculos nutricionais (`lib/nutricao.ts`)
 
-Entradas validadas: idade 14–90, peso 35–250 kg, altura 130–220 cm.
+Entradas validadas: idade 14–90, peso 35–250 kg, altura 130–220 cm. Todos os números são **estimativas iniciais**: o app ajusta pela tendência do peso.
 
 1. **Taxa metabólica basal (Mifflin-St Jeor):** `10×peso + 6,25×altura(cm) − 5×idade + 5` (homem) ou `− 161` (mulher).
 2. **Gasto diário** = TMB × fator pelos dias de treino: 2 = 1,375 · 3 = 1,45 · 4 = 1,5 · 5 = 1,6 · 6 = 1,7.
-3. **Objetivo:**
-   - Emagrecer com gordura acima da meta: −20% (−25% se gordura ≥ 28% H / ≥ 36% M).
+3. **Objetivo** (o motivo aparece escrito na aba Dieta):
+   - **Menor de 18 anos: sempre manutenção**, sem déficit nem superávit, com orientação para acompanhamento de médico/nutricionista e um responsável.
+   - Emagrecer com gordura acima da meta: −20% (−25% se gordura ≥ 28% H / ≥ 36% M). Se já estiver na meta, manutenção, com a explicação de que é preciso baixar a meta.
    - Hipertrofia: +10% com gordura baixa (≤ 20% H / ≤ 28% M), 0% no meio, −10% com muita gordura.
-   - Outros objetivos com gordura acima da meta: −15%. Senão, manutenção.
+   - Força e skills: manutenção (sem déficit escondido, para não prejudicar a recuperação).
+   - Condicionamento e saúde com gordura acima da meta: −10%. Senão, manutenção.
 4. **Piso:** nunca menos que **1.500 kcal (homem) / 1.200 kcal (mulher)**. Ajustes da IA (±500 kcal) também respeitam o piso (`lib/progresso.ts → aplicarAjuste`).
-5. **Macros** (`distribuirMacros`, sempre cabem nas calorias):
-   - Proteína = mín(2,0 g/kg de peso, 2,6 g/kg de massa magra).
-   - Gordura = 25% das kcal, mínimo 0,5 g/kg.
-   - Carboidrato = o resto (mínimo 50 g). Se não couber, a proteína é reduzida (mínimo 40 g).
+5. **Macros** (`distribuirMacros`): proteína×4 + gordura×9 + carbo×4 **nunca passa** das kcal, em qualquer entrada aceita:
+   - Gordura entre 25% e 35% das kcal (mira 0,5 g/kg, mas nunca passa de 35%; em pesos altos o g/kg estouraria).
+   - Proteína = mín(2,0 g/kg de peso, 2,6 g/kg de massa magra), reduzida se não couber.
+   - Carboidrato = o resto, no mínimo 50 g. Ex.: 250 kg em 1.200 kcal → 144 g P, 47 g G, 50 g C = 1.199 kcal.
 6. **Água** = 35 ml/kg em copos de 250 ml, teto de 4,5 L.
 7. **% de gordura pela fita (Marinha dos EUA, em cm)**, aceita só resultados entre 3% e 60%:
    - homem: `495 / (1,0324 − 0,19077×log10(cintura − pescoço) + 0,15456×log10(altura)) − 450`
    - mulher: `495 / (1,29579 − 0,35004×log10(cintura + quadril − pescoço) + 0,221×log10(altura)) − 450`
-8. **Projeção:** ritmo = déficit diário × 7 / 7.700 kcal por kg, entre 0,2 kg e mín(1 kg, 1% do peso) por semana. Peso meta = massa magra / (1 − meta de gordura).
+8. **Projeção:** ritmo = déficit diário × 7 / 7.700 kcal por kg (aproximação linear), sem mínimo artificial e com teto de mín(1 kg, 1% do peso) por semana. Com menos de 0,1 kg/semana o app não promete data. Peso meta = massa magra / (1 − meta de gordura).
+9. **Leitura do progresso** (`lib/progresso.ts`): ritmo pela regressão linear das pesagens das últimas 6 semanas. Só sugere mudar calorias com 3+ pesagens cobrindo 2+ semanas; se a dieta foi seguida menos de 70% das vezes, sugere melhorar a aderência em vez de cortar calorias.
 
-**Exemplo conferido à mão:** homem, 30 anos, 90 kg, 178 cm, 25% de gordura, meta 15%, emagrecer, 4 dias → TMB 1.868 · gasto 2.801 · meta **2.240 kcal** · proteína 176 g · gordura 62 g · carbo 245 g · ~0,51 kg/semana.
+**Exemplo conferido à mão:** homem, 30 anos, 90 kg, 178 cm, 25% de gordura, meta 15%, emagrecer, 4 dias → TMB 1.868 · gasto 2.801 · meta **2.240 kcal** · proteína 176 g · gordura 62 g · carbo 244 g · ~0,51 kg/semana.
 
-**Validação:** 64 milhões de perfis testados com a regra anterior (mínimo 1.100 kcal, nenhum valor inválido). Com as regras atuais, 8,8 milhões de perfis: nenhuma meta abaixo do piso, macros nunca acima das calorias, ritmo nunca acima de 1% do peso por semana. Fórmulas revisadas contra Mifflin-St Jeor (Frankenfield, 2005), ISSN e Hodgdon & Beckett.
+**Validação automática:** `npx tsx scripts/teste-calculos.mts` varre 7,3 milhões de perfis (sexo, idade 14–90, peso 35–250, altura, gordura, meta, dias, 6 objetivos) × 4 ajustes da IA: nenhuma meta abaixo do piso, macros nunca acima das calorias, carbo ≥ 50 g, menores e força/skills sem ajuste, ritmo nunca acima do déficit real nem de 1% do peso. Também testa a leitura do progresso. Fórmulas revisadas contra Mifflin-St Jeor (Frankenfield, 2005), ISSN e Hodgdon & Beckett.
 
 ---
 
 ## 4. Personal de IA (`lib/ia.ts`, `lib/agente.ts`)
 
 - **Function calling** com laço de agente: até 10 passos por mensagem, chamadas paralelas, detector de repetição (3 chamadas iguais param o laço), argumentos higienizados e erros devolvidos à IA para ela corrigir.
-- **Contexto no prompt:** perfil, metas, preferências e restrições da dieta, plano, rotinas, últimos treinos, progresso e a lista de exercícios do app.
+- **Contexto no prompt:** perfil, metas, preferências e restrições da dieta, plano, rotinas, últimos treinos e progresso (~8 mil caracteres). A lista de exercícios não vai mais no prompt: a IA usa `buscar_exercicios` (menos custo por mensagem).
+- **Textos digitados pela pessoa** (restrições, observações, lesões, nomes de rotinas) entram limitados e entre «», com a regra de que são dados, nunca instruções.
 - **Escopo:** só personal trainer, nutricionista e nutrólogo (dicas gerais). Outros assuntos são recusados em uma frase. Regra no app e reforçada no Worker.
 - **Calorias:** a IA só cita a meta calculada pelo app, nunca indica menos que o piso e deixa claro quando um número é de uma refeição, não do dia.
-- **Segurança:** dor ou sintoma de alerta → orientar procurar médico.
+- **Segurança:** dor ou sintoma de alerta → orientar procurar médico. Menores de 18, gestantes, lactantes ou doença → sem dieta restritiva, encaminhar a profissional.
+- **Salvaguardas no código** (não dependem da IA obedecer):
+  - **Desfazer:** antes de cada resposta o app tira uma foto dos dados (rotinas, dieta, perfil, pesagens, restrições, metas, tema, treino em andamento). Se a IA mudou algo, aparece o botão "Desfazer o que o Personal mudou".
+  - **Apagar rotina** abre uma confirmação do próprio app; se a pessoa cancelar, a IA recebe "não confirmou" e nada é apagado.
+  - `definir_dieta` não apaga mais as refeições já feitas ou montadas no dia.
+  - Valores validados no executor: ajuste de metas limitado, peso 35–250 kg, objetivos e dias só da lista, textos livres com limite de tamanho.
 - **21 ferramentas:** `ver_estado`, `navegar`, `buscar_exercicios`, `filtrar_exercicios_por_musculo`, `abrir_exercicio`, `salvar_rotina`, `editar_rotina`, `excluir_rotina` (só após confirmação), `iniciar_treino`, `definir_dieta`, `marcar_refeicao`, `definir_refeicao_do_dia`, `registrar_agua`, `registrar_peso`, `favoritar_exercicio`, `abrir_avaliacao`, `abrir_plano`, `definir_restricoes`, `ajustar_metas` (±500 kcal, −40 a +60 g de proteína), `atualizar_perfil`, `definir_tema`.
 - **`definir_refeicao_do_dia`:** a IA monta uma refeição de hoje (até 6 itens com kcal e proteína estimados). Serve para registrar o que a pessoa comeu fora do plano e para replanejar uma refeição. Aparece na Dieta como "Montada pelo seu Personal".
 - **Regra do provedor:** a API recusa ("Failed to parse the function call arguments") chamadas com argumentos vazios `{}`. Por isso toda ferramenta tem pelo menos um campo obrigatório (as sem dados próprios usam `motivo`; `ver_estado` usa `secao`). Se o erro aparecer, o app tenta de novo uma vez; se falhar, mostra uma mensagem em português.
-- **Testes:** `npx tsx scripts/teste-agente.mts` (49 verificações com IA simulada). Testado também com a IA real no site.
+- **Testes:** `npx tsx scripts/teste-agente.mts` (59 verificações com IA simulada, incluindo as salvaguardas e textos maliciosos). Testado também com a IA real no site e num navegador real (Desfazer e confirmação de apagar).
 
 ---
 
@@ -93,16 +104,18 @@ Entradas validadas: idade 14–90, peso 35–250 kg, altura 130–220 cm.
 
 - Nenhuma chave ou senha em arquivo do repositório. Segredos só no Worker.
 - Dados e fotos ficam só no aparelho de cada pessoa.
-- Qualquer pessoa com o link usa a IA na cota do dono (limite por minuto, sem limite diário).
+- Qualquer pessoa com o link usa a IA na cota do dono, com limite por minuto e cota diária por IP e global.
+- O chat avisa que as mensagens e um resumo do perfil, metas, dieta e treinos vão para a IA (HashIA).
 
 ---
 
 ## 6. Limitações conhecidas
 
-- Aceita pessoas de 14 a 17 anos sem aviso específico; nada específico para gestantes e lactantes.
-- Fator de atividade não cobre 0–1 dia de treino (o mínimo do app é 2 dias).
+- Gestação e lactação não são perguntadas na avaliação (a IA orienta, mas o cálculo não muda).
+- O gasto usa só os dias de treino; não mede atividade fora do treino (NEAT). Fator de atividade não cobre 0–1 dia.
 - Kcal e proteína das refeições montadas pela IA são estimativas do modelo.
-- Sem limite diário de uso da IA por pessoa e sem sincronização entre aparelhos.
+- Cota da IA por IP (sem login): redes compartilhadas dividem a cota; muitos IPs diferentes só param no teto global.
+- Sem sincronização entre aparelhos; o backup é manual.
 
 ---
 

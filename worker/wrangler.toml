@@ -4,12 +4,24 @@ compatibility_date = "2026-10-01"
 
 [vars]
 HASHIA_MODEL = "claude-sonnet-5-5"
+# Cota diária (cada mensagem usa ~1 a 4 chamadas, porque a IA usa ferramentas em vários passos)
+COTA_IP_DIA = "150"       # chamadas por pessoa (IP) por dia ≈ 40–60 mensagens
+COTA_GLOBAL_DIA = "1500"  # teto do app inteiro por dia: protege o saldo da HashIA
 
-# Limite de mensagens por IP (gratuito): 20 pedidos por minuto
+# Limite por minuto por IP (gratuito)
 [[ratelimits]]
 name = "LIMITE"
 namespace_id = "1001"
-simple = { limit = 20, period = 60 }
+simple = { limit = 12, period = 60 }
+
+# Contador da cota diária (Durable Object com SQLite, disponível no plano grátis)
+[[durable_objects.bindings]]
+name = "COTA"
+class_name = "Cota"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Cota"]
 
 # Segredos (não ficam no arquivo):
 #   npx wrangler secret put HASHIA_KEY   → a chave hsk_ da HashIA
