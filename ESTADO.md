@@ -20,7 +20,12 @@ Atualizado em 2026-12-03. App Next.js 15 (export estático), React 19, TS, Tailw
 - Replanejamento: `lib/progresso.ts` (ritmo do peso, treinos/semana, aderência da dieta, leitura); botão "Replanejar com a IA" no Início e no Progresso.
 - Questionário da dieta, mapa do corpo como filtro, 215 exercícios, ilustrações RepDB.
 
+## Visual das referências (feito em 2026-12-03)
+- Treino em andamento: cronômetro circular (descanso ou tempo de treino), botão "Concluir série", exercício atual e checklist (`components/SessaoAtiva.tsx`).
+- Biblioteca de treinos com filtros Força/Calistenia/Mobilidade/Cardio (`Treinos.tsx`); detalhe do exercício em abas Como fazer / Músculos / Dicas.
+- Avaliação não abre mais sozinha cobrindo a Home; lembrete de backup a cada 14 dias.
+
 ## Ideias para continuar
-- Ajustar visual restante às referências (telas de treino em andamento/timer circular, cards de treino com fotos).
+- Teste de conversa real da IA no site (usuário digita o APP_CODE em Personal → engrenagem).
 - Testar IA real após deploy do Worker; revisar `ORIGENS` do Worker (já inclui leandromuniz13.github.io).
 - Auto-mode/permissões: criar repositório via API foi bloqueado; usuário criou manualmente.
