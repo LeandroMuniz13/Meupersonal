@@ -4,6 +4,7 @@ import { allMuscles, muscleLabels } from "./i18n";
 import { montarCardapio, type Metas, type PreferenciasDieta } from "./nutricao";
 import type { DiaDieta, Exercicio, MuscleKey, Perfil, Pesagem, Rotina } from "./types";
 import { normalizar, uid } from "./utils";
+import type { AjusteMetas, ResumoProgresso, Restricoes } from "./progresso";
 
 /**
  * Ferramentas (function calling) que a IA usa para operar o app inteiro.
@@ -21,6 +22,10 @@ export interface EstadoApp {
   perfil: Perfil | null;
   pesagens: Pesagem[];
   sessaoAtiva: boolean;
+  restricoes: Restricoes;
+  ajuste: AjusteMetas | null;
+  progresso: ResumoProgresso;
+  tema: "verde" | "vermelho";
 }
 
 export interface Acoes {
@@ -38,6 +43,10 @@ export interface Acoes {
   favoritar(id: string, valor: boolean): void;
   abrirAvaliacao(): void;
   abrirPlano(): void;
+  definirRestricoes(r: Restricoes): void;
+  ajustarMetas(a: AjusteMetas | null): void;
+  atualizarPerfil(patch: Partial<Perfil>): void;
+  definirTema(t: "verde" | "vermelho"): void;
 }
 
 export interface ResultadoFerramenta {
@@ -104,7 +113,35 @@ export const FERRAMENTAS = [
   fn("registrar_peso", "Registra uma pesagem de hoje (e cintura opcional).", { peso: { type: "number", description: "kg" }, cintura: { type: "number", description: "cm" } }, ["peso"]),
   fn("favoritar_exercicio", "Favorita ou desfavorita um exercício.", { exercicio: { type: "string" }, favorito: { type: "boolean" } }, ["exercicio", "favorito"]),
   fn("abrir_avaliacao", "Abre a avaliação completa (peso, medidas, testes) para o usuário preencher e gerar o plano.", {}),
-  fn("abrir_plano", "Abre o plano completo da avaliação atual (fases, metas, reavaliações).", {})
+  fn("abrir_plano", "Abre o plano completo da avaliação atual (fases, metas, reavaliações).", {}),
+  fn(
+    "definir_restricoes",
+    "Registra alimentos e exercícios que a pessoa NÃO come/NÃO pode ou quer fazer (alergia, lesão, gosto). O cardápio e as rotinas passam a respeitar isso. modo 'adicionar' (padrão) soma à lista; 'substituir' troca a lista; 'remover' tira itens.",
+    {
+      alimentos: { type: "array", items: { type: "string" }, description: 'termos de alimentos, ex.: "camarão", "amendoim", "frango"' },
+      exercicios: { type: "array", items: { type: "string" }, description: "nomes de exercícios da biblioteca" },
+      observacoes: { type: "string", description: "nota livre (lesões, alergias, horários)" },
+      modo: { type: "string", enum: ["adicionar", "substituir", "remover"] }
+    }
+  ),
+  fn(
+    "ajustar_metas",
+    "Replaneja a dieta: soma/subtrai kcal e proteína diárias (ex.: peso parado → −200 kcal) com um motivo. Zere os dois para voltar ao cálculo original. Use após ler o progresso em ver_estado.",
+    { kcal_delta: { type: "integer", description: "entre −500 e +500" }, proteina_delta: { type: "integer", description: "g, entre −40 e +60" }, motivo: { type: "string" } },
+    ["kcal_delta", "motivo"]
+  ),
+  fn(
+    "atualizar_perfil",
+    "Atualiza dados do perfil (peso atual, % de gordura, meta de gordura, objetivo, dias de treino por semana). As metas de calorias são recalculadas.",
+    {
+      peso: { type: "number" },
+      gordura: { type: "number" },
+      meta_gordura: { type: "number" },
+      objetivo: { type: "string", enum: ["emagrecer", "hipertrofia", "forca", "skills", "saude"] },
+      dias: { type: "integer", enum: [2, 3, 4, 5, 6] }
+    }
+  ),
+  fn("definir_tema", "Troca a cor de destaque do app.", { cor: { type: "string", enum: ["verde", "vermelho"] } }, ["cor"])
 ];
 
 function melhorExercicio(nome: string, lista: Exercicio[]): Exercicio | null {
@@ -144,6 +181,11 @@ export function executarFerramenta(nome: string, a: Record<string, unknown>, aco
           dieta: { preferencias: s.pref, refeicoes_hoje: refs, copos_agua: s.dia.agua, meta_agua_copos: s.metas ? Math.round(s.metas.agua / 250) : null },
           treino_em_andamento: s.sessaoAtiva,
           avaliacao_feita: !!s.perfil,
+          progresso: s.progresso,
+          restricoes: s.restricoes,
+          ajuste_de_metas: s.ajuste,
+          metas_atuais: s.metas ? { kcal: s.metas.kcal, proteina: s.metas.proteina, carbo: s.metas.carbo, gordura: s.metas.gordura } : null,
+          tema: s.tema,
           ultimos_pesos: s.pesagens.slice(-4).map((p) => ({ data: p.data.slice(0, 10), kg: p.peso, cintura: p.cintura ?? null }))
         })
       };
@@ -158,7 +200,7 @@ export function executarFerramenta(nome: string, a: Record<string, unknown>, aco
       const m = a.musculo as MuscleKey | undefined;
       const q = String(a.consulta ?? "");
       const lista = s.exercicios
-        .filter((e) => (!m || e.primarios.includes(m)) && buscarExercicio(e, q))
+        .filter((e) => !s.restricoes.exercicios.includes(e.id) && (!m || e.primarios.includes(m)) && buscarExercicio(e, q))
         .slice(0, num(a.limite, 12, 1, 30))
         .map((e) => `${e.nome} (${e.modalidade}, ${e.equipamento}, ${e.nivel})`);
       return { ok: true, resultado: lista.length ? lista.join("\n") : "Nenhum exercício encontrado. Tente outra palavra." };
@@ -185,6 +227,10 @@ export function executarFerramenta(nome: string, a: Record<string, unknown>, aco
         const e = ex(i.exercicio);
         if (!e) {
           faltaram.push(String(i.exercicio));
+          continue;
+        }
+        if (s.restricoes.exercicios.includes(e.id)) {
+          faltaram.push(`${e.nome} (restrito pela pessoa)`);
           continue;
         }
         if (itens.some((x) => x.exId === e.id)) continue;
@@ -222,7 +268,7 @@ export function executarFerramenta(nome: string, a: Record<string, unknown>, aco
       if (!s.perfil) return falha("O usuário ainda não fez a avaliação; sem ela não há metas para montar o cardápio. Use abrir_avaliacao.");
       const evita = (Array.isArray(a.evita) ? a.evita : []).map(String);
       const refeicoes = num(a.refeicoes, 5, 3, 5) as 3 | 4 | 5;
-      acoes.definirDieta({ tipo, evita, refeicoes, whey: a.whey !== false });
+      acoes.definirDieta({ tipo, evita, refeicoes, whey: a.whey !== false, naoComo: s.restricoes.alimentos });
       return { ok: true, resultado: `Dieta atualizada: ${tipo}, ${refeicoes} refeições, evita ${evita.join(", ") || "nada"}, whey ${a.whey !== false ? "sim" : "não"}.`, resumo: "Atualizei as preferências da dieta" };
     }
     case "marcar_refeicao": {
@@ -255,6 +301,63 @@ export function executarFerramenta(nome: string, a: Record<string, unknown>, aco
       if (!s.perfil) return falha("Ainda não há avaliação/plano. Use abrir_avaliacao.");
       acoes.abrirPlano();
       return { ok: true, resultado: "Plano aberto.", resumo: "Abri o plano" };
+    case "definir_restricoes": {
+      const modo = String(a.modo ?? "adicionar");
+      const alim = (Array.isArray(a.alimentos) ? a.alimentos : []).map((x) => String(x).trim()).filter(Boolean);
+      const nomesEx = Array.isArray(a.exercicios) ? a.exercicios : [];
+      const ids: string[] = [];
+      const naoAchei: string[] = [];
+      for (const n of nomesEx) {
+        const e = ex(n);
+        if (e) ids.push(e.id);
+        else naoAchei.push(String(n));
+      }
+      const atual = s.restricoes;
+      const uniq = (l: string[]) => [...new Set(l)];
+      const novo: Restricoes =
+        modo === "substituir"
+          ? { alimentos: uniq(alim), exercicios: uniq(ids), observacoes: a.observacoes !== undefined ? String(a.observacoes) : atual.observacoes }
+          : modo === "remover"
+            ? {
+                alimentos: atual.alimentos.filter((x) => !alim.some((y) => normalizar(y) === normalizar(x))),
+                exercicios: atual.exercicios.filter((x) => !ids.includes(x)),
+                observacoes: atual.observacoes
+              }
+            : { alimentos: uniq([...atual.alimentos, ...alim]), exercicios: uniq([...atual.exercicios, ...ids]), observacoes: a.observacoes !== undefined ? String(a.observacoes) : atual.observacoes };
+      acoes.definirRestricoes(novo);
+      const nomes = novo.exercicios.map((id) => s.exercicios.find((e) => e.id === id)?.nome ?? id);
+      return {
+        ok: true,
+        resultado: `Restrições atualizadas. Não come: ${novo.alimentos.join(", ") || "nada"}. Não faz: ${nomes.join(", ") || "nada"}.${naoAchei.length ? ` Não reconheci: ${naoAchei.join(", ")}.` : ""} O cardápio já respeita isso; revise rotinas que usem exercícios restritos.`,
+        resumo: "Atualizei as restrições"
+      };
+    }
+    case "ajustar_metas": {
+      if (!s.perfil || !s.metas) return falha("Sem avaliação não há metas para ajustar. Use abrir_avaliacao.");
+      const kcal = num(a.kcal_delta, 0, -500, 500);
+      const proteina = Math.min(60, Math.max(-40, Math.round(Number(a.proteina_delta) || 0)));
+      if (!kcal && !proteina) {
+        acoes.ajustarMetas(null);
+        return { ok: true, resultado: "Ajuste removido: metas voltaram ao cálculo original.", resumo: "Voltei as metas ao original" };
+      }
+      acoes.ajustarMetas({ kcal, proteina, motivo: String(a.motivo ?? "ajuste do Personal").slice(0, 120), data: new Date().toLocaleDateString("sv-SE") });
+      return { ok: true, resultado: `Metas ajustadas: ${kcal >= 0 ? "+" : ""}${kcal} kcal e ${proteina >= 0 ? "+" : ""}${proteina} g de proteína por dia. O cardápio foi recalculado.`, resumo: `Ajustei a dieta: ${kcal >= 0 ? "+" : ""}${kcal} kcal/dia` };
+    }
+    case "atualizar_perfil": {
+      if (!s.perfil) return falha("A pessoa ainda não fez a avaliação. Use abrir_avaliacao.");
+      const patch: Partial<Perfil> = {};
+      if (Number(a.peso) > 20 && Number(a.peso) < 400) patch.peso = Number(a.peso);
+      if (Number(a.gordura) >= 3 && Number(a.gordura) <= 60) patch.gordura = Number(a.gordura);
+      if (Number(a.meta_gordura) >= 3 && Number(a.meta_gordura) <= 45) patch.metaGordura = Number(a.meta_gordura);
+      if (["emagrecer", "hipertrofia", "forca", "skills", "saude"].includes(String(a.objetivo))) patch.objetivo = String(a.objetivo);
+      if ([2, 3, 4, 5, 6].includes(Number(a.dias))) patch.dias = Number(a.dias);
+      if (!Object.keys(patch).length) return falha("Nenhum campo válido para atualizar.");
+      acoes.atualizarPerfil(patch);
+      return { ok: true, resultado: `Perfil atualizado: ${JSON.stringify(patch)}. Metas recalculadas.`, resumo: "Atualizei seu perfil" };
+    }
+    case "definir_tema":
+      acoes.definirTema(a.cor === "vermelho" ? "vermelho" : "verde");
+      return { ok: true, resultado: `Tema ${a.cor === "vermelho" ? "vermelho" : "verde"} aplicado.`, resumo: `Tema ${a.cor === "vermelho" ? "vermelho" : "verde"}` };
     default:
       return falha(`Ferramenta desconhecida: ${nome}.`);
   }

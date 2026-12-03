@@ -4,6 +4,10 @@ const config: Config = {
   content: ["./app/**/*.{ts,tsx}", "./components/**/*.{ts,tsx}", "./lib/**/*.{ts,tsx}"],
   theme: {
     extend: {
+      colors: {
+        // "lime" é a cor de destaque do app: troca entre verde e vermelho pelas variáveis CSS (data-tema)
+        lime: Object.fromEntries([100, 200, 300, 400, 500].map((n) => [n, `rgb(var(--ac-${n}) / <alpha-value>)`]))
+      },
       fontFamily: {
         sans: ["var(--font-sans)", "Inter", "ui-sans-serif", "system-ui", "Segoe UI", "Roboto", "Helvetica Neue", "Arial"]
       },
