@@ -71,8 +71,8 @@ export function Inicio({ perfil, rec, metas, proj, mapa, dia, pesagens, fotos, h
           />
         )}
         <div className="relative z-10">
-        <p className="text-xs font-bold uppercase tracking-[0.2em] text-zinc-400">Seu treino. Sua dieta. Seu resultado.</p>
-        <h1 className="mt-3 text-4xl font-black leading-[1.05] tracking-tight text-white sm:text-5xl">
+        <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-zinc-400 sm:text-xs sm:tracking-[0.16em]">Seu treino. Sua dieta. Seu resultado.</p>
+        <h1 className="mt-3 text-4xl font-extrabold leading-[1.12] tracking-[-0.025em] text-white sm:text-5xl">
           Mais forte.
           <br />
           Mais leve.
@@ -111,7 +111,7 @@ export function Inicio({ perfil, rec, metas, proj, mapa, dia, pesagens, fotos, h
               <a.icon className="h-5 w-5" />
             </span>
             <span className="text-xs font-bold text-zinc-100">{a.label}</span>
-            <span className="hidden text-[10px] text-zinc-500 sm:block">{a.sub}</span>
+            <span className="hidden text-[11px] text-zinc-400 sm:block">{a.sub}</span>
           </button>
         ))}
       </section>
@@ -124,10 +124,10 @@ export function Inicio({ perfil, rec, metas, proj, mapa, dia, pesagens, fotos, h
               <Target className="h-6 w-6" />
             </span>
             <span className="min-w-0 flex-1">
-              <span className="block text-[11px] font-bold uppercase tracking-[0.18em] text-lime-400">
+              <span className="block text-[11px] font-bold uppercase tracking-[0.1em] text-lime-400">
                 {and.concluido ? "Plano concluído" : `Semana ${and.semana} de ${avaliacao.plano.semanas} · ${and.fase.nome}`}
               </span>
-              <span className="block truncate font-bold text-white">{avaliacao.plano.titulo}</span>
+              <span className="mt-0.5 block font-semibold leading-snug text-white [text-wrap:balance]">{avaliacao.plano.titulo}</span>
               <span className="mt-2 block h-1.5 overflow-hidden rounded-full bg-zinc-800">
                 <span className="block h-full rounded-full bg-lime-400" style={{ width: `${and.pct}%` }} />
               </span>

@@ -109,6 +109,16 @@ export default function Home() {
   const rec = useMemo(() => (perfil ? recomendar(perfil) : null), [perfil]);
   const metasBase = useMemo(() => (perfil ? calcularMetas(perfil) : null), [perfil]);
   const metas = useMemo(() => (metasBase ? aplicarAjuste(metasBase, ajuste) : null), [metasBase, ajuste]);
+  // o questionário edita a lista de "não como"; ela mora nas restrições (mesma lista do Perfil e da IA)
+  const salvarPrefDieta = (p: PreferenciasDieta) => {
+    const { naoComo, ...resto } = p;
+    setPrefDieta(resto);
+    if (naoComo) {
+      const r = { ...vivo.current.restricoes, alimentos: naoComo };
+      vivo.current.restricoes = r;
+      setRestricoes(r);
+    }
+  };
   const prefEfetiva = useMemo(() => (prefDieta ? { ...prefDieta, naoComo: restricoes.alimentos } : null), [prefDieta, restricoes.alimentos]);
   const progresso = useMemo(() => resumirProgresso(perfil, pesagens, historico, dietaHist), [perfil, pesagens, historico, dietaHist]);
   const proj = useMemo(() => (perfil && metasBase ? projetar(perfil, metasBase) : null), [perfil, metasBase]);
@@ -245,29 +255,29 @@ export default function Home() {
 
   return (
     <SexoCorpoContext.Provider value={perfil?.sexo ?? "M"}>
-    <div className="min-h-screen pb-28 md:pb-10">
-      <header className="sticky top-0 z-30 border-b border-zinc-900 bg-[#09090b]/90 backdrop-blur-xl">
-        <div className="mx-auto flex h-16 max-w-6xl items-center gap-4 px-4 md:h-[72px]">
-          <button onClick={() => setAba("inicio")} className="flex items-center gap-2">
-            <span className="grid h-9 w-9 place-items-center rounded-xl bg-lime-400 text-zinc-950"><Dumbbell className="h-5 w-5" /></span>
-            <span className="text-lg font-black tracking-tight text-white">Meu <span className="text-lime-400">Personal</span></span>
+    <div className="min-h-screen pb-[calc(10rem+env(safe-area-inset-bottom))] md:pb-10">
+      <header className="sticky top-0 z-30 border-b border-zinc-900 bg-[#09090b]/90 pt-[env(safe-area-inset-top)] backdrop-blur-xl">
+        <div className="mx-auto flex h-16 max-w-6xl items-center gap-3 px-4 md:h-[72px] lg:gap-4">
+          <button onClick={() => setAba("inicio")} className="flex shrink-0 items-center gap-2">
+            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-lime-400 text-zinc-950"><Dumbbell className="h-5 w-5" /></span>
+            <span className="whitespace-nowrap font-display text-lg font-bold leading-none text-white">Meu <span className="text-lime-400">Personal</span></span>
           </button>
-          <nav className="ml-6 hidden gap-1 md:flex">
+          <nav className="ml-2 hidden min-w-0 gap-0.5 md:flex lg:ml-6 lg:gap-1">
             {abas.map((a) => (
               <button
                 key={a.id}
                 onClick={() => setAba(a.id)}
-                className={cn("flex items-center gap-2 rounded-2xl px-4 py-2 text-sm font-bold transition", aba === a.id ? "bg-zinc-800 text-lime-300" : "text-zinc-400 hover:text-white")}
+                className={cn("flex items-center gap-2 whitespace-nowrap rounded-2xl px-3 py-2 text-sm font-semibold transition lg:px-4", aba === a.id ? "bg-zinc-800 text-lime-300" : "text-zinc-400 hover:text-white")}
               >
-                <a.icon className="h-4 w-4" /> {a.label}
+                <a.icon className="hidden h-4 w-4 shrink-0 lg:block" /> {a.label}
               </button>
             ))}
           </nav>
           <button
             onClick={() => (perfil ? setAba("perfil") : setAvaliacaoAberta(true))}
             className={cn(
-              "ml-auto flex items-center gap-2 rounded-2xl border px-3 py-2 text-xs font-bold transition",
-              perfil ? "border-zinc-800 text-zinc-300 hover:border-zinc-600" : "border-lime-400/50 bg-lime-400/10 text-lime-200"
+              "ml-auto flex shrink-0 items-center gap-2 whitespace-nowrap rounded-2xl border px-3 py-2 text-xs font-semibold transition",
+              perfil ? "border-zinc-800 text-zinc-300 hover:border-zinc-600 md:max-lg:hidden" : "border-lime-400/50 bg-lime-400/10 text-lime-200"
             )}
           >
             {perfil ? <UserRound className="h-4 w-4 text-lime-400" /> : <Sparkles className="h-4 w-4" />}
@@ -277,8 +287,8 @@ export default function Home() {
       </header>
 
       {sessao && aba !== "treinos" && (
-        <button onClick={() => setAba("treinos")} className="sticky top-16 z-20 flex w-full items-center justify-center gap-2 bg-lime-400 px-4 py-2 text-sm font-bold text-zinc-950 md:top-[72px]">
-          <span className="h-2 w-2 animate-pulse rounded-full bg-zinc-950" />
+        <button onClick={() => setAba("treinos")} className="sticky top-[calc(4rem+env(safe-area-inset-top))] z-20 flex w-full items-center justify-center gap-2 bg-lime-400 px-4 py-2 text-[13px] font-semibold leading-snug text-zinc-950 [text-wrap:balance] md:top-[calc(72px+env(safe-area-inset-top))]">
+          <span className="h-2 w-2 shrink-0 animate-pulse rounded-full bg-zinc-950" />
           Treino em andamento ({fmtDuracao(sessao.inicio)}) — toque para continuar
         </button>
       )}
@@ -356,7 +366,7 @@ export default function Home() {
                 </div>
               ))}
 
-            {aba === "dieta" && <Dieta perfil={perfil} metas={metas} dia={dia} setDia={setDia} onAvaliar={() => setAvaliacaoAberta(true)} pref={prefEfetiva} setPref={setPrefDieta} />}
+            {aba === "dieta" && <Dieta perfil={perfil} metas={metas} dia={dia} setDia={setDia} onAvaliar={() => setAvaliacaoAberta(true)} pref={prefEfetiva} setPref={salvarPrefDieta} />}
 
             {aba === "progresso" && (
               <div className="space-y-8">
@@ -420,10 +430,10 @@ export default function Home() {
         )}
       </main>
 
-      <nav className="fixed bottom-0 left-0 right-0 z-40 grid grid-cols-6 border-t border-zinc-900 bg-[#09090b]/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl md:hidden">
+      <nav className="fixed bottom-0 left-0 right-0 z-40 grid grid-cols-6 border-t border-zinc-900 bg-[#09090b]/95 px-1 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl md:hidden">
         {abas.map((a) => (
-          <button key={a.id} onClick={() => setAba(a.id)} className={cn("flex flex-col items-center gap-1 py-3 text-[10px] font-bold", aba === a.id ? "text-lime-400" : "text-zinc-500")}>
-            <a.icon className="h-5 w-5" />
+          <button key={a.id} onClick={() => setAba(a.id)} className={cn("flex min-w-0 flex-col items-center gap-1 pb-2.5 pt-2.5 text-[11px] font-semibold leading-tight tracking-[-0.01em] whitespace-nowrap transition-colors", aba === a.id ? "text-lime-400" : "text-zinc-400")}>
+            <a.icon className="h-[22px] w-[22px]" strokeWidth={aba === a.id ? 2.25 : 1.75} />
             {a.label}
           </button>
         ))}

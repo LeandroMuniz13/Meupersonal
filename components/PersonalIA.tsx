@@ -1,6 +1,6 @@
 "use client";
 
-import { FERRAMENTAS, executarFerramenta, type Acoes } from "@/lib/agente";
+import { FERRAMENTAS, criarExecutor, type Acoes } from "@/lib/agente";
 import { configPadrao, rodarAgente, ErroIA, montarSistema, MODELOS_IA, type ConfigIA, type ContextoIA, type MsgIA } from "@/lib/ia";
 import { useStored } from "@/lib/store";
 import { cn } from "@/lib/utils";
@@ -13,6 +13,8 @@ const atalhos = [
   "Revise meus últimos treinos e diga o que ajustar",
   "Replaneje meu plano com base no meu progresso",
   "Não como camarão e não consigo fazer burpee: ajuste tudo",
+  "Abre a dieta e registra 2 copos de água",
+  "Cria um treino de peito com 4 exercícios e já começa",
   "Tenho pouco tempo: faça um treino de 20 minutos",
   "Estou com dor/desconforto, o que faço?",
   "Como ajusto a dieta para perder gordura mais rápido?"
@@ -28,6 +30,9 @@ export function PersonalIA({ contexto, acoes, pedido }: { contexto: ContextoIA; 
   const [erro, setErro] = useState<string | null>(null);
   const abortar = useRef<AbortController | null>(null);
   const fim = useRef<HTMLDivElement>(null);
+  // ações sempre da renderização mais recente (o laço do agente dura vários renders)
+  const acoesRef = useRef(acoes);
+  acoesRef.current = acoes;
 
   // conexão automática: o Worker não exige código, então a configuração só abre se a pessoa pedir
   useEffect(() => {
@@ -53,7 +58,7 @@ export function PersonalIA({ contexto, acoes, pedido }: { contexto: ContextoIA; 
         sistema,
         historico,
         FERRAMENTAS,
-        (nome, args) => executarFerramenta(nome, args, acoes),
+        criarExecutor(() => acoesRef.current),
         (l) => {
           ultimas = l;
           setMsgs(l);
@@ -64,7 +69,8 @@ export function PersonalIA({ contexto, acoes, pedido }: { contexto: ContextoIA; 
       if ((e as Error).name === "AbortError") {
         setMsgs(ultimas.filter((m, i) => !(i === ultimas.length - 1 && m.role === "assistant" && !m.content && !m.tool_calls)));
       } else {
-        setMsgs(historico);
+        // mantém no chat o que já foi feito no app antes do erro
+        setMsgs(ultimas.filter((m, i) => !(i === ultimas.length - 1 && m.role === "assistant" && !m.content && !m.tool_calls)));
         setErro(e instanceof ErroIA ? e.message : "Algo deu errado. Tente de novo.");
         if (e instanceof ErroIA && /código|401|chave/i.test(e.message)) setConfig(true);
       }
@@ -77,12 +83,13 @@ export function PersonalIA({ contexto, acoes, pedido }: { contexto: ContextoIA; 
   // pedidos vindos de outros botões do app (ex.: "Replanejar com a IA")
   const ultimoPedido = useRef(0);
   useEffect(() => {
-    if (pedido && pedido.n !== ultimoPedido.current && cfgPronta) {
+    // se a IA estiver ocupada, o pedido espera terminar (não se perde)
+    if (pedido && pedido.n !== ultimoPedido.current && cfgPronta && !gerando) {
       ultimoPedido.current = pedido.n;
       void enviar(pedido.texto);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pedido, cfgPronta]);
+  }, [pedido, cfgPronta, gerando]);
 
   const campo = "h-11 w-full rounded-2xl border border-zinc-800 bg-zinc-950 px-3 text-sm text-zinc-200 outline-none focus:ring-4 focus:ring-lime-400/30";
 

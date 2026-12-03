@@ -125,11 +125,11 @@ export function Corpo({ perfil, proj, pesagens, setPesagens, fotos, setFotos }: 
           {ticksY.map((t) => (
             <g key={t}>
               <line x1={pad.l} x2={W - pad.r} y1={y(t)} y2={y(t)} className="stroke-zinc-800" strokeWidth="1" />
-              <text x={pad.l - 6} y={y(t) + 3} textAnchor="end" className="fill-zinc-500 text-[9px]">{t}</text>
+              <text x={pad.l - 6} y={y(t) + 3} textAnchor="end" className="fill-zinc-400 text-[10px]">{t}</text>
             </g>
           ))}
           {ticksX.map((t) => (
-            <text key={t} x={x(t)} y={H - 6} textAnchor="middle" className="fill-zinc-500 text-[9px]">
+            <text key={t} x={x(t)} y={H - 6} textAnchor="middle" className="fill-zinc-400 text-[10px]">
               {t === 0 ? "início" : `sem ${t}`}
             </text>
           ))}
@@ -142,7 +142,7 @@ export function Corpo({ perfil, proj, pesagens, setPesagens, fotos, setFotos }: 
                 strokeDasharray="5 4"
               />
               <circle cx={x(proj.semanas)} cy={y(proj.pesoMeta)} r="4" className="fill-lime-400" />
-              <text x={x(proj.semanas)} y={y(proj.pesoMeta) - 8} textAnchor={x(proj.semanas) > W - 50 ? "end" : "middle"} className="fill-lime-300 text-[9px] font-bold">
+              <text x={x(proj.semanas)} y={y(proj.pesoMeta) - 8} textAnchor={x(proj.semanas) > W - 50 ? "end" : "middle"} className="fill-lime-300 text-[10px] font-bold">
                 meta {proj.pesoMeta}
               </text>
             </>
@@ -176,7 +176,7 @@ export function Corpo({ perfil, proj, pesagens, setPesagens, fotos, setFotos }: 
         <h3 className="mb-3 flex items-center gap-2 font-bold text-zinc-100"><Scale className="h-4 w-4 text-lime-300" /> Registrar peso</h3>
         <div className="grid grid-cols-2 gap-2 sm:flex">
           <input id="peso-novo" value={peso} onChange={(e) => setPeso(e.target.value)} inputMode="decimal" placeholder={`Peso (kg) · último ${ultimo}`} className="col-span-2 h-11 min-w-0 flex-1 rounded-2xl border border-zinc-800 bg-zinc-950 px-4 text-sm outline-none focus:ring-4 focus:ring-lime-400/30" />
-          <input id="cintura-nova" value={cintura} onChange={(e) => setCintura(e.target.value)} inputMode="decimal" placeholder="Cintura (cm, opcional)" className="h-11 min-w-0 rounded-2xl sm:w-44 border border-zinc-800 bg-zinc-950 px-4 text-sm outline-none focus:ring-4 focus:ring-lime-400/30" />
+          <input id="cintura-nova" value={cintura} onChange={(e) => setCintura(e.target.value)} inputMode="decimal" placeholder="Cintura (cm)" className="h-11 min-w-0 rounded-2xl sm:w-44 border border-zinc-800 bg-zinc-950 px-4 text-sm outline-none focus:ring-4 focus:ring-lime-400/30" />
           <Button className="h-11" onClick={registrarPeso}>Salvar</Button>
         </div>
         {ordenadas.length > 0 && (
@@ -256,7 +256,7 @@ export function Corpo({ perfil, proj, pesagens, setPesagens, fotos, setFotos }: 
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img src={f.img} alt={`Foto de ${fmt(f.data)}`} className="aspect-[3/4] w-full object-cover" />
                     </button>
-                    <span className="mt-0.5 block text-center text-[10px] text-zinc-500">{fmt(f.data)}</span>
+                    <span className="mt-0.5 block text-center text-[11px] text-zinc-400">{fmt(f.data)}</span>
                     <button
                       aria-label="Apagar foto"
                       onClick={() => { setFotos((l) => l.filter((x) => x.id !== f.id)); setComparar(null); }}

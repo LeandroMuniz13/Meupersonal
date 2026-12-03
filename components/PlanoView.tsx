@@ -13,7 +13,7 @@ export function PlanoView({ plano, mostrarAndamento = true }: { plano: PlanoComp
   return (
     <div className="space-y-6">
       <section className="rounded-3xl border border-zinc-800 bg-zinc-900/60 p-4">
-        <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-lime-400">Seu plano</p>
+        <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-lime-400">Seu plano</p>
         <h3 className="mt-1 text-xl font-black text-white">{plano.titulo}</h3>
         <p className="mt-1 text-sm text-zinc-400">{plano.resumo}</p>
         <p className="mt-3 text-xs font-semibold text-zinc-500">

@@ -71,8 +71,8 @@ export function TreinoDetalhe({ rotina, mapa, onClose, onIniciar, onOpen, acoes 
             <span className="h-10 w-10" />
           </div>
           <div className="absolute bottom-0 left-0 right-0 p-5">
-            <p className="text-xs font-bold uppercase tracking-[0.18em] text-lime-400">{info.musculos.resumo}</p>
-            <h1 className="mt-1 text-3xl font-bold leading-tight text-white sm:text-4xl">{rotina.nome}</h1>
+            <p className="text-xs font-bold uppercase tracking-[0.12em] text-lime-400">{info.musculos.resumo}</p>
+            <h1 className="mt-1 text-[1.75rem] font-bold leading-tight text-white sm:text-4xl">{rotina.nome}</h1>
             <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-zinc-300">
               <span className="flex items-center gap-1.5"><Clock className="h-4 w-4" /> {info.duracao} min</span>
               <span className="text-zinc-600">•</span>

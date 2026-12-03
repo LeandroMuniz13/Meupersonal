@@ -188,6 +188,30 @@ const TAGS: Record<string, string[]> = {
   feijao: ["feijao"]
 };
 
+/** termos livres que bloqueiam um grupo inteiro; "queijo" sozinho NÃO bloqueia leite/iogurte */
+const GRUPO_POR_TERMO: Record<string, string> = {
+  lactose: "leite",
+  laticinio: "leite",
+  laticinios: "leite",
+  "leite e derivados": "leite",
+  gluten: "gluten",
+  trigo: "gluten",
+  amendoim: "castanha",
+  castanha: "castanha",
+  castanhas: "castanha",
+  nozes: "castanha",
+  "carne vermelha": "carne",
+  "carne de boi": "carne"
+};
+
+const escapar = (t: string) => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+/** procura o termo como palavra inteira, aceitando plural simples ("ovos" bloqueia "ovo", "ovo" bloqueia "ovos") */
+export function contemTermo(textoNormalizado: string, termo: string): boolean {
+  const raizes = [termo, termo.replace(/s$/, ""), termo.replace(/es$/, "")].filter((r) => r.length >= 2);
+  return raizes.some((r) => new RegExp(`(^|[^a-z0-9])${escapar(r)}(s|es)?($|[^a-z0-9])`).test(textoNormalizado));
+}
+
 function bloqueados(pref: PreferenciasDieta): Set<string> {
   const b = new Set(pref.evita);
   if (pref.tipo !== "onivoro") ["frango", "carne", "peixe"].forEach((x) => b.add(x));
@@ -304,10 +328,12 @@ const DIVISAO: Record<3 | 4 | 5, Record<string, number>> = {
 
 export function montarCardapio(kcalDia: number, pref: PreferenciasDieta = prefPadrao): RefeicaoCardapio[] {
   const bloq = bloqueados(pref);
-  const termos = (pref.naoComo ?? []).map((t) => normalizar(t)).filter(Boolean);
+  const termos = (pref.naoComo ?? []).map((t) => normalizar(t).trim()).filter(Boolean);
+  // termos livres que equivalem a um grupo inteiro (ex.: "lactose" = todos os laticínios)
+  termos.forEach((t) => GRUPO_POR_TERMO[t] && bloq.add(GRUPO_POR_TERMO[t]));
   const proibido = (op: { titulo: string; itens: [string, number, boolean?][] | readonly (readonly [string, number, boolean?])[] }) => {
     const texto = normalizar(op.titulo + " " + op.itens.map(([k]) => A[k]?.nome ?? k).join(" "));
-    return termos.some((t) => texto.includes(t));
+    return termos.some((t) => contemTermo(texto, t));
   };
   const divisao = DIVISAO[pref.refeicoes] ?? DIVISAO[5];
   return refeicoes.filter((r) => divisao[r.id] !== undefined).map((r) => {

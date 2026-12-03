@@ -55,7 +55,7 @@ export function Avaliacoes({
       ) : (
         <>
           <button onClick={() => onAbrir(atual)} className="w-full rounded-3xl border border-lime-400/40 bg-gradient-to-br from-lime-400/15 to-transparent p-4 text-left transition hover:border-lime-400">
-            <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-lime-400">Plano atual</p>
+            <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-lime-400">Plano atual</p>
             <p className="mt-1 text-lg font-black text-white">{atual.plano.titulo}</p>
             {(() => {
               const and = andamento(atual.plano);

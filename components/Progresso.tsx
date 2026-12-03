@@ -123,7 +123,7 @@ export function Progresso({ mapa, historico, setHistorico, onOpen }: Props) {
                     className={`w-full rounded-t-lg ${i === 7 ? "bg-lime-400" : "bg-zinc-700"}`}
                     style={{ height: `${(s.n / maxSemana) * 100}%`, minHeight: s.n ? 6 : 2 }}
                   />
-                  <span className="text-[10px] text-zinc-500">
+                  <span className="text-[11px] text-zinc-400">
                     {new Date(s.ini).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" })}
                   </span>
                 </div>
