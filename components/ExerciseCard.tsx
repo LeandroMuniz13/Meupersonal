@@ -2,9 +2,10 @@
 
 import { modalidadeLabels, muscleLabels } from "@/lib/i18n";
 import type { Exercicio } from "@/lib/types";
-import { Dumbbell, Heart, ImageOff } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { BarChart3, ChevronRight, Dumbbell, Heart, ImageOff } from "lucide-react";
 import { useState } from "react";
-import { Badge, modalidadeCor } from "./ui";
+import { MetaChip } from "./premium";
 
 interface Props {
   ex: Exercicio;
@@ -13,6 +14,7 @@ interface Props {
   onToggleFav: () => void;
 }
 
+/** Card de exercício estilo biblioteca premium: ilustração à esquerda, metadados e seta redonda */
 export function ExerciseCard({ ex, favorito, onOpen, onToggleFav }: Props) {
   const [hover, setHover] = useState(false);
   const [erro, setErro] = useState(false);
@@ -26,43 +28,47 @@ export function ExerciseCard({ ex, favorito, onOpen, onToggleFav }: Props) {
       onKeyDown={(e) => e.key === "Enter" && onOpen()}
       onMouseEnter={() => setHover(true)}
       onMouseLeave={() => setHover(false)}
-      className="group flex cursor-pointer flex-col overflow-hidden rounded-3xl border border-zinc-800 bg-zinc-900/60 transition hover:-translate-y-0.5 hover:border-lime-400/50"
+      className="group flex w-full cursor-pointer items-stretch overflow-hidden rounded-[22px] border border-zinc-800/80 bg-zinc-900/70 text-left transition hover:border-zinc-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lime-400/50"
     >
-      <div className="relative aspect-[4/3] overflow-hidden bg-zinc-900">
+      <div className={cn("relative w-[38%] min-h-[112px] shrink-0 overflow-hidden sm:w-36", ex.ilustrado ? "bg-[#d7f1fa]" : "bg-white")}>
         {img && !erro ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={img} alt={ex.nome} loading="lazy" className={ex.ilustrado ? "h-full w-full bg-[#d7f1fa] object-contain" : "foto-ex h-full w-full object-cover transition duration-300 group-hover:[filter:none]"} onError={() => setErro(true)} />
+          <img
+            src={img}
+            alt={ex.nome}
+            loading="lazy"
+            className={ex.ilustrado ? "absolute inset-0 h-full w-full object-contain p-1.5" : "foto-ex absolute inset-0 h-full w-full object-cover transition duration-300 group-hover:[filter:none]"}
+            onError={() => setErro(true)}
+          />
         ) : (
-          <div className="grid h-full place-items-center bg-zinc-950 text-zinc-700">
-            <ImageOff className="h-8 w-8" />
+          <div className="grid h-full place-items-center bg-zinc-900 text-zinc-700">
+            <ImageOff className="h-7 w-7" />
           </div>
         )}
-        <Badge className={`absolute left-2 top-2 ${modalidadeCor[ex.modalidade]}`}>{modalidadeLabels[ex.modalidade]}</Badge>
         <button
           aria-label={favorito ? "Remover dos favoritos" : "Favoritar"}
           onClick={(e) => {
             e.stopPropagation();
             onToggleFav();
           }}
-          className="absolute right-2 top-2 grid h-8 w-8 place-items-center rounded-full bg-black/60 backdrop-blur"
+          className="absolute left-2 top-2 grid h-8 w-8 place-items-center rounded-full bg-zinc-950/70 backdrop-blur transition active:scale-95"
         >
-          <Heart className={`h-4 w-4 ${favorito ? "fill-red-500 text-red-500" : "text-zinc-300"}`} />
+          <Heart className={cn("h-4 w-4", favorito ? "fill-red-500 text-red-500" : "text-zinc-200")} />
         </button>
       </div>
-      <div className="flex flex-1 flex-col gap-2 p-3">
-        <h3 className="line-clamp-2 text-sm font-bold leading-snug text-zinc-50">{ex.nome}</h3>
-        {ex.traduzido && <p className="-mt-1 line-clamp-1 text-[11px] text-zinc-500">{ex.nomeOriginal}</p>}
-        <div className="mt-auto flex flex-wrap items-center gap-1.5 text-[11px] text-zinc-400">
-          <span className="inline-flex items-center gap-1">
-            <Dumbbell className="h-3 w-3 text-lime-400" />
-            {ex.equipamento}
-          </span>
-          <span className="text-zinc-700">•</span>
-          <span>{ex.nivel}</span>
+      <div className="flex min-w-0 flex-1 items-center gap-2 p-3.5">
+        <div className="min-w-0 flex-1 space-y-1">
+          <p className="text-[11px] font-semibold text-lime-300">{modalidadeLabels[ex.modalidade]}</p>
+          <h3 className="line-clamp-2 font-display text-[15px] font-bold leading-snug text-white">{ex.nome}</h3>
+          <p className="line-clamp-1 text-xs text-zinc-400">{ex.primarios.map((m) => muscleLabels[m]).join(", ") || ex.categoria}</p>
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 pt-0.5">
+            <MetaChip icon={<BarChart3 />}>{ex.nivel}</MetaChip>
+            <MetaChip icon={<Dumbbell />} className="min-w-0 max-w-full truncate">{ex.equipamento}</MetaChip>
+          </div>
         </div>
-        <p className="line-clamp-1 text-[11px] font-semibold text-amber-300/90">
-          {ex.primarios.map((m) => muscleLabels[m]).join(", ")}
-        </p>
+        <span aria-hidden className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-white/10 text-white transition group-hover:bg-lime-400 group-hover:text-zinc-950">
+          <ChevronRight className="h-4 w-4" />
+        </span>
       </div>
     </div>
   );

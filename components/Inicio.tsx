@@ -4,13 +4,13 @@ import { montarCardapio, type Metas, type PreferenciasDieta, type Projecao } fro
 import type { Recomendacao } from "@/lib/perfil";
 import { andamento } from "@/lib/plano";
 import type { AvaliacaoSalva, DiaDieta, Exercicio, FotoEvolucao, Perfil, Pesagem, Rotina, Sessao } from "@/lib/types";
-import { duracaoRotina, musculosDaRotina } from "@/lib/musculos";
+import { duracaoRotina, intensidadeRotina, musculosDaRotina } from "@/lib/musculos";
 import { fotoApp, fotoTreino } from "@/lib/fotosApp";
-import { inicioSemana } from "@/lib/utils";
+import { cn, inicioSemana } from "@/lib/utils";
 import type { ResumoProgresso } from "@/lib/progresso";
-import { BodyMap } from "./BodyMap";
-import { ArrowRight, Camera, ChartLine, Dumbbell, Flame, Play, Salad, Search, Sparkles, Target } from "lucide-react";
+import { ArrowRight, BarChart3, ChevronRight, Camera, ChartLine, Clock, Droplets, Dumbbell, Flame, Salad, Scale, Search, Sparkles, Target, Utensils } from "lucide-react";
 import { useMemo } from "react";
+import { Carrossel, Foto, MetaChip, PhotoHero, PhotoRowCard, PhotoTile, PlayIcon, RoundAction, SectionHeader } from "./premium";
 
 export type AbaApp = "inicio" | "treinos" | "dieta" | "progresso" | "exercicios" | "personal" | "perfil";
 
@@ -43,7 +43,7 @@ export function Inicio({ perfil, rec, metas, proj, mapa, dia, pesagens, fotos, h
   const proximo = rec && !hoje ? rec.agenda[0]?.rotina : null;
   const treinoCard = hoje ?? proximo;
   const musTreino = treinoCard ? musculosDaRotina(treinoCard, mapa) : null;
-  const capa = treinoCard ? fotoTreino(treinoCard, mapa, 300) ?? mapa.get(treinoCard.itens[0]?.exId)?.imagens[0] : undefined;
+  const capa = treinoCard ? fotoTreino(treinoCard, mapa, 600) ?? mapa.get(treinoCard.itens[0]?.exId)?.imagens[0] : undefined;
   const cardapio = useMemo(() => (metas ? montarCardapio(metas.kcal, pref ?? undefined) : []), [metas, pref]);
   const treinosSemana = historico.filter((s) => new Date(s.inicio) >= inicioSemana(new Date())).length;
   const ultimoPeso = [...pesagens].sort((a, b) => a.data.localeCompare(b.data)).at(-1)?.peso ?? perfil?.peso;
@@ -57,22 +57,11 @@ export function Inicio({ perfil, rec, metas, proj, mapa, dia, pesagens, fotos, h
   ];
 
   return (
-    <div className="space-y-5">
-      {/* Hero */}
-      <section className="relative overflow-hidden rounded-[2rem] border border-zinc-800 bg-[#101012] p-6 sm:p-8">
-        <div className="pointer-events-none absolute -right-16 -top-16 h-64 w-64 rounded-full bg-lime-400/20 blur-3xl" />
-        {fotoApp("hero_inicio") && (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            src={fotoApp("hero_inicio", 900)}
-            alt=""
-            className="foto-pessoa pointer-events-none absolute inset-y-0 right-0 h-full w-[62%] object-cover sm:w-1/2"
-            style={{ maskImage: "linear-gradient(to left, black 45%, transparent)", WebkitMaskImage: "linear-gradient(to left, black 45%, transparent)" }}
-          />
-        )}
-        <div className="relative z-10">
-        <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-zinc-400 sm:text-xs sm:tracking-[0.16em]">Seu treino. Sua dieta. Seu resultado.</p>
-        <h1 className="mt-3 text-4xl font-extrabold leading-[1.12] tracking-[-0.025em] text-white sm:text-5xl">
+    <div className="space-y-7">
+      {/* Hero com foto */}
+      <PhotoHero foto={fotoApp("hero_inicio", 1000)} altura="min-h-[400px] sm:min-h-[440px]" className="grid">
+        <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-lime-400">Seu treino · Sua dieta · Seu resultado</p>
+        <h1 className="mt-2 text-4xl font-bold leading-[1.12] tracking-[-0.02em] text-white sm:text-5xl">
           Mais forte.
           <br />
           Mais leve.
@@ -80,153 +69,181 @@ export function Inicio({ perfil, rec, metas, proj, mapa, dia, pesagens, fotos, h
           <span className="text-lime-400">Mais você.</span>
         </h1>
         {perfil && metas ? (
-          <p className="mt-4 max-w-md text-sm text-zinc-400">
-            Nível <b className="text-zinc-200">{perfil.nivel}</b> · {metas.kcal.toLocaleString("pt-BR")} kcal por dia
-            {proj?.semanas ? <> · meta de <b className="text-zinc-200">{proj.pesoMeta.toLocaleString("pt-BR")} kg</b> em ~{proj.semanas} semanas</> : null}
-          </p>
+          <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5">
+            <MetaChip icon={<BarChart3 />}>{perfil.nivel}</MetaChip>
+            <MetaChip icon={<Flame />}>{metas.kcal.toLocaleString("pt-BR")} kcal/dia</MetaChip>
+            {proj?.semanas ? <MetaChip icon={<Target />}>{proj.pesoMeta.toLocaleString("pt-BR")} kg em ~{proj.semanas} sem</MetaChip> : null}
+          </div>
         ) : (
-          <p className="mt-4 max-w-md text-sm text-zinc-400">
-            Treinos personalizados, plano alimentar e acompanhamento da sua evolução com fotos — tudo em um lugar.
-          </p>
+          <p className="mt-3 max-w-md text-sm text-zinc-300">Treinos personalizados, plano alimentar e evolução com fotos — tudo em um lugar.</p>
         )}
-        <div className="mt-6">
+        <div className="mt-5">
           {perfil && treinoCard ? (
-            <button onClick={() => onIniciar(treinoCard)} className="inline-flex items-center gap-2 rounded-full bg-lime-400 px-6 py-3 font-bold text-zinc-950 transition hover:bg-lime-300">
-              <Play className="h-4 w-4" /> {hoje ? "Começar treino de hoje" : "Adiantar o próximo treino"}
+            <button onClick={() => onIniciar(treinoCard)} className="inline-flex items-center gap-2.5 rounded-full bg-lime-400 py-2 pl-2 pr-6 font-semibold text-zinc-950 shadow-[0_10px_36px_-10px] shadow-lime-400/70 transition hover:bg-lime-300 active:scale-[0.98]">
+              <span className="grid h-9 w-9 place-items-center rounded-full bg-zinc-950 text-lime-400"><PlayIcon className="h-4 w-4" /></span>
+              {hoje ? "Começar treino de hoje" : "Adiantar o próximo treino"}
             </button>
           ) : (
-            <button onClick={onAvaliar} className="inline-flex items-center gap-2 rounded-full bg-lime-400 px-6 py-3 font-bold text-zinc-950 transition hover:bg-lime-300">
+            <button onClick={onAvaliar} className="inline-flex items-center gap-2 rounded-full bg-lime-400 px-6 py-3 font-semibold text-zinc-950 shadow-[0_10px_36px_-10px] shadow-lime-400/70 transition hover:bg-lime-300">
               Começar agora <ArrowRight className="h-4 w-4" />
             </button>
           )}
         </div>
-        </div>
-      </section>
+      </PhotoHero>
 
-      {/* Atalhos */}
-      <section className="grid grid-cols-4 gap-2 rounded-3xl border border-zinc-800 bg-zinc-900/50 p-3">
-        {atalhos.map((a) => (
-          <button key={a.aba} onClick={() => irPara(a.aba)} className="flex flex-col items-center gap-1.5 rounded-2xl p-2 text-center transition hover:bg-zinc-800/60">
-            <span className="grid h-11 w-11 place-items-center rounded-2xl border border-lime-400/40 text-lime-400">
-              <a.icon className="h-5 w-5" />
-            </span>
-            <span className="text-xs font-bold text-zinc-100">{a.label}</span>
-            <span className="hidden text-[11px] text-zinc-400 sm:block">{a.sub}</span>
+      {/* Atalhos em cards (o primeiro em destaque) */}
+      <section className="grid grid-cols-4 gap-2 sm:gap-3">
+        {atalhos.map((a, i) => (
+          <button
+            key={a.aba}
+            onClick={() => irPara(a.aba)}
+            className={cn(
+              "flex min-w-0 flex-col items-center gap-1.5 rounded-[22px] border px-1 py-3.5 text-center transition active:scale-[0.97] sm:py-5",
+              i === 0 ? "border-lime-400 bg-lime-400 text-zinc-950 shadow-[0_10px_30px_-12px] shadow-lime-400/70" : "border-zinc-800/80 bg-zinc-900/70 text-white hover:border-zinc-700"
+            )}
+          >
+            <a.icon className={cn("h-6 w-6", i === 0 ? "text-zinc-950" : "text-lime-400")} />
+            <span className="w-full truncate text-xs font-bold sm:text-sm">{a.label}</span>
+            <span className={cn("hidden text-[11px] leading-tight min-[380px]:block", i === 0 ? "text-zinc-950/70" : "text-zinc-400")}>{a.sub}</span>
           </button>
         ))}
       </section>
 
+      {!perfil && (
+        <PhotoRowCard
+          foto={fotoApp("onboarding", 400)}
+          titulo="Faça sua avaliação (2 min)"
+          subtitulo="Descubra seu nível, suas calorias e quanto tempo leva para chegar no seu objetivo."
+          onClick={onAvaliar}
+          direita={<SetaRedonda tom="lime" />}
+        />
+      )}
+
+      {/* Treino de hoje em destaque */}
+      {perfil && (
+        <section className="space-y-3">
+          <SectionHeader titulo={hoje ? "Treino de hoje" : "Próximo treino"} acao="Rotinas" onAcao={() => irPara("treinos")} />
+          {treinoCard ? (
+            <div className="flex overflow-hidden rounded-[22px] border border-zinc-800/80 bg-zinc-900/70">
+              <div className="relative w-[42%] shrink-0">
+                <Foto src={capa} alt="" className="foto-ex absolute inset-0" />
+                <div className="absolute inset-0 bg-gradient-to-r from-transparent to-zinc-950/40" />
+                <RoundAction tom="lime" tamanho="lg" onClick={() => onIniciar(treinoCard)} aria-label="Começar treino" className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 active:scale-95">
+                  <PlayIcon className="ml-0.5 h-6 w-6" />
+                </RoundAction>
+              </div>
+              <button onClick={() => onVerTreino(treinoCard)} className="flex min-w-0 flex-1 items-center gap-2 p-4 text-left">
+                <span className="min-w-0 flex-1 space-y-1.5">
+                  <span className="inline-flex rounded-full bg-lime-400/15 px-2.5 py-0.5 text-[11px] font-semibold text-lime-300">{hoje ? `Hoje · ${diaHoje}` : "Hoje é descanso"}</span>
+                  <span className="line-clamp-2 block font-display text-base font-bold leading-snug text-white">{treinoCard.nome}</span>
+                  <span className="line-clamp-1 block text-xs text-zinc-400">{musTreino?.resumo}</span>
+                  <span className="flex flex-wrap gap-x-3 gap-y-1">
+                    <MetaChip icon={<Clock />}>{duracaoRotina(treinoCard)} min</MetaChip>
+                    <MetaChip icon={<BarChart3 />}>{intensidadeRotina(treinoCard, mapa)}</MetaChip>
+                  </span>
+                </span>
+                <SetaRedonda />
+              </button>
+            </div>
+          ) : (
+            <PhotoRowCard titulo="Escolha uma rotina" subtitulo="Monte seu treino ou use um modelo pronto." onClick={() => irPara("treinos")} direita={<SetaRedonda />} />
+          )}
+        </section>
+      )}
+
+      {/* Plano da avaliação */}
       {avaliacao && (() => {
         const and = andamento(avaliacao.plano);
         return (
-          <button onClick={() => onVerPlano(avaliacao)} className="flex w-full items-center gap-4 rounded-3xl border border-zinc-800 bg-zinc-900/60 p-4 text-left transition hover:border-lime-400/60">
-            <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl border border-lime-400/40 text-lime-400">
+          <button onClick={() => onVerPlano(avaliacao)} className="flex w-full items-center gap-4 rounded-[22px] border border-zinc-800/80 bg-zinc-900/70 p-4 text-left transition hover:border-lime-400/60">
+            <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-lime-400/15 text-lime-400">
               <Target className="h-6 w-6" />
             </span>
             <span className="min-w-0 flex-1">
-              <span className="block text-[11px] font-bold uppercase tracking-[0.1em] text-lime-400">
+              <span className="block text-[11px] font-semibold uppercase tracking-[0.1em] text-lime-400">
                 {and.concluido ? "Plano concluído" : `Semana ${and.semana} de ${avaliacao.plano.semanas} · ${and.fase.nome}`}
               </span>
-              <span className="mt-0.5 block font-semibold leading-snug text-white [text-wrap:balance]">{avaliacao.plano.titulo}</span>
+              <span className="mt-0.5 block font-display font-semibold leading-snug text-white [text-wrap:balance]">{avaliacao.plano.titulo}</span>
               <span className="mt-2 block h-1.5 overflow-hidden rounded-full bg-zinc-800">
                 <span className="block h-full rounded-full bg-lime-400" style={{ width: `${and.pct}%` }} />
               </span>
             </span>
-            <ArrowRight className="h-5 w-5 shrink-0 text-lime-400" />
+            <SetaRedonda />
           </button>
         );
       })()}
 
-      {!perfil && (
-        <button onClick={onAvaliar} className="flex w-full items-center gap-4 rounded-3xl border border-lime-400/40 bg-lime-400/10 p-5 text-left">
-          <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-lime-400 text-zinc-950"><Sparkles className="h-6 w-6" /></span>
-          <span className="min-w-0 flex-1">
-            <span className="block font-bold text-white">Faça sua avaliação (2 min)</span>
-            <span className="text-sm text-zinc-400">Descubra seu nível, suas calorias e quanto tempo leva para chegar no seu objetivo.</span>
-          </span>
-          <ArrowRight className="h-5 w-5 shrink-0 text-lime-400" />
-        </button>
-      )}
-
-      {perfil && (
-        <section>
-          <div className="mb-2 flex items-center justify-between">
-            <h2 className="text-lg font-black text-white">Plano de hoje</h2>
-            <span className="text-xs text-zinc-500">{diaHoje}</span>
-          </div>
-          <div className="space-y-2">
-            <button onClick={() => (treinoCard ? onVerTreino(treinoCard) : irPara("treinos"))} className="flex w-full items-center gap-3 rounded-3xl border border-zinc-800 bg-zinc-900/60 p-3 text-left transition hover:border-lime-400/50">
-              {capa ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={capa} alt="" className="foto-ex h-16 w-20 shrink-0 rounded-2xl object-cover" />
-              ) : (
-                <span className="grid h-16 w-20 shrink-0 place-items-center rounded-2xl bg-zinc-800"><Dumbbell className="h-6 w-6 text-zinc-500" /></span>
-              )}
-              <span className="min-w-0 flex-1">
-                <span className="block text-[11px] font-bold uppercase tracking-wider text-lime-300">{hoje ? "Treino" : "Hoje é descanso · próximo treino"}</span>
-                <span className="line-clamp-1 block font-bold text-white">{treinoCard?.nome ?? "Escolha uma rotina"}</span>
-                <span className="text-xs text-zinc-500">{treinoCard ? `${musTreino?.resumo} • ${duracaoRotina(treinoCard)} min` : ""}</span>
-              </span>
-              {musTreino && <BodyMap compacto lado="frente" primarios={musTreino.primarios} secundarios={musTreino.secundarios} className="w-9 shrink-0" />}
-              <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-lime-400 text-zinc-950"><ArrowRight className="h-4 w-4" /></span>
-            </button>
-
-            {metas && (
-              <button onClick={() => irPara("dieta")} className="flex w-full items-center gap-3 rounded-3xl border border-zinc-800 bg-zinc-900/60 p-3 text-left transition hover:border-lime-400/50">
-                {fotoApp("dieta_hero") ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={fotoApp("dieta_hero", 300)} alt="" className="h-16 w-20 shrink-0 rounded-2xl object-cover" />
-                ) : (
-                  <span className="grid h-16 w-20 shrink-0 place-items-center rounded-2xl bg-lime-400/15"><Salad className="h-7 w-7 text-lime-300" /></span>
-                )}
-                <span className="min-w-0 flex-1">
-                  <span className="block text-[11px] font-bold uppercase tracking-wider text-lime-300">Dieta</span>
-                  <span className="block font-bold text-white">{metas.kcal.toLocaleString("pt-BR")} kcal · {metas.proteina} g de proteína</span>
-                  <span className="text-xs text-zinc-500">{dia.feitas.length}/{cardapio.length} refeições · {(dia.agua * 0.25).toLocaleString("pt-BR")} L de água</span>
-                </span>
-                <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-lime-400 text-zinc-950"><ArrowRight className="h-4 w-4" /></span>
-              </button>
-            )}
-          </div>
+      {/* Carrossel da semana */}
+      {perfil && rec && rec.agenda.length > 0 && (
+        <section className="space-y-3">
+          <SectionHeader titulo="Meus treinos da semana" acao="Ver tudo" onAcao={() => irPara("treinos")} />
+          <Carrossel>
+            {rec.agenda.map((a) => (
+              <div key={a.dia} className="relative">
+                <PhotoTile
+                  foto={fotoTreino(a.rotina, mapa, 400)}
+                  titulo={a.rotina.nome}
+                  subtitulo={`${a.dia} · ${duracaoRotina(a.rotina)} min`}
+                  onClick={() => onVerTreino(a.rotina)}
+                />
+                {a.dia === diaHoje && <span className="pointer-events-none absolute left-2.5 top-2.5 rounded-full bg-lime-400 px-2 py-0.5 text-[11px] font-bold text-zinc-950">Hoje</span>}
+              </div>
+            ))}
+          </Carrossel>
         </section>
       )}
 
+      {/* Dieta de hoje */}
+      {perfil && metas && (
+        <section className="space-y-3">
+          <SectionHeader titulo="Dieta de hoje" acao="Abrir" onAcao={() => irPara("dieta")} />
+          <PhotoRowCard
+            foto={fotoApp("dieta_hero", 400)}
+            titulo={`${metas.kcal.toLocaleString("pt-BR")} kcal · ${metas.proteina} g de proteína`}
+            subtitulo="Cardápio com comida de verdade, montado para a sua meta."
+            onClick={() => irPara("dieta")}
+            direita={<SetaRedonda />}
+            metas={
+              <>
+                <MetaChip icon={<Utensils />}>{dia.feitas.length}/{cardapio.length} refeições</MetaChip>
+                <MetaChip icon={<Droplets />}>{(dia.agua * 0.25).toLocaleString("pt-BR")} L</MetaChip>
+              </>
+            }
+          />
+        </section>
+      )}
+
+      {/* Linha de números da semana */}
       {perfil && proj && (
-        <section className="grid gap-2 sm:grid-cols-2">
-          <button onClick={() => irPara("progresso")} className="rounded-3xl border border-zinc-800 bg-zinc-900/60 p-4 text-left transition hover:border-lime-400/50">
-            <p className="text-[11px] font-bold uppercase tracking-wider text-zinc-500">Peso</p>
-            <p className="text-2xl font-black tabular-nums text-white">
-              {ultimoPeso} kg {proj.semanas ? <span className="text-base text-zinc-500">→ {proj.pesoMeta} kg</span> : null}
-            </p>
-            <p className="text-xs text-zinc-500">{proj.semanas ? `Previsão: ~${proj.semanas} semanas no plano` : "Foco em recomposição"}</p>
+        <section className="space-y-3">
+          <SectionHeader titulo="Sua semana em números" acao="Progresso" onAcao={() => irPara("progresso")} />
+          <button onClick={() => irPara("progresso")} className="grid w-full grid-cols-3 divide-x divide-zinc-800 rounded-[22px] border border-zinc-800/80 bg-zinc-900/70 py-4 text-center transition hover:border-zinc-700">
+            {[
+              { icon: Dumbbell, valor: `${treinosSemana}/${perfil.dias}`, rotulo: "treinos" },
+              { icon: Scale, valor: `${ultimoPeso ?? "—"} kg`, rotulo: proj.semanas ? `meta ${proj.pesoMeta} kg` : "recomposição" },
+              { icon: Utensils, valor: `${dia.feitas.length}/${cardapio.length || "—"}`, rotulo: "refeições hoje" }
+            ].map((n) => (
+              <span key={n.rotulo} className="flex min-w-0 flex-col items-center gap-1 px-2">
+                <span className="grid h-9 w-9 place-items-center rounded-full bg-lime-400/15 text-lime-400"><n.icon className="h-4 w-4" /></span>
+                <span className="font-display text-lg font-bold tabular-nums text-white">{n.valor}</span>
+                <span className="w-full truncate text-[11px] text-zinc-400">{n.rotulo}</span>
+              </span>
+            ))}
           </button>
-          <button onClick={() => irPara("progresso")} className="rounded-3xl border border-zinc-800 bg-zinc-900/60 p-4 text-left transition hover:border-lime-400/50">
-            <p className="text-[11px] font-bold uppercase tracking-wider text-zinc-500">Esta semana</p>
-            <p className="text-2xl font-black tabular-nums text-white">
-              {treinosSemana} <span className="text-base text-zinc-500">de {perfil.dias} treinos</span>
-            </p>
-            <p className="flex items-center gap-1 text-xs text-zinc-500">
-              <Camera className="h-3 w-3" />
-              {diasDesdeFoto == null ? "Tire sua foto do “antes”" : diasDesdeFoto >= 14 ? `Última foto há ${diasDesdeFoto} dias: hora de uma nova` : `Última foto há ${diasDesdeFoto} dias`}
-            </p>
-          </button>
+          <p className="flex items-center gap-1.5 text-xs text-zinc-400">
+            <Camera className="h-3.5 w-3.5 shrink-0" />
+            {diasDesdeFoto == null ? "Tire sua foto do “antes” no Progresso" : diasDesdeFoto >= 14 ? `Última foto há ${diasDesdeFoto} dias: hora de uma nova` : `Última foto há ${diasDesdeFoto} dias`}
+            {proj.semanas ? ` · previsão de ~${proj.semanas} semanas` : ""}
+          </p>
         </section>
-      )}
-
-      {backupAntigo && (
-        <button onClick={() => irPara("perfil")} className="flex w-full items-center gap-3 rounded-3xl border border-zinc-800 bg-zinc-900/60 p-3 text-left text-sm text-zinc-300 transition hover:border-lime-400/50">
-          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-zinc-800 text-lime-400"><Sparkles className="h-4 w-4" /></span>
-          <span className="flex-1">Seus dados ficam só neste aparelho. <b className="text-white">Faça um backup</b> no Perfil.</span>
-          <ArrowRight className="h-4 w-4 text-lime-400" />
-        </button>
       )}
 
       {perfil && progresso && onReplanejar && (
-        <section className="rounded-3xl border border-lime-400/30 bg-lime-400/10 p-4">
+        <section className="rounded-[22px] border border-lime-400/30 bg-lime-400/10 p-4">
           <div className="flex items-start gap-3">
-            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-lime-400 text-zinc-950"><Sparkles className="h-5 w-5" /></span>
+            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-lime-400 text-zinc-950"><Sparkles className="h-5 w-5" /></span>
             <div className="min-w-0 flex-1">
-              <p className="text-[11px] font-bold uppercase tracking-wider text-lime-300">Leitura do Personal</p>
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-lime-300">Leitura do Personal</p>
               <p className="text-sm text-zinc-200">{progresso.leitura}</p>
               <button onClick={onReplanejar} className="mt-3 inline-flex items-center gap-2 rounded-full bg-lime-400 px-4 py-2 text-xs font-bold text-zinc-950 transition hover:bg-lime-300">
                 Replanejar com a IA <ArrowRight className="h-3.5 w-3.5" />
@@ -236,15 +253,40 @@ export function Inicio({ perfil, rec, metas, proj, mapa, dia, pesagens, fotos, h
         </section>
       )}
 
-      <section className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-zinc-900 to-lime-500/40 p-5">
-        {fotoApp("banner_passos") && (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={fotoApp("banner_passos", 700)} alt="" className="foto-pessoa absolute inset-y-0 right-0 h-full w-1/2 object-cover opacity-70" style={{ maskImage: "linear-gradient(to left, black 30%, transparent)", WebkitMaskImage: "linear-gradient(to left, black 30%, transparent)" }} />
-        )}
-        <p className="relative text-lg font-black text-white">Pequenos passos.<br />Grandes mudanças.</p>
-        <p className="relative mt-1 text-sm text-zinc-300">Constância vence intensidade. Faça o de hoje.</p>
-        <Flame className="absolute -bottom-3 right-3 h-24 w-24 text-lime-300/40" />
-      </section>
+      {backupAntigo && (
+        <button onClick={() => irPara("perfil")} className="flex w-full items-center gap-3 rounded-[22px] border border-zinc-800/80 bg-zinc-900/70 p-3 text-left text-sm text-zinc-300 transition hover:border-lime-400/50">
+          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-zinc-800 text-lime-400"><Sparkles className="h-4 w-4" /></span>
+          <span className="flex-1">Seus dados ficam só neste aparelho. <b className="text-white">Faça um backup</b> no Perfil.</span>
+          <ArrowRight className="h-4 w-4 text-lime-400" />
+        </button>
+      )}
+
+      <PhotoHero foto={fotoApp("banner_passos", 800)} altura="min-h-[170px]" className="grid">
+        <p className="font-display text-xl font-bold leading-snug text-white">
+          Pequenos passos.
+          <br />
+          <span className="text-lime-400">Grandes mudanças.</span>
+        </p>
+        <p className="mt-1 text-sm text-zinc-300">Constância vence intensidade. Faça o de hoje.</p>
+      </PhotoHero>
     </div>
+  );
+}
+
+/**
+ * Seta redonda decorativa (span, não botão) para usar DENTRO de cards clicáveis —
+ * evita botão dentro de botão. Mesmo visual do RoundAction tamanho "sm".
+ */
+export function SetaRedonda({ tom = "escuro" }: { tom?: "lime" | "escuro" }) {
+  return (
+    <span
+      aria-hidden
+      className={cn(
+        "grid h-8 w-8 shrink-0 place-items-center rounded-full transition",
+        tom === "lime" ? "bg-lime-400 text-zinc-950 shadow-[0_0_24px_-6px] shadow-lime-400/60" : "bg-white/10 text-white group-hover:bg-white/20"
+      )}
+    >
+      <ChevronRight className="h-5 w-5" />
+    </span>
   );
 }

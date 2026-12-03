@@ -3,10 +3,12 @@
 import { fotoTreino } from "@/lib/fotosApp";
 import { duracaoRotina, intensidadeRotina, musculosDaRotina } from "@/lib/musculos";
 import type { Exercicio, Rotina } from "@/lib/types";
-import { ArrowLeft, BarChart3, ChevronRight, Clock, Dumbbell, Flame, Footprints, Play, StretchHorizontal, Zap } from "lucide-react";
+import { ArrowLeft, BarChart3, Clock, Dumbbell, Flame, Footprints, StretchHorizontal, Zap } from "lucide-react";
 import { useEffect, useMemo, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { MusculosAlvo } from "./MusculosAlvo";
+import { SetaRedonda } from "./Inicio";
+import { Foto, MetaChip, PlayIcon, RoundAction } from "./premium";
 
 interface Props {
   rotina: Rotina | null;
@@ -54,32 +56,32 @@ export function TreinoDetalhe({ rotina, mapa, onClose, onIniciar, onOpen, acoes 
   if (!rotina || !info) return null;
 
   return createPortal(
-    <div className="fixed inset-0 z-50 overflow-y-auto bg-[#09090b] animate-slide-up" role="dialog" aria-modal="true" aria-label={rotina.nome}>
+    <div className="fixed inset-0 z-50 overflow-y-auto bg-zinc-950 animate-slide-up" role="dialog" aria-modal="true" aria-label={rotina.nome}>
       <div className="mx-auto max-w-3xl pb-32">
-        {/* Capa */}
-        <div className="relative h-72 overflow-hidden sm:h-96 sm:rounded-b-[2rem]">
-          {info.capa && (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={info.capa} alt="" className="foto-ex h-full w-full scale-105 object-cover" />
-          )}
-          <div className="absolute inset-0 bg-gradient-to-t from-[#09090b] via-[#09090b]/50 to-black/30" />
-          <div className="absolute left-0 right-0 top-0 flex items-center justify-between p-4">
-            <button onClick={onClose} aria-label="Voltar" className="grid h-10 w-10 place-items-center rounded-full bg-black/50 text-white backdrop-blur">
+        {/* Capa com foto */}
+        <div className="relative h-[22rem] overflow-hidden sm:h-[26rem] sm:rounded-b-[28px]">
+          <Foto src={info.capa} alt="" className="foto-ex absolute inset-0" />
+          <div className="absolute inset-0 bg-gradient-to-t from-zinc-950 via-zinc-950/55 to-black/30" />
+          <div className="absolute left-0 right-0 top-0 flex items-center justify-between p-4 pt-[max(1rem,env(safe-area-inset-top))]">
+            <RoundAction onClick={onClose} aria-label="Voltar">
               <ArrowLeft className="h-5 w-5" />
-            </button>
-            <span className="text-sm font-bold text-white/90">Treino</span>
+            </RoundAction>
+            <span className="text-sm font-semibold text-white/90">Treino</span>
             <span className="h-10 w-10" />
           </div>
-          <div className="absolute bottom-0 left-0 right-0 p-5">
-            <p className="text-xs font-bold uppercase tracking-[0.12em] text-lime-400">{info.musculos.resumo}</p>
-            <h1 className="mt-1 text-[1.75rem] font-bold leading-tight text-white sm:text-4xl">{rotina.nome}</h1>
-            <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-zinc-300">
-              <span className="flex items-center gap-1.5"><Clock className="h-4 w-4" /> {info.duracao} min</span>
-              <span className="text-zinc-600">•</span>
-              <span className="flex items-center gap-1.5"><BarChart3 className="h-4 w-4" /> {info.intensidade}</span>
-              <span className="text-zinc-600">•</span>
-              <span className="flex items-center gap-1.5"><Footprints className="h-4 w-4" /> {rotina.itens.length} exercícios</span>
-            </p>
+          <div className="absolute bottom-0 left-0 right-0 flex items-end gap-3 p-5">
+            <div className="min-w-0 flex-1">
+              <p className="line-clamp-1 text-xs font-semibold uppercase tracking-[0.12em] text-lime-400">{info.musculos.resumo}</p>
+              <h1 className="mt-1 text-3xl font-bold leading-tight text-white sm:text-4xl">{rotina.nome}</h1>
+              <div className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1.5">
+                <MetaChip icon={<Clock />} className="text-sm">{info.duracao} min</MetaChip>
+                <MetaChip icon={<BarChart3 />} className="text-sm">{info.intensidade}</MetaChip>
+                <MetaChip icon={<Footprints />} className="text-sm">{rotina.itens.length} exercícios</MetaChip>
+              </div>
+            </div>
+            <RoundAction tom="lime" tamanho="lg" onClick={() => onIniciar(rotina)} disabled={rotina.itens.length === 0} aria-label="Começar treino" className="disabled:opacity-40">
+              <PlayIcon className="ml-0.5 h-6 w-6" />
+            </RoundAction>
           </div>
         </div>
 
@@ -87,15 +89,15 @@ export function TreinoDetalhe({ rotina, mapa, onClose, onIniciar, onOpen, acoes 
           <button
             onClick={() => onIniciar(rotina)}
             disabled={rotina.itens.length === 0}
-            className="flex w-full items-center justify-center gap-2 rounded-full bg-lime-400 py-4 text-base font-bold text-zinc-950 shadow-[0_10px_40px_-10px_rgba(163,230,53,.6)] transition hover:bg-lime-300 disabled:opacity-40"
+            className="flex w-full items-center justify-center gap-2 rounded-full bg-lime-400 py-4 text-base font-semibold text-zinc-950 shadow-[0_10px_40px_-12px] shadow-lime-400/70 transition hover:bg-lime-300 active:scale-[0.98] disabled:opacity-40"
           >
-            <Play className="h-5 w-5 fill-current" /> Começar treino
+            <PlayIcon /> Começar treino
           </button>
 
           {acoes && <div className="flex flex-wrap justify-center gap-2">{acoes}</div>}
 
           <section>
-            <h2 className="mb-2 text-lg font-bold text-white">Sobre este treino</h2>
+            <h2 className="mb-2 text-xl font-bold text-white">Sobre este treino</h2>
             <p className="text-sm leading-relaxed text-zinc-400">
               {rotina.descricao ??
                 `Treino focado em ${info.musculos.resumo.toLowerCase()}, com ${rotina.itens.length} exercícios. Faça com técnica antes de aumentar a carga.`}
@@ -109,16 +111,16 @@ export function TreinoDetalhe({ rotina, mapa, onClose, onIniciar, onOpen, acoes 
             </div>
           </section>
 
-          <section className="rounded-3xl border border-zinc-800/80 bg-gradient-to-b from-zinc-900/80 to-zinc-950 p-5">
-            <h2 className="text-lg font-bold text-white">Músculos trabalhados</h2>
-            <p className="mb-4 text-sm text-zinc-500">O que vai ser treinado hoje</p>
+          <section className="rounded-[22px] border border-zinc-800/80 bg-zinc-900/70 p-5">
+            <h2 className="text-xl font-bold text-white">Músculos trabalhados</h2>
+            <p className="mb-4 text-sm text-zinc-400">O que vai ser treinado hoje</p>
             <MusculosAlvo musculos={info.musculos} />
           </section>
 
           <section>
             <div className="mb-3 flex items-baseline justify-between">
-              <h2 className="text-lg font-bold text-white">Plano do treino</h2>
-              <span className="text-xs text-zinc-500">{rotina.itens.length} exercícios</span>
+              <h2 className="text-xl font-bold text-white">Plano do treino</h2>
+              <span className="text-xs text-zinc-400">{rotina.itens.length} exercícios</span>
             </div>
             <ol className="space-y-2">
               {rotina.itens.map((it, i) => {
@@ -128,22 +130,22 @@ export function TreinoDetalhe({ rotina, mapa, onClose, onIniciar, onOpen, acoes 
                   <li key={`${it.exId}-${i}`}>
                     <button
                       onClick={() => ex && onOpen(ex.id)}
-                      className="flex w-full items-center gap-3 rounded-2xl border border-zinc-800/80 bg-zinc-900/50 p-2.5 text-left transition hover:border-lime-400/40"
+                      className="flex w-full items-center gap-3 rounded-[22px] border border-zinc-800/80 bg-zinc-900/70 p-2.5 text-left transition hover:border-lime-400/40"
                     >
-                      <span className="w-6 shrink-0 text-center text-lg font-bold tabular-nums text-zinc-400">{i + 1}</span>
+                      <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-lime-400 text-xs font-bold tabular-nums text-zinc-950">{i + 1}</span>
                       {ex?.imagens[0] ? (
                         // eslint-disable-next-line @next/next/no-img-element
-                        <img src={ex.imagens[0]} alt="" loading="lazy" className={ex.ilustrado ? "h-14 w-[72px] shrink-0 rounded-xl bg-[#d7f1fa] object-contain" : "foto-ex h-14 w-[72px] shrink-0 rounded-xl object-cover"} />
+                        <img src={ex.imagens[0]} alt="" loading="lazy" className={ex.ilustrado ? "h-16 w-20 shrink-0 rounded-2xl bg-[#d7f1fa] object-contain" : "foto-ex h-16 w-20 shrink-0 rounded-2xl object-cover"} />
                       ) : (
-                        <span className="h-14 w-[72px] shrink-0 rounded-xl bg-zinc-800" />
+                        <span className="h-16 w-20 shrink-0 rounded-2xl bg-zinc-800" />
                       )}
                       <span className="min-w-0 flex-1">
                         <span className="line-clamp-1 block font-semibold text-white">{ex?.nome ?? it.exId}</span>
-                        <span className="text-xs text-zinc-500">
+                        <span className="text-xs text-zinc-400">
                           {it.series} séries • {reps}
                         </span>
                       </span>
-                      <ChevronRight className="h-5 w-5 shrink-0 text-zinc-600" />
+                      <SetaRedonda />
                     </button>
                   </li>
                 );

@@ -4,9 +4,11 @@ import { FERRAMENTAS, criarExecutor, type Acoes } from "@/lib/agente";
 import { configPadrao, rodarAgente, ErroIA, montarSistema, MODELOS_IA, type ConfigIA, type ContextoIA, type MsgIA } from "@/lib/ia";
 import { useStored } from "@/lib/store";
 import { cn } from "@/lib/utils";
-import { Bot, Loader2, Wand2, Send, Settings2, Square, Trash2 } from "lucide-react";
+import { fotoTreino } from "@/lib/fotosApp";
+import { duracaoRotina } from "@/lib/musculos";
+import { Bot, CalendarDays, Clock, Dumbbell, Loader2, Wand2, Send, Settings2, Square, Trash2 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Button } from "./ui";
+import { Foto, MetaChip, PlayIcon, RoundAction } from "./premium";
 
 const atalhos = [
   "Monte o treino de hoje para mim",
@@ -91,35 +93,45 @@ export function PersonalIA({ contexto, acoes, pedido }: { contexto: ContextoIA; 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pedido, cfgPronta, gerando]);
 
-  const campo = "h-11 w-full rounded-2xl border border-zinc-800 bg-zinc-950 px-3 text-sm text-zinc-200 outline-none focus:ring-4 focus:ring-lime-400/30";
+  // cartão "Próximo treino": a rotina do usuário treinada há mais tempo (ou nunca) — só apresentação
+  const mapaEx = useMemo(() => new Map(contexto.exercicios.map((e) => [e.id, e])), [contexto.exercicios]);
+  const proximo = useMemo(() => {
+    const minhas = contexto.rotinas.filter((r) => !r.modelo && r.itens.length > 0);
+    if (!minhas.length) return null;
+    const ultimo = (id: string) => contexto.historico.filter((h) => h.rotinaId === id).reduce((m, h) => (h.inicio > m ? h.inicio : m), "");
+    return [...minhas].sort((x, y) => ultimo(x.id).localeCompare(ultimo(y.id)))[0];
+  }, [contexto.rotinas, contexto.historico]);
+
+  const campo = "h-11 w-full rounded-full border border-zinc-800 bg-zinc-950 px-4 text-sm text-zinc-200 outline-none focus:ring-4 focus:ring-lime-400/30";
+
+  const Avatar = ({ pequeno }: { pequeno?: boolean }) => (
+    <span className={cn("grid shrink-0 place-items-center rounded-full bg-lime-400 text-zinc-950 shadow-[0_0_20px_-6px] shadow-lime-400/70", pequeno ? "h-8 w-8" : "h-12 w-12")} aria-hidden>
+      <Bot className={pequeno ? "h-4 w-4" : "h-6 w-6"} />
+    </span>
+  );
 
   return (
-    <div className="mx-auto flex max-w-2xl flex-col gap-4">
-      <div className="flex items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <span className="grid h-11 w-11 place-items-center rounded-2xl bg-lime-400 text-zinc-950">
-            <Bot className="h-6 w-6" />
-          </span>
-          <div>
-            <h2 className="text-lg font-black text-white">Personal IA</h2>
-            <p className="text-xs text-zinc-400">Conhece seu perfil, plano, dieta e treinos</p>
-          </div>
+    <div className="mx-auto flex max-w-2xl flex-col gap-5">
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h1 className="font-display text-3xl font-bold text-white sm:text-4xl">Seu Personal</h1>
+          <p className="mt-1 text-sm text-zinc-400">Conhece seu perfil, plano, dieta e treinos — e age no app por você.</p>
         </div>
-        <div className="flex gap-1">
+        <div className="flex shrink-0 gap-1.5">
           {msgs.length > 0 && (
-            <Button variant="ghost" size="icon" aria-label="Limpar conversa" onClick={() => setMsgs([])}>
+            <button className="grid h-10 w-10 place-items-center rounded-full bg-white/10 text-zinc-200 transition hover:bg-white/20" aria-label="Limpar conversa" onClick={() => setMsgs([])}>
               <Trash2 className="h-4 w-4" />
-            </Button>
+            </button>
           )}
-          <Button variant={config ? "secondary" : "ghost"} size="icon" aria-label="Configurar IA" onClick={() => setConfig((v) => !v)}>
+          <button className={cn("grid h-10 w-10 place-items-center rounded-full transition", config ? "bg-lime-400 text-zinc-950" : "bg-white/10 text-zinc-200 hover:bg-white/20")} aria-label="Configurar IA" onClick={() => setConfig((v) => !v)}>
             <Settings2 className="h-4 w-4" />
-          </Button>
+          </button>
         </div>
       </div>
 
       {config && (
-        <div className="space-y-3 rounded-3xl border border-zinc-800 bg-zinc-900/60 p-4">
-          <h3 className="font-bold text-zinc-100">Configurar IA (HashIA)</h3>
+        <div className="space-y-3 rounded-[22px] border border-zinc-800/80 bg-zinc-900/70 p-4">
+          <h3 className="font-display font-bold text-white">Configurar IA (HashIA)</h3>
           <label className="block space-y-1 text-xs font-semibold text-zinc-400">
             Código de acesso (opcional)
             <input type="password" autoComplete="off" value={cfg.codigo} onChange={(e) => setCfg({ ...cfg, codigo: e.target.value })} placeholder="não precisa — conexão automática" className={campo} />
@@ -141,69 +153,107 @@ export function PersonalIA({ contexto, acoes, pedido }: { contexto: ContextoIA; 
           <p className="text-xs leading-relaxed text-zinc-500">
             A chave da HashIA fica guardada no servidor (Cloudflare Worker), nunca neste app. Aqui só vai o código de acesso. No PC, rode <code className="text-zinc-400">npm run ia-proxy</code> (o endereço automático em localhost é http://localhost:8787). Cada pergunta gasta do saldo da HashIA e envia seu perfil, plano e treinos para a IA.
           </p>
-          <Button size="sm" onClick={() => setConfig(false)}>
+          <button className="h-10 rounded-full bg-lime-400 px-5 text-sm font-semibold text-zinc-950 hover:bg-lime-300" onClick={() => setConfig(false)}>
             Pronto
-          </Button>
+          </button>
         </div>
       )}
 
-      <div className="min-h-[40vh] space-y-3">
+      <div className="min-h-[40vh] space-y-4">
         {msgs.length === 0 && (
-          <div className="space-y-3 rounded-3xl border border-dashed border-zinc-800 p-5">
-            <p className="text-sm text-zinc-300">Oi! Sou seu personal. Pergunte qualquer coisa sobre treino, dieta ou evolução, ou comece por aqui:</p>
-            <div className="flex flex-wrap gap-2">
-              {atalhos.map((a) => (
-                <button key={a} onClick={() => enviar(a)} className="rounded-2xl border border-zinc-800 bg-zinc-900 px-3 py-2 text-left text-xs font-bold text-zinc-300 transition hover:border-lime-400/60 hover:text-white">
-                  {a}
-                </button>
-              ))}
+          <div className="space-y-4">
+            <div className="flex items-end gap-2.5">
+              <Avatar pequeno />
+              <div className="max-w-[85%] rounded-[22px] rounded-bl-md bg-zinc-800/80 px-4 py-3 text-sm leading-relaxed text-zinc-100">
+                Oi! Sou seu personal. Pergunte qualquer coisa sobre treino, dieta ou evolução, ou comece por uma das sugestões abaixo.
+              </div>
+            </div>
+
+            {proximo && (
+              <div className="ml-[42px] overflow-hidden rounded-[22px] border border-zinc-800/80 bg-zinc-900/70">
+                <div className="flex items-stretch">
+                  <div className="flex min-w-0 flex-1 flex-col justify-center gap-1.5 p-4">
+                    <p className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-lime-400"><CalendarDays className="h-3.5 w-3.5" /> Próximo treino</p>
+                    <p className="line-clamp-2 font-display text-base font-bold leading-snug text-white">{proximo.nome}</p>
+                    <div className="flex flex-wrap gap-x-3 gap-y-1">
+                      <MetaChip icon={<Clock />}>{duracaoRotina(proximo)} min</MetaChip>
+                      <MetaChip icon={<Dumbbell />}>{proximo.itens.length} exercícios</MetaChip>
+                    </div>
+                  </div>
+                  <div className="relative w-[38%] shrink-0">
+                    <Foto src={fotoTreino(proximo, mapaEx, 400)} alt="" className="absolute inset-0" />
+                    <div className="absolute inset-0 bg-gradient-to-r from-zinc-900/90 to-transparent" />
+                    <RoundAction tom="lime" aria-label={`Começar ${proximo.nome}`} onClick={() => acoes.iniciarRotina(proximo.id)} className="absolute bottom-3 right-3">
+                      <PlayIcon className="ml-0.5 h-4 w-4" />
+                    </RoundAction>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            <div className="space-y-2 pl-[42px]">
+              <p className="text-xs font-semibold text-zinc-500">Sugestões</p>
+              <div className="flex flex-wrap gap-2">
+                {atalhos.map((a) => (
+                  <button key={a} onClick={() => enviar(a)} className="rounded-full border border-zinc-800 bg-zinc-900/70 px-3.5 py-2 text-left text-xs font-medium text-zinc-300 transition hover:border-lime-400/60 hover:text-white">
+                    {a}
+                  </button>
+                ))}
+              </div>
             </div>
           </div>
         )}
         {msgs.map((m, i) =>
-          m.role === "tool" ? null : (
-          <div key={i} className={cn("flex", m.role === "user" ? "justify-end" : "justify-start")}>
-            <div
-              className={cn(
-                "max-w-[88%] whitespace-pre-wrap rounded-3xl px-4 py-3 text-sm leading-relaxed",
-                m.role === "user" ? "rounded-br-lg bg-lime-400 font-semibold text-zinc-950" : "rounded-bl-lg border border-zinc-800 bg-zinc-900 text-zinc-200"
-              )}
-            >
-              {m.acoes && m.acoes.length > 0 && (
-                <div className="mb-2 flex flex-wrap gap-1.5">
-                  {m.acoes.map((a, k) => (
-                    <span key={k} className="inline-flex items-center gap-1 rounded-full bg-lime-400/15 px-2 py-0.5 text-[11px] font-bold text-lime-300">
-                      <Wand2 className="h-3 w-3" />
-                      {a}
-                    </span>
-                  ))}
-                </div>
-              )}
-              {m.content || (gerando && i === msgs.length - 1 ? <Loader2 className="h-4 w-4 animate-spin text-zinc-500" /> : null)}
+          m.role === "tool" ? null : m.role === "user" ? (
+            <div key={i} className="flex justify-end">
+              <div className="max-w-[82%] whitespace-pre-wrap rounded-[22px] rounded-br-md bg-lime-400 px-4 py-3 text-sm font-medium leading-relaxed text-zinc-950">
+                {m.content}
+              </div>
             </div>
-          </div>
+          ) : (
+            <div key={i} className="flex items-end gap-2.5">
+              <Avatar pequeno />
+              <div className="min-w-0 max-w-[85%] space-y-2">
+                {m.acoes && m.acoes.length > 0 && (
+                  <div className="flex flex-wrap gap-1.5">
+                    {m.acoes.map((a, k) => (
+                      <span key={k} className="inline-flex items-center gap-1 rounded-full border border-zinc-800 bg-zinc-900/70 px-2.5 py-1 text-[11px] font-medium text-zinc-400">
+                        <Wand2 className="h-3 w-3 text-lime-400" />
+                        {a}
+                      </span>
+                    ))}
+                  </div>
+                )}
+                {(m.content || (gerando && i === msgs.length - 1)) && (
+                  <div className="whitespace-pre-wrap rounded-[22px] rounded-bl-md bg-zinc-800/80 px-4 py-3 text-sm leading-relaxed text-zinc-100">
+                    {m.content || <Loader2 className="h-4 w-4 animate-spin text-zinc-400" />}
+                  </div>
+                )}
+              </div>
+            </div>
           )
         )}
-        {erro && <p className="rounded-2xl border border-red-500/40 bg-red-500/10 p-3 text-sm text-red-200">{erro}</p>}
+        {erro && <p className="rounded-[22px] border border-red-500/40 bg-red-500/10 p-3 text-sm text-red-200">{erro}</p>}
         <div ref={fim} />
       </div>
 
+      {/* campo em pílula fixo acima da nav, com degradê por trás */}
       <form
         onSubmit={(e) => {
           e.preventDefault();
           void enviar(texto);
         }}
-        className="sticky bottom-20 flex gap-2 rounded-3xl border border-zinc-800 bg-[#0c0c0f]/95 p-2 backdrop-blur md:bottom-4"
+        className="sticky bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-10 flex before:pointer-events-none before:absolute before:-bottom-4 before:-left-4 before:-right-4 before:-top-6 before:-z-10 before:bg-gradient-to-t before:from-zinc-950 before:via-zinc-950/95 before:to-transparent before:content-[''] md:before:hidden items-center gap-2 rounded-full border border-zinc-800 bg-zinc-900/95 p-1.5 pl-2 shadow-xl shadow-black/40 backdrop-blur md:bottom-4 md:mr-0"
       >
-        <input value={texto} onChange={(e) => setTexto(e.target.value)} placeholder="Pergunte ao seu personal…" className="h-11 min-w-0 flex-1 bg-transparent px-3 text-sm text-zinc-100 outline-none" />
+        <input value={texto} onChange={(e) => setTexto(e.target.value)} placeholder="Mensagem para o seu personal…" aria-label="Mensagem para o seu personal" className="h-10 min-w-0 flex-1 bg-transparent px-3 text-sm text-zinc-100 outline-none placeholder:text-zinc-500" />
         {gerando ? (
-          <Button type="button" size="icon" variant="secondary" aria-label="Parar" onClick={() => abortar.current?.abort()}>
-            <Square className="h-4 w-4" />
-          </Button>
+          <RoundAction type="button" aria-label="Parar" onClick={() => abortar.current?.abort()}>
+            <Square className="h-4 w-4 fill-current" />
+          </RoundAction>
         ) : (
-          <Button type="submit" size="icon" aria-label="Enviar" disabled={!texto.trim()}>
+          <RoundAction type="submit" tom="lime" aria-label="Enviar" disabled={!texto.trim()} className="disabled:opacity-40 disabled:shadow-none">
             <Send className="h-4 w-4" />
-          </Button>
+          </RoundAction>
         )}
       </form>
     </div>
