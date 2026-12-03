@@ -158,6 +158,16 @@ export interface DiaDieta {
   feitas: string[]; // ids das refeições concluídas
   agua: number; // copos de 250 ml
   variantes: Record<string, number>; // opção escolhida por refeição
+  /** refeição montada pela IA para hoje (o que comeu fora do plano ou um replanejamento); vira a opção 0 */
+  personalizadas?: Record<string, RefeicaoPersonalizada>;
+}
+
+export interface RefeicaoPersonalizada {
+  titulo: string;
+  itens: { nome: string; qtd: string; kcal: number }[];
+  kcal: number;
+  proteina: number;
+  livre?: string;
 }
 
 export interface RotinaItem {

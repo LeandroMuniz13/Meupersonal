@@ -86,6 +86,7 @@ function criarApp() {
     iniciarRotina: reg("iniciarRotina"),
     definirDieta: reg("definirDieta"),
     marcarRefeicao: reg("marcarRefeicao"),
+    definirRefeicaoDia: reg("definirRefeicaoDia"),
     ajustarAgua: reg("ajustarAgua"),
     registrarPeso: reg("registrarPeso"),
     favoritar: reg("favoritar"),
@@ -263,6 +264,48 @@ ok(JSON.stringify(higienizar(sujo).map((m) => m.role)) === '["user","user"]', "h
   const e = criarExecutor(() => app.acoes);
   const ed = e("editar_rotina", { rotina: "full body iniciante", adicionar: [{ exercicio: "supino", series: 4, reps: "8" }], remover: [] });
   ok(ed.ok && /\(minha\)/.test(ed.resultado), "editar_rotina em modelo cria cópia da pessoa", ed.resultado);
+}
+
+/* ---------- 6b. refeição do dia + erro do provedor ---------- */
+console.log("\n6b) 'replaneje meu almoço' — refeição montada pela IA e nova tentativa após erro do provedor");
+{
+  const app = criarApp();
+  const r = executarFerramenta(
+    "definir_refeicao_do_dia",
+    { refeicao: "almoço", titulo: "Frango com arroz", itens: [{ nome: "Frango grelhado", qtd: "150 g", kcal: 250, proteina: 45 }, { nome: "Arroz", qtd: "100 g", kcal: 130, proteina: 3 }], feita: false },
+    app.acoes
+  );
+  const reg = app.log[0]?.[1] as unknown[];
+  ok(r.ok && reg?.[0] === "almoco" && (reg[1] as { kcal: number }).kcal === 380 && (reg[1] as { proteina: number }).proteina === 48 && reg[2] === false, "definir_refeicao_do_dia soma kcal/proteína e grava o almoço", r.resultado);
+  const vazio = executarFerramenta("definir_refeicao_do_dia", { refeicao: "almoco", itens: [] }, app.acoes);
+  ok(!vazio.ok, "sem itens devolve erro para a IA corrigir");
+  const limpa = executarFerramenta("definir_refeicao_do_dia", { refeicao: "jantar", limpar: true }, app.acoes);
+  ok(limpa.ok && (app.log.at(-1)?.[1] as unknown[])[1] === null, "limpar volta ao cardápio padrão");
+  const e = criarExecutor(() => app.acoes);
+  e("definir_refeicao_do_dia", { refeicao: "cafe", titulo: "Pão com salame", itens: [{ nome: "Pão francês", qtd: "1 un", kcal: 140, proteina: 4 }, { nome: "Salame", qtd: "30 g", kcal: 120, proteina: 7 }], feita: true });
+  const est = JSON.parse(e("ver_estado", {}).resultado);
+  ok(est.dieta !== undefined, "ver_estado continua funcionando depois da refeição personalizada");
+}
+roteiro = [
+  [{ error: { message: "Error on calling provider model API: Failed to parse the function call arguments due to invalid JSON format or length limit" } }],
+  [
+    delta({ role: "assistant", content: "" }),
+    tc(0, { id: "call_R", type: "function", function: { name: "definir_refeicao_do_dia", arguments: '{"refeicao":"almoco","titulo":"Peixe com batata","itens":[{"nome":"Tilápia","qtd":"150 g","kcal":190,"proteina":40}],"feita":false}' } }),
+    delta({}, "tool_calls")
+  ],
+  fala("Ajustei seu almoço: peixe com batata, 40 g de proteína.")
+];
+{
+  const { msgs, chamadas } = await rodar("Replaneje e ajuste meu almoço");
+  ok(pedidos.length === 3 && /ATENÇÃO: sua tentativa anterior/.test(pedidos[1].messages[0].content), "erro do provedor → tenta de novo com aviso de JSON curto", pedidos.length);
+  ok(chamadas[0]?.nome === "definir_refeicao_do_dia" && chamadas[0].r.ok && /Ajustei seu almoço/.test(ultima(msgs).content), "na segunda tentativa o almoço é ajustado");
+  ok(pedidos[0].max_tokens === 3000, "pede max_tokens 3000");
+}
+roteiro = [[{ error: { message: "Failed to parse the function call arguments due to invalid JSON format or length limit" } }], [{ error: { message: "Failed to parse the function call arguments due to invalid JSON format or length limit" } }]];
+{
+  let msg = "";
+  try { await rodar("Replaneje meu almoço"); } catch (e) { msg = (e as Error).message; }
+  ok(/Não consegui completar essa ação/.test(msg), "se falhar 2x mostra mensagem em português, não o erro técnico", msg);
 }
 
 /* ---------- 7. regra de escopo no prompt ---------- */
