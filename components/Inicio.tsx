@@ -1,17 +1,18 @@
 "use client";
 
-import { montarCardapio, type Metas, type Projecao } from "@/lib/nutricao";
+import { montarCardapio, type Metas, type PreferenciasDieta, type Projecao } from "@/lib/nutricao";
 import type { Recomendacao } from "@/lib/perfil";
 import { andamento } from "@/lib/plano";
 import type { AvaliacaoSalva, DiaDieta, Exercicio, FotoEvolucao, Perfil, Pesagem, Rotina, Sessao } from "@/lib/types";
 import { duracaoRotina, musculosDaRotina } from "@/lib/musculos";
 import { fotoApp, fotoTreino } from "@/lib/fotosApp";
 import { inicioSemana } from "@/lib/utils";
+import type { ResumoProgresso } from "@/lib/progresso";
 import { BodyMap } from "./BodyMap";
 import { ArrowRight, Camera, ChartLine, Dumbbell, Flame, Play, Salad, Search, Sparkles, Target } from "lucide-react";
 import { useMemo } from "react";
 
-export type AbaApp = "inicio" | "treinos" | "dieta" | "progresso" | "exercicios" | "personal";
+export type AbaApp = "inicio" | "treinos" | "dieta" | "progresso" | "exercicios" | "personal" | "perfil";
 
 interface Props {
   perfil: Perfil | null;
@@ -29,17 +30,20 @@ interface Props {
   onIniciar: (r: Rotina) => void;
   onVerTreino: (r: Rotina) => void;
   irPara: (a: AbaApp) => void;
+  progresso?: ResumoProgresso;
+  pref?: PreferenciasDieta | null;
+  onReplanejar?: () => void;
 }
 
 const diaHoje = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"][new Date().getDay()];
 
-export function Inicio({ perfil, rec, metas, proj, mapa, dia, pesagens, fotos, historico, onAvaliar, avaliacao, onVerPlano, onIniciar, onVerTreino, irPara }: Props) {
+export function Inicio({ perfil, rec, metas, proj, mapa, dia, pesagens, fotos, historico, onAvaliar, avaliacao, onVerPlano, onIniciar, onVerTreino, irPara, progresso, onReplanejar, pref }: Props) {
   const hoje = rec?.agenda.find((a) => a.dia === diaHoje)?.rotina ?? null;
   const proximo = rec && !hoje ? rec.agenda[0]?.rotina : null;
   const treinoCard = hoje ?? proximo;
   const musTreino = treinoCard ? musculosDaRotina(treinoCard, mapa) : null;
   const capa = treinoCard ? fotoTreino(treinoCard, mapa, 300) ?? mapa.get(treinoCard.itens[0]?.exId)?.imagens[0] : undefined;
-  const cardapio = useMemo(() => (metas ? montarCardapio(metas.kcal) : []), [metas]);
+  const cardapio = useMemo(() => (metas ? montarCardapio(metas.kcal, pref ?? undefined) : []), [metas, pref]);
   const treinosSemana = historico.filter((s) => new Date(s.inicio) >= inicioSemana(new Date())).length;
   const ultimoPeso = [...pesagens].sort((a, b) => a.data.localeCompare(b.data)).at(-1)?.peso ?? perfil?.peso;
   const diasDesdeFoto = fotos.length ? Math.floor((Date.now() - new Date([...fotos].sort((a, b) => b.data.localeCompare(a.data))[0].data).getTime()) / 86400000) : null;
@@ -205,6 +209,21 @@ export function Inicio({ perfil, rec, metas, proj, mapa, dia, pesagens, fotos, h
               {diasDesdeFoto == null ? "Tire sua foto do “antes”" : diasDesdeFoto >= 14 ? `Última foto há ${diasDesdeFoto} dias: hora de uma nova` : `Última foto há ${diasDesdeFoto} dias`}
             </p>
           </button>
+        </section>
+      )}
+
+      {perfil && progresso && onReplanejar && (
+        <section className="rounded-3xl border border-lime-400/30 bg-lime-400/10 p-4">
+          <div className="flex items-start gap-3">
+            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-lime-400 text-zinc-950"><Sparkles className="h-5 w-5" /></span>
+            <div className="min-w-0 flex-1">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-lime-300">Leitura do Personal</p>
+              <p className="text-sm text-zinc-200">{progresso.leitura}</p>
+              <button onClick={onReplanejar} className="mt-3 inline-flex items-center gap-2 rounded-full bg-lime-400 px-4 py-2 text-xs font-bold text-zinc-950 transition hover:bg-lime-300">
+                Replanejar com a IA <ArrowRight className="h-3.5 w-3.5" />
+              </button>
+            </div>
+          </div>
         </section>
       )}
 

@@ -83,3 +83,9 @@ public/sw.js    service worker (offline)
 
 - Exercícios e imagens: [free-exercise-db](https://github.com/yuhonas/free-exercise-db).
 - Fotos editoriais: [Unsplash](https://unsplash.com) (licença Unsplash).
+
+## Integração, perfil e replanejamento
+
+- **Perfil**: dados da avaliação, cor do app (verde ou vermelho), metas do dia, restrições (alimentos que não come, exercícios que não faz, observações) e backup (exportar/importar/apagar).
+- **Restrições**: o cardápio e a Biblioteca respeitam o que você marcou; o Personal também (diga no chat "não como camarão" e ele registra).
+- **Replanejamento**: o app calcula o ritmo do peso, treinos por semana e aderência à dieta. O botão "Replanejar com a IA" (Início e Progresso) faz o Personal ajustar calorias/proteína, rotinas e dieta (ferramentas `ajustar_metas`, `salvar_rotina`, `definir_dieta`). O ajuste aparece no Perfil e pode ser desfeito.

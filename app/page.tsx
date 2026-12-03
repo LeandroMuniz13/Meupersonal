@@ -4,6 +4,7 @@ import { Avaliacoes, PlanoSheet } from "@/components/Avaliacoes";
 import { SexoCorpoContext } from "@/components/BodyMap";
 import { Corpo } from "@/components/Corpo";
 import { Dieta } from "@/components/Dieta";
+import { PerfilTela } from "@/components/PerfilTela";
 import { PersonalIA } from "@/components/PersonalIA";
 import type { Acoes } from "@/lib/agente";
 import { ExerciseDetail } from "@/components/ExerciseDetail";
@@ -17,7 +18,8 @@ import { Skills } from "@/components/Skills";
 import { TreinoDetalhe } from "@/components/TreinoDetalhe";
 import { Treinos } from "@/components/Treinos";
 import { carregarExercicios } from "@/lib/exercises";
-import { calcularMetas, projetar } from "@/lib/nutricao";
+import { calcularMetas, prefPadrao, projetar } from "@/lib/nutricao";
+import { aplicarAjuste, resumirProgresso, restricoesVazias, type AjusteMetas, type DiaResumo, type Restricoes } from "@/lib/progresso";
 import { pontoDePartidaSkills, recomendar } from "@/lib/perfil";
 import { modelos } from "@/lib/planos";
 import { useStored } from "@/lib/store";
@@ -34,8 +36,8 @@ const abas: { id: AbaApp; label: string; icon: typeof Search }[] = [
   { id: "treinos", label: "Treinos", icon: Dumbbell },
   { id: "dieta", label: "Dieta", icon: Salad },
   { id: "progresso", label: "Progresso", icon: ChartLine },
-  { id: "exercicios", label: "Exercícios", icon: Search },
-  { id: "personal", label: "Personal", icon: Bot }
+  { id: "personal", label: "Personal", icon: Bot },
+  { id: "perfil", label: "Perfil", icon: UserRound }
 ];
 
 const hojeStr = () => new Date().toLocaleDateString("sv-SE"); // AAAA-MM-DD no fuso local
@@ -59,11 +61,16 @@ export default function Home() {
   const [fotos, setFotos] = useStored<FotoEvolucao[]>("fitbio:fotos", []);
   const [dia, setDia, diaPronto] = useStored<DiaDieta>("fitbio:dieta-dia", diaVazio());
   const [prefDieta, setPrefDieta] = useStored<PreferenciasDieta | null>("fitbio:dieta-pref", null);
+  const [restricoes, setRestricoes] = useStored<Restricoes>("fitbio:restricoes", restricoesVazias);
+  const [ajuste, setAjuste] = useStored<AjusteMetas | null>("fitbio:ajuste", null);
+  const [dietaHist, setDietaHist] = useStored<DiaResumo[]>("fitbio:dieta-hist", []);
+  const [tema, setTema] = useStored<"verde" | "vermelho">("fitbio:tema", "verde");
   const [avaliacoes, setAvaliacoes, avaliacoesProntas] = useStored<AvaliacaoSalva[]>("fitbio:avaliacoes", []);
   const [migrado, setMigrado, migradoPronto] = useStored<boolean>("fitbio:avaliacoes-migrado", false);
   const [planoAberto, setPlanoAberto] = useState<AvaliacaoSalva | null>(null);
   const [avaliacaoAberta, setAvaliacaoAberta] = useState(false);
   const [treinoAberto, setTreinoAberto] = useState<Rotina | null>(null);
+  const [pedidoIA, setPedidoIA] = useState<{ texto: string; n: number } | null>(null);
   const [musculoIA, setMusculoIA] = useState<{ m: MuscleKey; n: number } | null>(null);
   const fecharTreino = useCallback(() => setTreinoAberto(null), []);
 
@@ -73,7 +80,7 @@ export default function Home() {
       setCarregando(false);
     });
     const h = window.location.hash.slice(1) as AbaApp;
-    if (abas.some((a) => a.id === h)) setAbaState(h);
+    if (abas.some((a) => a.id === h) || h === "exercicios") setAbaState(h);
   }, []);
 
   // Primeira visita: abre a avaliação automaticamente
@@ -83,8 +90,17 @@ export default function Home() {
 
   // Novo dia: zera refeições e água
   useEffect(() => {
-    if (diaPronto && dia.data !== hojeStr()) setDia(diaVazio());
+    if (diaPronto && dia.data !== hojeStr()) {
+      // fecha o dia anterior no histórico (base para o Personal medir a aderência)
+      if (dia.feitas.length || dia.agua) setDietaHist((h) => [...h.filter((d) => d.data !== dia.data), { data: dia.data, feitas: dia.feitas.length, total: prefDieta?.refeicoes ?? 5, agua: dia.agua }].slice(-60));
+      setDia(diaVazio());
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [diaPronto, dia.data, setDia]);
+
+  useEffect(() => {
+    document.documentElement.dataset.tema = tema === "vermelho" ? "vermelho" : "verde";
+  }, [tema]);
 
   const setAba = useCallback((a: AbaApp) => {
     setAbaState(a);
@@ -95,8 +111,11 @@ export default function Home() {
   const mapa = useMemo(() => new Map(exercicios.map((e) => [e.id, e])), [exercicios]);
   const detalhe = detalheId ? mapa.get(detalheId) ?? null : null;
   const rec = useMemo(() => (perfil ? recomendar(perfil) : null), [perfil]);
-  const metas = useMemo(() => (perfil ? calcularMetas(perfil) : null), [perfil]);
-  const proj = useMemo(() => (perfil && metas ? projetar(perfil, metas) : null), [perfil, metas]);
+  const metasBase = useMemo(() => (perfil ? calcularMetas(perfil) : null), [perfil]);
+  const metas = useMemo(() => (metasBase ? aplicarAjuste(metasBase, ajuste) : null), [metasBase, ajuste]);
+  const prefEfetiva = useMemo(() => (prefDieta ? { ...prefDieta, naoComo: restricoes.alimentos } : null), [prefDieta, restricoes.alimentos]);
+  const progresso = useMemo(() => resumirProgresso(perfil, pesagens, historico, dietaHist), [perfil, pesagens, historico, dietaHist]);
+  const proj = useMemo(() => (perfil && metasBase ? projetar(perfil, metasBase) : null), [perfil, metasBase]);
 
   // Quem já tinha feito a avaliação antes do histórico existir ganha o registro dela
   useEffect(() => {
@@ -161,6 +180,14 @@ export default function Home() {
     setAba("treinos");
   }
 
+  function replanejar() {
+    setPedidoIA({
+      texto: "Replaneje meu plano: leia meu progresso real (peso, treinos e dieta), diga em poucas frases o que está acontecendo e AJUSTE agora o que for preciso (metas de calorias/proteína, rotinas e dieta), respeitando minhas restrições.",
+      n: Date.now()
+    });
+    setAba("personal");
+  }
+
   function finalizar() {
     if (!sessao) return;
     const final: Sessao = { ...sessao, fim: new Date().toISOString(), exercicios: sessao.exercicios.filter((e) => e.series.some((s) => s.feita)) };
@@ -175,13 +202,14 @@ export default function Home() {
   }
 
   // Estado sempre atual para a IA (vários passos de ferramentas no mesmo turno)
-  const vivo = useRef({ exercicios, rotinas, favoritos, dia, prefDieta, metas, perfil, pesagens, sessao, avaliacaoAtual, historico });
-  vivo.current = { exercicios, rotinas, favoritos, dia, prefDieta, metas, perfil, pesagens, sessao, avaliacaoAtual, historico };
+  const snap = { exercicios, rotinas, favoritos, dia, prefDieta: prefEfetiva, metas, perfil, pesagens, sessao, avaliacaoAtual, historico, restricoes, ajuste, progresso, tema };
+  const vivo = useRef(snap);
+  vivo.current = snap;
 
   const acoesIA: Acoes = {
     estado: () => {
       const v = vivo.current;
-      return { exercicios: v.exercicios, rotinas: v.rotinas, favoritos: v.favoritos, dia: v.dia, pref: v.prefDieta, metas: v.metas, perfil: v.perfil, pesagens: v.pesagens, sessaoAtiva: !!v.sessao };
+      return { exercicios: v.exercicios, rotinas: v.rotinas, favoritos: v.favoritos, dia: v.dia, pref: v.prefDieta, metas: v.metas, perfil: v.perfil, pesagens: v.pesagens, sessaoAtiva: !!v.sessao, restricoes: v.restricoes, ajuste: v.ajuste, progresso: v.progresso, tema: v.tema };
     },
     navegar: (a) => setAba(a),
     filtrarMusculo: (m) => {
@@ -209,7 +237,14 @@ export default function Home() {
     abrirAvaliacao: () => setAvaliacaoAberta(true),
     abrirPlano: () => {
       if (vivo.current.avaliacaoAtual) setPlanoAberto(vivo.current.avaliacaoAtual);
-    }
+    },
+    definirRestricoes: (r) => {
+      vivo.current.restricoes = r;
+      setRestricoes(r);
+    },
+    ajustarMetas: (a) => setAjuste(a),
+    atualizarPerfil: (patch) => setPerfil((p) => (p ? { ...p, ...patch } : p)),
+    definirTema: (t) => setTema(t)
   };
 
   return (
@@ -233,7 +268,7 @@ export default function Home() {
             ))}
           </nav>
           <button
-            onClick={() => setAvaliacaoAberta(true)}
+            onClick={() => (perfil ? setAba("perfil") : setAvaliacaoAberta(true))}
             className={cn(
               "ml-auto flex items-center gap-2 rounded-2xl border px-3 py-2 text-xs font-bold transition",
               perfil ? "border-zinc-800 text-zinc-300 hover:border-zinc-600" : "border-lime-400/50 bg-lime-400/10 text-lime-200"
@@ -296,14 +331,14 @@ export default function Home() {
                 />
               ) : (
                 <div className="space-y-5">
-                  <div className="grid grid-cols-2 rounded-2xl border border-zinc-800 bg-zinc-900/60 p-1">
-                    {(["plano", "skills"] as const).map((s) => (
+                  <div className="grid grid-cols-3 rounded-2xl border border-zinc-800 bg-zinc-900/60 p-1">
+                    {(["plano", "skills", "biblioteca"] as const).map((s) => (
                       <button
                         key={s}
-                        onClick={() => setSubTreino(s)}
+                        onClick={() => (s === "biblioteca" ? setAba("exercicios") : setSubTreino(s))}
                         className={cn("rounded-xl py-2.5 text-sm font-bold transition", subTreino === s ? "bg-lime-400 text-zinc-950" : "text-zinc-400 hover:text-white")}
                       >
-                        {s === "plano" ? "Plano e rotinas" : "Skills de calistenia"}
+                        {s === "plano" ? "Rotinas" : s === "skills" ? "Skills" : "Biblioteca"}
                       </button>
                     ))}
                   </div>
@@ -325,10 +360,24 @@ export default function Home() {
                 </div>
               ))}
 
-            {aba === "dieta" && <Dieta perfil={perfil} metas={metas} dia={dia} setDia={setDia} onAvaliar={() => setAvaliacaoAberta(true)} pref={prefDieta} setPref={setPrefDieta} />}
+            {aba === "dieta" && <Dieta perfil={perfil} metas={metas} dia={dia} setDia={setDia} onAvaliar={() => setAvaliacaoAberta(true)} pref={prefEfetiva} setPref={setPrefDieta} />}
 
             {aba === "progresso" && (
               <div className="space-y-8">
+                {perfil && (
+                  <section className="rounded-3xl border border-lime-400/30 bg-lime-400/10 p-4">
+                    <p className="text-[11px] font-bold uppercase tracking-wider text-lime-300">Leitura do Personal</p>
+                    <p className="mt-1 text-sm text-zinc-200">{progresso.leitura}</p>
+                    <div className="mt-3 grid grid-cols-3 gap-2 text-center text-xs">
+                      <div className="rounded-2xl bg-zinc-950/60 p-2"><p className="text-base font-black tabular-nums text-white">{progresso.ritmoSemanal === null ? "—" : `${progresso.ritmoSemanal > 0 ? "+" : ""}${progresso.ritmoSemanal.toLocaleString("pt-BR")}`}</p><p className="text-zinc-500">kg/semana</p></div>
+                      <div className="rounded-2xl bg-zinc-950/60 p-2"><p className="text-base font-black tabular-nums text-white">{progresso.treinosPorSemana.at(-1)}/{progresso.treinosPlanejados}</p><p className="text-zinc-500">treinos na semana</p></div>
+                      <div className="rounded-2xl bg-zinc-950/60 p-2"><p className="text-base font-black tabular-nums text-white">{progresso.aderenciaDieta === null ? "—" : `${progresso.aderenciaDieta}%`}</p><p className="text-zinc-500">dieta seguida</p></div>
+                    </div>
+                    <button onClick={replanejar} className="mt-3 inline-flex items-center gap-2 rounded-full bg-lime-400 px-4 py-2 text-xs font-bold text-zinc-950 transition hover:bg-lime-300">
+                      <Sparkles className="h-3.5 w-3.5" /> Replanejar com a IA
+                    </button>
+                  </section>
+                )}
                 {perfil && proj ? (
                   <Corpo perfil={perfil} proj={proj} pesagens={pesagens} setPesagens={setPesagens} fotos={fotos} setFotos={setFotos} />
                 ) : (
@@ -347,11 +396,28 @@ export default function Home() {
 
             {/* sempre montado: a IA troca de aba durante a conversa e o chat não pode ser perdido */}
             <div hidden={aba !== "personal"}>
-              <PersonalIA contexto={{ perfil, metas, avaliacao: avaliacaoAtual, pref: prefDieta, historico, rotinas, exercicios }} acoes={acoesIA} />
+              <PersonalIA contexto={{ perfil, metas, avaliacao: avaliacaoAtual, pref: prefEfetiva, historico, rotinas, exercicios, progresso, restricoes, ajuste }} acoes={acoesIA} pedido={pedidoIA} />
             </div>
 
+            {aba === "perfil" && (
+              <PerfilTela
+                perfil={perfil}
+                metas={metas}
+                ajuste={ajuste}
+                setAjuste={setAjuste}
+                avaliacao={avaliacaoAtual}
+                restricoes={restricoes}
+                setRestricoes={setRestricoes}
+                exercicios={exercicios}
+                tema={tema}
+                setTema={setTema}
+                onAvaliar={() => setAvaliacaoAberta(true)}
+                onVerPlano={setPlanoAberto}
+              />
+            )}
+
             {aba === "exercicios" && (
-              <Explorar exercicios={exercicios} favoritos={favoritos} onToggleFav={toggleFav} onOpen={setDetalheId} nivelPerfil={perfil?.nivel ?? null} musculoExterno={musculoIA} />
+              <Explorar exercicios={exercicios.filter((e) => !restricoes.exercicios.includes(e.id))} favoritos={favoritos} onToggleFav={toggleFav} onOpen={setDetalheId} nivelPerfil={perfil?.nivel ?? null} musculoExterno={musculoIA} />
             )}
           </>
         )}

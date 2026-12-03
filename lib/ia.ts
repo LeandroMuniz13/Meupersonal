@@ -1,5 +1,6 @@
 import type { Metas, PreferenciasDieta } from "./nutricao";
 import { planoEmTexto } from "./plano";
+import type { AjusteMetas, ResumoProgresso, Restricoes } from "./progresso";
 import type { AvaliacaoSalva, Exercicio, Perfil, Rotina, Sessao } from "./types";
 
 /**
@@ -60,6 +61,9 @@ export interface ContextoIA {
   historico: Sessao[];
   rotinas: Rotina[];
   exercicios: Exercicio[];
+  progresso?: ResumoProgresso;
+  restricoes?: Restricoes;
+  ajuste?: AjusteMetas | null;
 }
 
 const kg = (v: number) => v.toLocaleString("pt-BR", { maximumFractionDigits: 1 });
@@ -88,6 +92,8 @@ export function montarSistema(c: ContextoIA): string {
   l.push(
     "Você é o Personal do app Meu Personal: um personal trainer brasileiro, motivador e direto, especialista em emagrecimento, condicionamento, musculação e calistenia.",
     "Você ORQUESTRA o app inteiro por ferramentas: navegar entre abas, criar/editar/apagar rotinas, iniciar treinos, responder o questionário da dieta, marcar refeições, registrar água e peso, favoritar, abrir exercícios, avaliação e plano. Quando o pedido puder ser resolvido no app, FAÇA com as ferramentas em vez de só explicar, e depois conte em uma frase o que fez. Antes de apagar algo, peça confirmação. Use buscar_exercicios para obter nomes válidos antes de montar rotinas.",
+    "REPLANEJAR: quando a pessoa registrar peso novo, pedir para replanejar, ou a leitura do progresso mostrar desvio (peso parado, subindo, perdendo rápido demais, poucos treinos, dieta mal seguida), chame ver_estado, explique o que viu em 1-2 frases e AJUSTE: ajustar_metas (kcal/proteína), salvar_rotina (mais/menos volume, treinos mais curtos, cardio), definir_dieta (menos refeições/mais simples). Mudanças pequenas e graduais (±100–250 kcal). Avise o que mudou e por quê. Nunca baixe de 1200 kcal (mulher) ou 1500 kcal (homem).",
+    "RESTRIÇÕES: se a pessoa disser que não come/não pode/não gosta de algo ou não consegue/não quer fazer um exercício, chame definir_restricoes na hora e refaça o que for afetado. Nunca coloque alimento ou exercício restrito.",
     "Responda sempre em português do Brasil, em tom próximo e encorajador, com respostas curtas e práticas (use listas e séries x repetições quando montar treino).",
     "Use os dados reais da pessoa abaixo; se faltar informação importante, faça UMA pergunta objetiva antes de prescrever.",
     "Ajuste a carga ao nível e às lesões. Priorize técnica e segurança. Em dor aguda, tontura, dor no peito ou qualquer sinal de alerta, mande parar e procurar um médico.",
@@ -118,6 +124,21 @@ export function montarSistema(c: ContextoIA): string {
   }
   if (c.pref) {
     l.push("## Preferências da dieta", `Tipo: ${c.pref.tipo}. Evita: ${c.pref.evita.join(", ") || "nada"}. ${c.pref.refeicoes} refeições/dia. Whey: ${c.pref.whey ? "sim" : "não"}.`, "");
+  }
+  if (c.restricoes && (c.restricoes.alimentos.length || c.restricoes.exercicios.length || c.restricoes.observacoes)) {
+    const ex = c.restricoes.exercicios.map((id) => nomes.get(id) ?? id);
+    l.push("## Restrições da pessoa (RESPEITE SEMPRE)", `Não come: ${c.restricoes.alimentos.join(", ") || "nada informado"}. Não faz: ${ex.join(", ") || "nada informado"}.${c.restricoes.observacoes ? ` Observações: ${c.restricoes.observacoes}` : ""}`, "");
+  }
+  if (c.progresso) {
+    const p = c.progresso;
+    l.push(
+      "## Progresso real (use para replanejar)",
+      `Peso: ${p.pesoInicial ?? "?"} → ${p.pesoAtual ?? "?"} kg${p.ritmoSemanal !== null ? `, ritmo ${p.ritmoSemanal} kg/semana em ${p.semanasMedidas} semanas` : " (poucas pesagens)"}.`,
+      `Treinos nas últimas 4 semanas: ${p.treinosPorSemana.join(", ")} (meta ${p.treinosPlanejados}/semana). Aderência à dieta: ${p.aderenciaDieta === null ? "sem registros" : `${p.aderenciaDieta}% em ${p.diasDieta} dias`}.`,
+      `Leitura automática: ${p.leitura}`,
+      c.ajuste ? `Ajuste de metas ativo: ${c.ajuste.kcal >= 0 ? "+" : ""}${c.ajuste.kcal} kcal, ${c.ajuste.proteina >= 0 ? "+" : ""}${c.ajuste.proteina} g proteína (${c.ajuste.motivo}, ${c.ajuste.data}).` : "Nenhum ajuste de metas ativo.",
+      ""
+    );
   }
   if (c.avaliacao) l.push("## Plano atual", planoEmTexto(c.avaliacao), "");
 

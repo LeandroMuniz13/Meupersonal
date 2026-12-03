@@ -26,7 +26,10 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="pt-BR" className={`${inter.variable} ${sora.variable}`}>
+    <html lang="pt-BR" className={`${inter.variable} ${sora.variable}`} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: `try{var t=JSON.parse(localStorage.getItem("fitbio:tema")||"null");if(t==="vermelho")document.documentElement.dataset.tema=t}catch(e){}` }} />
+      </head>
       <body>
         {children}
         <PwaRegister />

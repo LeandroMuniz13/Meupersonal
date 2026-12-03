@@ -1,4 +1,5 @@
 import type { Perfil } from "./types";
+import { normalizar } from "./utils";
 
 /* ============ Calorias e macros ============ */
 
@@ -155,6 +156,8 @@ export interface PreferenciasDieta {
   evita: string[];
   refeicoes: 3 | 4 | 5;
   whey: boolean;
+  /** termos livres que a pessoa não come (ex.: "camarão") */
+  naoComo?: string[];
 }
 
 export const evitaOpcoes: { id: string; label: string }[] = [
@@ -301,14 +304,19 @@ const DIVISAO: Record<3 | 4 | 5, Record<string, number>> = {
 
 export function montarCardapio(kcalDia: number, pref: PreferenciasDieta = prefPadrao): RefeicaoCardapio[] {
   const bloq = bloqueados(pref);
+  const termos = (pref.naoComo ?? []).map((t) => normalizar(t)).filter(Boolean);
+  const proibido = (op: { titulo: string; itens: [string, number, boolean?][] | readonly (readonly [string, number, boolean?])[] }) => {
+    const texto = normalizar(op.titulo + " " + op.itens.map(([k]) => A[k]?.nome ?? k).join(" "));
+    return termos.some((t) => texto.includes(t));
+  };
   const divisao = DIVISAO[pref.refeicoes] ?? DIVISAO[5];
   return refeicoes.filter((r) => divisao[r.id] !== undefined).map((r) => {
     const alvo = Math.round((kcalDia * divisao[r.id]) / 10) * 10;
     const permitidas = r.opcoes
       .map((op) => ({ ...op, itens: pref.whey ? op.itens : op.itens.filter((i) => i[0] !== "whey") }))
-      .filter((op) => op.itens.every(([k]) => !(TAGS[k] ?? []).some((t) => bloq.has(t))));
+      .filter((op) => op.itens.every(([k]) => !(TAGS[k] ?? []).some((t) => bloq.has(t))) && !proibido(op));
     // se tudo foi bloqueado, cai na primeira opção sem restrição de grupo (frutas ou tapioca)
-    const opcoes = permitidas.length ? permitidas : r.opcoes.filter((o) => o.itens.every(([k]) => !TAGS[k])).slice(0, 1);
+    const opcoes = permitidas.length ? permitidas : r.opcoes.filter((o) => o.itens.every(([k]) => !TAGS[k]) && !proibido(o)).slice(0, 1);
     return {
       id: r.id,
       nome: r.nome,

@@ -11,14 +11,15 @@ import { Button } from "./ui";
 const atalhos = [
   "Monte o treino de hoje para mim",
   "Revise meus últimos treinos e diga o que ajustar",
-  "Como estou indo rumo à minha meta?",
+  "Replaneje meu plano com base no meu progresso",
+  "Não como camarão e não consigo fazer burpee: ajuste tudo",
   "Tenho pouco tempo: faça um treino de 20 minutos",
   "Estou com dor/desconforto, o que faço?",
   "Como ajusto a dieta para perder gordura mais rápido?"
 ];
 
 /** Chat com a IA que age como personal trainer, usando os dados do app como contexto */
-export function PersonalIA({ contexto, acoes }: { contexto: ContextoIA; acoes: Acoes }) {
+export function PersonalIA({ contexto, acoes, pedido }: { contexto: ContextoIA; acoes: Acoes; pedido?: { texto: string; n: number } | null }) {
   const [cfg, setCfg, cfgPronta] = useStored<ConfigIA>("fitbio:ia", configPadrao);
   const [msgs, setMsgs] = useStored<MsgIA[]>("fitbio:ia-chat", []);
   const [config, setConfig] = useState(false);
@@ -75,6 +76,16 @@ export function PersonalIA({ contexto, acoes }: { contexto: ContextoIA; acoes: A
       abortar.current = null;
     }
   }
+
+  // pedidos vindos de outros botões do app (ex.: "Replanejar com a IA")
+  const ultimoPedido = useRef(0);
+  useEffect(() => {
+    if (pedido && pedido.n !== ultimoPedido.current && cfgPronta) {
+      ultimoPedido.current = pedido.n;
+      void enviar(pedido.texto);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pedido, cfgPronta]);
 
   const campo = "h-11 w-full rounded-2xl border border-zinc-800 bg-zinc-950 px-3 text-sm text-zinc-200 outline-none focus:ring-4 focus:ring-lime-400/30";
 
