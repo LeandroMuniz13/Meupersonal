@@ -41,17 +41,21 @@ O projeto gera um site estático (`npm run build` → pasta `out/`).
 
 Depois de publicado, no celular use “Adicionar à tela inicial” para instalar como app.
 
-## Personal com IA (HashIA)
+## Personal com IA (HashIA) — orquestra o app inteiro
 
-A aba **Personal** é um chat com uma IA que age como personal trainer e conhece seu perfil, plano, dieta e treinos. Ela usa a API do HashIA (formato OpenAI, só em stream): `https://api.ia.hashtagtreinamentos.com/v1`.
+A aba **Personal** é um chat com uma IA que age como personal trainer e **opera o app por function calling**: navega entre abas, filtra exercícios por músculo, cria/edita/apaga rotinas, inicia treino, responde o questionário da dieta, marca refeições, registra água e peso, favorita exercícios e abre avaliação/plano.
 
-1. Gere sua chave em **ia.hashtagtreinamentos.com → Configurações → Chaves de API** (começa com `hsk_`).
-2. A API não libera CORS para navegadores, então o app fala com um **proxy mínimo** que só repassa o pedido:
-   - **No PC:** `npm run ia-proxy` (fica em `http://localhost:8787`, que já é o endereço padrão do app).
-   - **No GitHub Pages / celular:** publique `worker/hashia-proxy.js` num Cloudflare Worker gratuito (dash.cloudflare.com → Workers → Create → cole o arquivo → Deploy). Opcional: defina a variável `ORIGEM_PERMITIDA` = `https://SEU-USUARIO.github.io` para só o seu site poder usar.
-3. Na aba Personal, toque na engrenagem e cole a **chave** e o **endereço do proxy**. Tudo fica no `localStorage` do aparelho: a chave nunca vai para o repositório.
+O navegador não consegue chamar a API da HashIA direto (CORS fechado) e a chave `hsk_` nunca fica no app. Mesmo padrão do Nômade Bilíngue: um **Cloudflare Worker** guarda a chave como segredo.
 
-Cada pergunta desconta do saldo do HashIA. O modelo padrão é o `hashia-eficiente`; troque por Claude Sonnet/Opus nas configurações se quiser respostas mais fortes.
+1. `cd worker` e `npx wrangler login`
+2. `npx wrangler deploy` (cria `https://meu-personal-ia.<sua-conta>.workers.dev`)
+3. `npx wrangler secret put HASHIA_KEY` (cole a chave `hsk_`)
+4. `npx wrangler secret put APP_CODE` (um código que você inventa)
+5. No app: aba Personal → engrenagem → digite o código de acesso. Se o endereço do Worker for outro, ajuste `WORKER_PADRAO` em `lib/ia.ts` (ou preencha "Endereço do servidor").
+
+Para testar no PC sem Cloudflare: `$env:HASHIA_KEY="hsk_..."; $env:APP_CODE="meu-codigo"; npm run ia-proxy` (sobe o mesmo Worker em http://localhost:8787).
+
+O Worker só aceita origens do GitHub Pages do dono e localhost (lista `ORIGENS` em `worker/meu-personal-ia.js`), só o endpoint de chat e limita o tamanho.
 
 ## Atualizar a base de exercícios
 

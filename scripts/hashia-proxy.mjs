@@ -1,42 +1,30 @@
-// Proxy local mínimo para a API do HashIA (a API não libera CORS para navegadores).
-// Uso:  node scripts/hashia-proxy.mjs        → escuta em http://localhost:8787
-// Ele só repassa /v1/chat/completions e /v1/models com a chave que o app envia; não guarda nada.
+// Roda o MESMO Worker da Cloudflare (worker/meu-personal-ia.js) localmente, em http://localhost:8787.
+// A chave fica no seu terminal, nunca no app:
+//   PowerShell:  $env:HASHIA_KEY="hsk_..."; $env:APP_CODE="meu-codigo"; npm run ia-proxy
 import { createServer } from "node:http";
+import { Readable } from "node:stream";
+import worker from "../worker/meu-personal-ia.js";
 
-const UPSTREAM = "https://api.ia.hashtagtreinamentos.com";
 const PORT = Number(process.env.PORT || 8787);
-const PERMITIDOS = ["/v1/chat/completions", "/v1/models"];
+const env = { HASHIA_KEY: process.env.HASHIA_KEY, APP_CODE: process.env.APP_CODE, HASHIA_MODEL: process.env.HASHIA_MODEL };
 
-const cors = (req) => ({
-  "Access-Control-Allow-Origin": req.headers.origin || "*",
-  "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-  "Access-Control-Allow-Headers": "authorization, content-type",
-  Vary: "Origin"
-});
+if (!env.HASHIA_KEY) console.warn("Aviso: defina HASHIA_KEY (a chave hsk_) antes de usar a IA.");
 
 createServer(async (req, res) => {
-  const cabecalho = cors(req);
-  if (req.method === "OPTIONS") {
-    res.writeHead(204, cabecalho).end();
-    return;
-  }
-  const caminho = (req.url || "").split("?")[0];
-  if (!PERMITIDOS.includes(caminho)) {
-    res.writeHead(404, cabecalho).end("Não encontrado");
-    return;
-  }
   try {
-    const corpo = req.method === "POST" ? Buffer.concat(await req.toArray()) : undefined;
-    const resp = await fetch(UPSTREAM + caminho, {
+    const temCorpo = !["GET", "HEAD", "OPTIONS"].includes(req.method);
+    const pedido = new Request(`http://localhost:${PORT}${req.url}`, {
       method: req.method,
-      headers: { "Content-Type": "application/json", Authorization: req.headers.authorization || "" },
-      body: corpo
+      headers: req.headers,
+      body: temCorpo ? Readable.toWeb(req) : undefined,
+      duplex: "half"
     });
-    res.writeHead(resp.status, { ...cabecalho, "Content-Type": resp.headers.get("content-type") || "application/json", "Cache-Control": "no-store" });
+    const resp = await worker.fetch(pedido, env);
+    res.writeHead(resp.status, Object.fromEntries(resp.headers));
     if (!resp.body) return res.end();
     for await (const pedaco of resp.body) res.write(pedaco);
     res.end();
   } catch (e) {
-    res.writeHead(502, { ...cabecalho, "Content-Type": "application/json" }).end(JSON.stringify({ error: { message: "Proxy não alcançou o HashIA: " + e.message } }));
+    res.writeHead(502, { "content-type": "application/json" }).end(JSON.stringify({ error: { message: "Proxy local falhou: " + e.message } }));
   }
-}).listen(PORT, "127.0.0.1", () => console.log(`Proxy do HashIA em http://localhost:${PORT}`));
+}).listen(PORT, "127.0.0.1", () => console.log(`Meu Personal IA (local) em http://localhost:${PORT}`));

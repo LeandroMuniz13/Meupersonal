@@ -3,35 +3,53 @@ import { planoEmTexto } from "./plano";
 import type { AvaliacaoSalva, Exercicio, Perfil, Rotina, Sessao } from "./types";
 
 /**
- * Personal com IA usando a API do HashIA (formato OpenAI, só em stream).
- * Navegadores não conseguem chamar a API direto (CORS fechado), então o app fala com um
- * proxy mínimo (scripts/hashia-proxy.mjs no PC, ou worker/hashia-proxy.js na Cloudflare)
- * que só repassa o pedido. A chave hsk_ fica apenas no localStorage deste aparelho.
+ * Personal com IA (HashIA, formato OpenAI, só em stream) que orquestra o app por function calling.
+ * O navegador não chama a HashIA direto (CORS fechado): fala com um Cloudflare Worker (worker/meu-personal-ia.js)
+ * que guarda a chave hsk_ como segredo. O app só envia um código de acesso.
  */
 
-export const HASHIA_URL = "https://api.ia.hashtagtreinamentos.com/v1";
+/** Endereço padrão do Worker (mesma conta Cloudflare do Nômade Bilíngue); em localhost usa o proxy local. */
+export const WORKER_PADRAO = "https://meu-personal-ia.leandromuniz.workers.dev";
 
 export const MODELOS_IA: { id: string; nome: string }[] = [
-  { id: "hashia-eficiente", nome: "HashIA Eficiente (mais econômico)" },
+  { id: "claude-sonnet-5-5", nome: "Claude Sonnet 5.5 (recomendado para o agente)" },
   { id: "anthropic/claude-haiku-5.5", nome: "Claude Haiku 5.5 (rápido)" },
-  { id: "claude-sonnet-5-5", nome: "Claude Sonnet 5.5 (equilibrado)" },
+  { id: "hashia-eficiente", nome: "HashIA Eficiente (mais econômico)" },
   { id: "gpt-5.5", nome: "GPT 5.5" },
   { id: "hashia-premium", nome: "HashIA Premium" },
   { id: "anthropic/claude-opus-5.5", nome: "Claude Opus 5.5 (mais forte)" }
 ];
 
 export interface ConfigIA {
-  chave: string;
-  /** endereço do proxy (ex.: https://hashia.seunome.workers.dev ou http://localhost:8787) */
+  /** código de acesso ao Worker (APP_CODE); a chave da HashIA fica só no servidor */
+  codigo: string;
+  /** vazio = automático (localhost → proxy local; senão o Worker padrão) */
   proxy: string;
   modelo: string;
 }
 
-export const configPadrao: ConfigIA = { chave: "", proxy: "http://localhost:8787", modelo: "hashia-eficiente" };
+export const configPadrao: ConfigIA = { codigo: "", proxy: "", modelo: "claude-sonnet-5-5" };
+
+export function urlProxy(cfg: ConfigIA): string {
+  const manual = cfg.proxy.trim().replace(/\/+$/, "");
+  if (manual) return manual;
+  const local = typeof window !== "undefined" && ["localhost", "127.0.0.1"].includes(window.location.hostname);
+  return local ? "http://localhost:8787" : WORKER_PADRAO;
+}
+
+export interface ChamadaFerramenta {
+  id: string;
+  type: "function";
+  function: { name: string; arguments: string };
+}
 
 export interface MsgIA {
-  role: "user" | "assistant";
+  role: "user" | "assistant" | "tool";
   content: string;
+  tool_calls?: ChamadaFerramenta[];
+  tool_call_id?: string;
+  /** frases mostradas ao usuário sobre o que a IA fez no app (não vai para a API) */
+  acoes?: string[];
 }
 
 export interface ContextoIA {
@@ -69,6 +87,7 @@ export function montarSistema(c: ContextoIA): string {
   const l: string[] = [];
   l.push(
     "Você é o Personal do app Meu Personal: um personal trainer brasileiro, motivador e direto, especialista em emagrecimento, condicionamento, musculação e calistenia.",
+    "Você ORQUESTRA o app inteiro por ferramentas: navegar entre abas, criar/editar/apagar rotinas, iniciar treinos, responder o questionário da dieta, marcar refeições, registrar água e peso, favoritar, abrir exercícios, avaliação e plano. Quando o pedido puder ser resolvido no app, FAÇA com as ferramentas em vez de só explicar, e depois conte em uma frase o que fez. Antes de apagar algo, peça confirmação. Use buscar_exercicios para obter nomes válidos antes de montar rotinas.",
     "Responda sempre em português do Brasil, em tom próximo e encorajador, com respostas curtas e práticas (use listas e séries x repetições quando montar treino).",
     "Use os dados reais da pessoa abaixo; se faltar informação importante, faça UMA pergunta objetiva antes de prescrever.",
     "Ajuste a carga ao nível e às lesões. Priorize técnica e segurança. Em dor aguda, tontura, dor no peito ou qualquer sinal de alerta, mande parar e procurar um médico.",
@@ -113,33 +132,53 @@ export function montarSistema(c: ContextoIA): string {
 
 export class ErroIA extends Error {}
 
-/** Chama o proxy → HashIA em stream e devolve os pedaços de texto à medida que chegam */
-export async function conversar(
+export type ExecutarFerramenta = (nome: string, args: Record<string, unknown>) => { ok: boolean; resultado: string; resumo?: string };
+
+interface RespostaUnica {
+  texto: string;
+  chamadas: ChamadaFerramenta[];
+}
+
+/** Corta o histórico enviado à API sem deixar mensagens `tool` órfãs no começo */
+function recortar(msgs: MsgIA[]): MsgIA[] {
+  let r = msgs.slice(-40);
+  const i = r.findIndex((m) => m.role === "user");
+  r = i > 0 ? r.slice(i) : r;
+  return r;
+}
+
+const paraApi = (m: MsgIA) =>
+  m.role === "tool"
+    ? { role: "tool", tool_call_id: m.tool_call_id, content: m.content }
+    : m.tool_calls?.length
+      ? { role: "assistant", content: m.content || null, tool_calls: m.tool_calls }
+      : { role: m.role, content: m.content };
+
+async function umaRodada(
   cfg: ConfigIA,
   sistema: string,
   historico: MsgIA[],
+  ferramentas: unknown[],
   onTexto: (parcial: string) => void,
   sinal?: AbortSignal
-): Promise<string> {
-  if (!cfg.chave.trim().startsWith("hsk_")) throw new ErroIA("Cole sua chave do HashIA (começa com hsk_) em Configurar IA.");
-  const base = cfg.proxy.trim().replace(/\/+$/, "");
-  if (!base) throw new ErroIA("Informe o endereço do proxy em Configurar IA (veja o README).");
-
+): Promise<RespostaUnica> {
+  const base = urlProxy(cfg);
   let res: Response;
   try {
     res = await fetch(`${base}/v1/chat/completions`, {
       method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: `Bearer ${cfg.chave.trim()}` },
+      headers: { "Content-Type": "application/json", ...(cfg.codigo.trim() ? { "x-app-code": cfg.codigo.trim() } : {}) },
       body: JSON.stringify({
         model: cfg.modelo,
         stream: true,
-        messages: [{ role: "system", content: sistema }, ...historico.slice(-16)]
+        tools: ferramentas,
+        messages: [{ role: "system", content: sistema }, ...recortar(historico).map(paraApi)]
       }),
       signal: sinal
     });
   } catch (e) {
     if ((e as Error).name === "AbortError") throw e;
-    throw new ErroIA("Não consegui falar com o proxy. Confira se ele está rodando e se o endereço está certo (README → Personal com IA).");
+    throw new ErroIA("Não consegui falar com o servidor da IA. Confira o endereço em Configurar IA (README → Personal com IA).");
   }
 
   if (!res.ok) {
@@ -158,30 +197,105 @@ export async function conversar(
   const dec = new TextDecoder();
   let buf = "";
   let texto = "";
-  for (;;) {
+  const parciais = new Map<number, ChamadaFerramenta>();
+
+  const tratar = (linha: string): boolean => {
+    const t = linha.trim();
+    if (!t.startsWith("data:")) return false;
+    const dado = t.slice(5).trim();
+    if (dado === "[DONE]") return true;
+    let j;
+    try {
+      j = JSON.parse(dado);
+    } catch {
+      return false; // linha parcial ou keep-alive
+    }
+    if (j?.error?.message) throw new ErroIA(j.error.message);
+    const d = j?.choices?.[0]?.delta;
+    if (d?.content) {
+      texto += d.content;
+      onTexto(texto);
+    }
+    for (const tc of d?.tool_calls ?? []) {
+      const idx = tc.index ?? 0;
+      const atual = parciais.get(idx) ?? { id: "", type: "function" as const, function: { name: "", arguments: "" } };
+      if (tc.id) atual.id = tc.id;
+      if (tc.function?.name) atual.function.name += tc.function.name;
+      if (tc.function?.arguments) atual.function.arguments += tc.function.arguments;
+      parciais.set(idx, atual);
+    }
+    return false;
+  };
+
+  let fim = false;
+  while (!fim) {
     const { done, value } = await leitor.read();
     if (done) break;
     buf += dec.decode(value, { stream: true });
     const linhas = buf.split("\n");
     buf = linhas.pop() ?? "";
-    for (const linha of linhas) {
-      const t = linha.trim();
-      if (!t.startsWith("data:")) continue;
-      const dado = t.slice(5).trim();
-      if (dado === "[DONE]") return texto;
-      try {
-        const j = JSON.parse(dado);
-        if (j?.error?.message) throw new ErroIA(j.error.message);
-        const parte = j?.choices?.[0]?.delta?.content;
-        if (parte) {
-          texto += parte;
-          onTexto(texto);
-        }
-      } catch (e) {
-        if (e instanceof ErroIA) throw e;
-        // linha parcial ou keep-alive: ignora
-      }
-    }
+    for (const l of linhas) if (tratar(l)) fim = true;
   }
-  return texto;
+  if (buf) tratar(buf);
+
+  const chamadas = [...parciais.entries()].sort((a, b) => a[0] - b[0]).map(([, c], i) => ({ ...c, id: c.id || `call_${Date.now()}_${i}` }));
+  return { texto, chamadas };
+}
+
+/**
+ * Laço do agente: a IA responde, pede ferramentas, o app as executa e devolve o resultado,
+ * até a IA terminar com texto (limite de passos para não gastar saldo à toa).
+ */
+export async function rodarAgente(
+  cfg: ConfigIA,
+  sistema: string,
+  inicial: MsgIA[],
+  ferramentas: unknown[],
+  executar: ExecutarFerramenta,
+  onMsgs: (msgs: MsgIA[]) => void,
+  sinal?: AbortSignal,
+  maxPassos = 8
+): Promise<MsgIA[]> {
+  let msgs = [...inicial];
+  for (let passo = 0; passo < maxPassos; passo++) {
+    const indice = msgs.length;
+    msgs = [...msgs, { role: "assistant", content: "" }];
+    onMsgs(msgs);
+    const { texto, chamadas } = await umaRodada(
+      cfg,
+      sistema,
+      msgs.slice(0, indice),
+      ferramentas,
+      (parcial) => {
+        const copia = [...msgs];
+        copia[indice] = { role: "assistant", content: parcial };
+        onMsgs(copia);
+      },
+      sinal
+    );
+    if (!chamadas.length) {
+      msgs = msgs.map((m, i) => (i === indice ? { role: "assistant" as const, content: texto || "(sem resposta)" } : m));
+      onMsgs(msgs);
+      return msgs;
+    }
+    const acoes: string[] = [];
+    const resultados: MsgIA[] = [];
+    for (const c of chamadas) {
+      let args: Record<string, unknown> = {};
+      try {
+        args = c.function.arguments ? JSON.parse(c.function.arguments) : {};
+      } catch {
+        resultados.push({ role: "tool", tool_call_id: c.id, content: "Argumentos inválidos (JSON). Tente de novo." });
+        continue;
+      }
+      const r = executar(c.function.name, args);
+      if (r.ok && r.resumo) acoes.push(r.resumo);
+      resultados.push({ role: "tool", tool_call_id: c.id, content: r.resultado });
+    }
+    msgs = [...msgs.map((m, i) => (i === indice ? { role: "assistant" as const, content: texto, tool_calls: chamadas, acoes } : m)), ...resultados];
+    onMsgs(msgs);
+  }
+  msgs = [...msgs, { role: "assistant", content: "Cheguei ao limite de passos desta vez. Me diga se quer que eu continue." }];
+  onMsgs(msgs);
+  return msgs;
 }
