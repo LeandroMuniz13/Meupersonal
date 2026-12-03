@@ -1,10 +1,12 @@
 import { PwaRegister } from "@/components/PwaRegister";
 import type { Metadata, Viewport } from "next";
-import { Inter, Sora } from "next/font/google";
+import "@fontsource-variable/inter/wght.css";
+import "@fontsource/sora/latin-600.css";
+import "@fontsource/sora/latin-700.css";
+import "@fontsource/sora/latin-800.css";
 import "./globals.css";
 
-const inter = Inter({ subsets: ["latin"], variable: "--font-sans", display: "swap" });
-const sora = Sora({ subsets: ["latin"], variable: "--font-display", weight: ["600", "700", "800"], display: "swap" });
+// Fontes servidas localmente (pacotes @fontsource) — o build não depende do Google Fonts
 
 const base = process.env.NEXT_PUBLIC_BASE_PATH || "";
 
@@ -26,7 +28,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="pt-BR" className={`${inter.variable} ${sora.variable}`} suppressHydrationWarning>
+    <html lang="pt-BR" suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: `try{var t=JSON.parse(localStorage.getItem("fitbio:tema")||"null");if(t==="vermelho")document.documentElement.dataset.tema=t}catch(e){}` }} />
       </head>
