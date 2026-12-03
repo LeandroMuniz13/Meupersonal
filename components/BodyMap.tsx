@@ -120,7 +120,7 @@ export function BodyMap(props: Props) {
           <div className={cn("aspect-[673/1870] w-full", compacto ? "max-w-[90px]" : "max-w-[170px]")}>
             {dados ? <Figura dados={dados[sexo][l]} p={props} /> : <div className="h-full w-full animate-pulse rounded-full bg-zinc-900/60" />}
           </div>
-          {!compacto && <span className="mt-1 text-[10px] font-bold uppercase tracking-[0.2em] text-zinc-500">{l === "frente" ? "Frente" : "Costas"}</span>}
+          {!compacto && <span className="mt-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-zinc-400">{l === "frente" ? "Frente" : "Costas"}</span>}
         </div>
       ))}
     </div>

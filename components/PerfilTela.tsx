@@ -92,7 +92,7 @@ export function PerfilTela({ perfil, metas, ajuste, setAjuste, avaliacao, restri
           <UserRound className="h-8 w-8" />
         </span>
         <div className="min-w-0 flex-1">
-          <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-lime-400">{perfil ? `Nível ${perfil.nivel}` : "Sem avaliação"}</p>
+          <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-lime-400">{perfil ? `Nível ${perfil.nivel}` : "Sem avaliação"}</p>
           <h2 className="text-xl font-black text-white">{perfil ? rotuloObjetivo[perfil.objetivo] ?? perfil.objetivo : "Seu perfil"}</h2>
           <p className="text-sm text-zinc-400">
             {perfil ? `${perfil.idade} anos · ${perfil.peso.toLocaleString("pt-BR")} kg · ${perfil.altura} cm · ${perfil.dias} treinos/semana` : "Faça a avaliação para personalizar treino e dieta."}
@@ -139,7 +139,7 @@ export function PerfilTela({ perfil, metas, ajuste, setAjuste, avaliacao, restri
             ].map(([l, v]) => (
               <div key={l} className="rounded-2xl bg-zinc-950 p-2">
                 <p className="text-lg font-black tabular-nums text-white">{Number(v).toLocaleString("pt-BR")}</p>
-                <p className="text-[10px] font-bold uppercase text-zinc-500">{l}</p>
+                <p className="text-[11px] font-semibold uppercase tracking-wide text-zinc-400">{l}</p>
               </div>
             ))}
           </div>
@@ -254,6 +254,8 @@ export function PerfilTela({ perfil, metas, ajuste, setAjuste, avaliacao, restri
           </Button>
         </div>
       </Card>
+
+      <p className="pb-2 pt-1 text-center text-xs text-zinc-500">Desenvolvido por Leandro Muniz</p>
     </div>
   );
 }

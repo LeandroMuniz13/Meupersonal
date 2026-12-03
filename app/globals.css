@@ -29,6 +29,8 @@ html[data-tema="vermelho"] {
 html {
   background: #09090b;
   -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
 }
 
 body {
@@ -37,6 +39,24 @@ body {
   background: radial-gradient(circle at 0% 0%, rgba(var(--ac-glow), 0.10), transparent 40%), #09090b;
   background-attachment: fixed;
   color: #f4f4f5;
+  font-family: var(--font-sans), ui-sans-serif, system-ui, -apple-system, sans-serif;
+  font-size: 1rem;
+  line-height: 1.5;
+  font-optical-sizing: auto;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+/* Corpo de texto: parágrafos e listas com quebra equilibrada (evita uma palavra sozinha na última linha) */
+p, li, dd, figcaption {
+  text-wrap: pretty;
+}
+
+/* Botões, campos e chips herdam a fonte do app (no Safari o padrão é a fonte do sistema) */
+button, input, select, textarea {
+  font-family: inherit;
+  letter-spacing: inherit;
 }
 
 ::selection {
@@ -70,12 +90,40 @@ input[type="number"] {
   background: #18181b;
 }
 
+/* Títulos: Sora com entrelinha folgada (acentos não cortam) e quebra balanceada */
 h1, h2, h3, .font-display {
   font-family: var(--font-display), var(--font-sans), ui-sans-serif, system-ui, sans-serif;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+h1, h2, h3 {
+  line-height: 1.2;
+}
+/* Títulos grandes ganham um aperto leve; os pequenos ficam neutros para não grudar as letras */
+h1.text-3xl, h1.text-4xl, h1.text-5xl, h2.text-2xl, h2.text-3xl, h2.text-4xl, .font-display.text-3xl, .font-display.text-4xl {
   letter-spacing: -0.02em;
+}
+h3.text-sm, h3.text-xs, h3.text-base, h2.text-sm, h2.text-base {
+  letter-spacing: 0;
+}
+
+/* Rótulos em caixa alta: pontuação e traços na altura das maiúsculas */
+.uppercase {
+  font-feature-settings: "case" 1;
+}
+
+/* Números alinhados em placares e metas */
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
 }
 
 /* Fotos de pessoas (Unsplash) em clima escuro e dramático */
 .foto-pessoa {
   filter: grayscale(0.85) brightness(0.8) contrast(1.15);
+}
+
+/* fieldset tem largura mínima = conteúdo por padrão: campos com flex-1 dentro dele estouravam a tela no celular */
+fieldset {
+  min-width: 0;
 }

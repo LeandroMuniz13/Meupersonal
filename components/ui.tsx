@@ -32,7 +32,7 @@ export function Button({
   return (
     <button
       className={cn(
-        "inline-flex shrink-0 items-center justify-center gap-2 font-semibold transition active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-40",
+        "inline-flex shrink-0 items-center justify-center gap-2 text-center font-semibold leading-tight transition active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-50",
         variants[variant],
         sizes[size],
         className
@@ -97,8 +97,8 @@ export function Modal({
         )}
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-zinc-900 bg-[#0c0c0f]/95 px-4 py-3 backdrop-blur sm:rounded-t-3xl">
-          <div className="min-w-0 truncate text-base font-bold text-zinc-100">{title}</div>
+        <div className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-zinc-900 bg-[#0c0c0f]/95 px-4 pb-3 pt-[calc(0.75rem+env(safe-area-inset-top))] backdrop-blur sm:rounded-t-3xl sm:pt-3">
+          <div className="line-clamp-2 min-w-0 font-display text-base font-semibold leading-snug text-zinc-100">{title}</div>
           <Button variant="ghost" size="icon" onClick={onClose} aria-label="Fechar">
             <X className="h-5 w-5" />
           </Button>

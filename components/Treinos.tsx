@@ -75,7 +75,7 @@ export function Treinos({ mapa, exercicios, rotinas, setRotinas, historico, onIn
         </div>
         <div className="flex flex-1 items-center gap-3 p-4 pt-3">
           <div className="min-w-0 flex-1">
-            <p className="line-clamp-1 text-[11px] font-bold uppercase tracking-wider text-lime-400">{mus.resumo}</p>
+            <p className="line-clamp-2 text-[11px] font-bold uppercase leading-snug tracking-wider text-lime-400">{mus.resumo}</p>
             <h3 className="line-clamp-2 font-bold leading-snug text-white">{r.nome}</h3>
             <p className="mt-1 flex items-center gap-1.5 text-xs text-zinc-500">
               <Clock className="h-3.5 w-3.5" /> {duracaoRotina(r)} min • {intensidadeRotina(r, mapa)} • {r.itens.length} exercícios
@@ -162,7 +162,7 @@ export function Treinos({ mapa, exercicios, rotinas, setRotinas, historico, onIn
                     <CalendarDays className="h-3.5 w-3.5" /> {a.dia}
                   </span>
                   <BodyMap compacto primarios={mus.primarios} secundarios={mus.secundarios} className="mx-auto my-2 w-24" />
-                  <span className="line-clamp-1 text-[11px] font-bold uppercase tracking-wide text-lime-400/90">{mus.resumo}</span>
+                  <span className="line-clamp-2 text-[11px] font-bold uppercase leading-snug tracking-wide text-lime-400/90">{mus.resumo}</span>
                   <span className="line-clamp-2 text-xs font-semibold text-zinc-300">{a.rotina.nome}</span>
                 </button>
               );

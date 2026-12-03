@@ -76,7 +76,7 @@ export function Dieta({ perfil, metas, dia, setDia, onAvaliar, pref, setPref }: 
         )}
         <div className="relative">
         <p className="text-xs font-bold uppercase tracking-widest text-lime-300">Plano alimentar de hoje</p>
-        <h2 className="mt-1 max-w-[60%] text-2xl font-bold leading-tight text-white">Dieta equilibrada para uma versão melhor de você</h2>
+        <h2 className="mt-1 max-w-[75%] text-xl font-bold leading-tight text-white sm:max-w-[60%] sm:text-2xl">Dieta equilibrada para uma versão melhor de você</h2>
         <div className="mt-1 flex flex-wrap items-end justify-between gap-3">
           <h2 className="text-3xl font-black tabular-nums text-white">
             {consumidas.toLocaleString("pt-BR")} <span className="text-lg text-zinc-500">/ {metas.kcal.toLocaleString("pt-BR")} kcal</span>
@@ -96,7 +96,7 @@ export function Dieta({ perfil, metas, dia, setDia, onAvaliar, pref, setPref }: 
           ].map((m) => (
             <div key={m.label} className="rounded-2xl border border-zinc-800 bg-zinc-950/60 p-3 text-center">
               <p className={cn("text-xl font-black tabular-nums", m.cor)}>{m.v} g</p>
-              <p className="text-[11px] font-semibold uppercase tracking-wider text-zinc-500">{m.label}</p>
+              <p className="text-[11px] font-semibold uppercase tracking-wide text-zinc-500">{m.label}</p>
             </div>
           ))}
         </div>

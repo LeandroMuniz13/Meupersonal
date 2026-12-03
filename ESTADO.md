@@ -29,3 +29,10 @@ Atualizado em 2026-12-03. App Next.js 15 (export estático), React 19, TS, Tailw
 - Teste de conversa real da IA no site (usuário digita o APP_CODE em Personal → engrenagem).
 - Testar IA real após deploy do Worker; revisar `ORIGENS` do Worker (já inclui leandromuniz13.github.io).
 - Auto-mode/permissões: criar repositório via API foi bloqueado; usuário criou manualmente.
+
+## 2026-12-03 (tarde) — conexão automática, escopo, orquestração, visual
+- IA conecta sem código (Worker: só Origin do site, 20 req/min por IP, modelo fixo claude-sonnet-5-5). Para voltar a exigir código: `wrangler secret put APP_CODE`.
+- Escopo fixo (Worker + prompt): só personal trainer, nutricionista e nutrólogo (apenas dicas). Fora disso recusa em 1 frase.
+- Orquestração reforçada (lib/agente.ts `criarExecutor`, lib/ia.ts parser/higienizar/detector de laço, ferramenta `editar_rotina`). Teste: `npx tsx scripts/teste-agente.mts` (39 verificações).
+- Dieta: campo de texto livre em "o que não come" → restricoes.alimentos ("queijo" não bloqueia leite/iogurte; "lactose" bloqueia laticínios).
+- Visual: escala tipográfica, safe-area do iPhone, nav inferior legível, FAB do cronômetro sem cobrir conteúdo, crédito no rodapé do Perfil.

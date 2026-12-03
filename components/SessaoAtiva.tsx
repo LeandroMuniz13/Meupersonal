@@ -89,7 +89,7 @@ function PainelTreino({ sessao, setSessao, mapa, feitas, total, onOpen }: { sess
         </svg>
         <div>
           <p className="text-5xl font-black tabular-nums text-white">{formatSeconds(descansando ? restante : decorrido)}</p>
-          <p className="mt-1 text-xs font-bold uppercase tracking-[0.2em] text-lime-400">{descansando ? (t.endAt ? "Descanso" : "Pausado") : "Tempo de treino"}</p>
+          <p className="mt-1 text-xs font-bold uppercase tracking-[0.16em] text-lime-400">{descansando ? (t.endAt ? "Descanso" : "Pausado") : "Tempo de treino"}</p>
         </div>
       </div>
 
