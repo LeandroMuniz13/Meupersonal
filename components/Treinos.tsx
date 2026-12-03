@@ -115,6 +115,7 @@ export function Treinos({ mapa, exercicios, rotinas, setRotinas, historico, onIn
     );
 
   const minhas = rotinas.filter((r) => !r.modelo);
+  const [filtroMod, setFiltroMod] = useState<"todos" | "musculacao" | "calistenia" | "mobilidade" | "cardio">("todos");
 
   return (
     <div className="space-y-8">
@@ -231,10 +232,22 @@ export function Treinos({ mapa, exercicios, rotinas, setRotinas, historico, onIn
       </section>
 
       <section>
-        <h2 className="mb-1 text-lg font-black text-white">Modelos prontos</h2>
-        <p className="mb-3 text-sm text-zinc-500">Programas montados com base em princípios de hipertrofia e calistenia. Use como estão ou personalize.</p>
+        <h2 className="mb-1 text-lg font-black text-white">Biblioteca de treinos</h2>
+        <p className="mb-3 text-sm text-zinc-500">Programas prontos feitos para os seus objetivos. Use como estão ou personalize.</p>
+        <div className="mb-3 flex gap-2 overflow-x-auto pb-1">
+          {(["todos", "musculacao", "calistenia", "mobilidade", "cardio"] as const).map((m) => (
+            <button
+              key={m}
+              onClick={() => setFiltroMod(m)}
+              className={`shrink-0 rounded-full border px-4 py-1.5 text-sm font-bold transition ${filtroMod === m ? "border-lime-400 bg-lime-400 text-zinc-950" : "border-zinc-800 bg-zinc-900 text-zinc-300 hover:border-zinc-600"}`}
+            >
+              {{ todos: "Todos", musculacao: "Força", calistenia: "Calistenia", mobilidade: "Mobilidade", cardio: "Cardio" }[m]}
+            </button>
+          ))}
+        </div>
         <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
           {[...modelos]
+            .filter((r) => filtroMod === "todos" || modalidadeDe(r, mapa) === filtroMod)
             .sort((a, b) => Number(rec?.rotinas.includes(b) ?? 0) - Number(rec?.rotinas.includes(a) ?? 0))
             .map((r) => (
               <RotinaCard key={r.id} r={r} recomendado={rec?.rotinas.includes(r)} />
@@ -256,6 +269,16 @@ export function Treinos({ mapa, exercicios, rotinas, setRotinas, historico, onIn
       )}
     </div>
   );
+}
+
+/** modalidade predominante da rotina (para os filtros da biblioteca) */
+function modalidadeDe(r: Rotina, mapa: Map<string, Exercicio>): string {
+  const cont: Record<string, number> = {};
+  for (const i of r.itens) {
+    const m = mapa.get(i.exId)?.modalidade;
+    if (m) cont[m] = (cont[m] ?? 0) + 1;
+  }
+  return Object.entries(cont).sort((a, b) => b[1] - a[1])[0]?.[0] ?? "musculacao";
 }
 
 function EditorRotina({

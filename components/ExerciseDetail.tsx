@@ -42,6 +42,7 @@ function Conteudo({ ex, todos, onOpen, favorito, onToggleFav, rotinas, onAddToRo
   const [semTradutor, setSemTradutor] = useState(false);
   const [aviso, setAviso] = useState("");
   const [verOriginal, setVerOriginal] = useState(false);
+  const [aba, setAba] = useState<"como" | "musculos" | "dicas">("como");
 
   const dicas = useMemo(() => gerarDicas(ex), [ex]);
   const erros = useMemo(() => gerarErros(ex), [ex]);
@@ -52,6 +53,7 @@ function Conteudo({ ex, todos, onOpen, favorito, onToggleFav, rotinas, onAddToRo
     setSemTradutor(false);
     setAviso("");
     setVerOriginal(false);
+    setAba("como");
     setTraducao(ex.instrucoesPt ? null : traducaoEmCache(ex.id));
   }, [ex.id, ex.instrucoesPt]);
 
@@ -117,8 +119,18 @@ function Conteudo({ ex, todos, onOpen, favorito, onToggleFav, rotinas, onAddToRo
         {aviso && <span className="self-center text-xs font-semibold text-emerald-400">✓ {aviso}</span>}
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-[1.2fr_0.8fr]">
-        <Player ex={ex} />
+      <div className="grid grid-cols-3 rounded-full border border-zinc-800 bg-zinc-900/60 p-1">
+        {([["como", "Como fazer"], ["musculos", "Músculos"], ["dicas", "Dicas"]] as const).map(([id, rot]) => (
+          <button key={id} onClick={() => setAba(id)} className={`rounded-full py-2 text-sm font-bold transition ${aba === id ? "bg-lime-400 text-zinc-950" : "text-zinc-400 hover:text-white"}`}>
+            {rot}
+          </button>
+        ))}
+      </div>
+
+      {aba === "como" && <Player ex={ex} />}
+
+      {aba === "musculos" && (
+      <div className="grid gap-4">
         <div className="rounded-3xl border border-zinc-800 bg-zinc-900/60 p-4">
           <h3 className="mb-3 text-sm font-bold text-zinc-200">Músculos trabalhados</h3>
           <BodyMap primarios={ex.primarios} secundarios={ex.secundarios} className="mx-auto max-w-xs" />
@@ -134,7 +146,9 @@ function Conteudo({ ex, todos, onOpen, favorito, onToggleFav, rotinas, onAddToRo
           </div>
         </div>
       </div>
+      )}
 
+      {aba === "como" && (
       <section className="rounded-3xl border border-zinc-800 bg-zinc-900/60 p-4">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <h3 className="text-sm font-bold text-zinc-200">Passo a passo</h3>
@@ -163,18 +177,20 @@ function Conteudo({ ex, todos, onOpen, favorito, onToggleFav, rotinas, onAddToRo
               <li
                 key={i}
                 onClick={() => setFeitos((f) => (ok ? f.filter((x) => x !== i) : [...f, i]))}
-                className={`flex cursor-pointer gap-3 rounded-2xl border p-3 transition ${ok ? "border-emerald-500/40 bg-emerald-500/10" : "border-zinc-800 bg-zinc-950/60"}`}
+                className={`flex cursor-pointer gap-3 rounded-2xl border p-3 transition ${ok ? "border-lime-400/40 bg-lime-400/10" : "border-zinc-800 bg-zinc-950/60"}`}
               >
-                <span className={`grid h-6 w-6 shrink-0 place-items-center rounded-full text-xs font-bold ${ok ? "bg-emerald-500 text-white" : "bg-zinc-800 text-zinc-400"}`}>
+                <span className={`grid h-6 w-6 shrink-0 place-items-center rounded-full text-xs font-bold ${ok ? "bg-lime-400 text-zinc-950" : "bg-zinc-800 text-zinc-400"}`}>
                   {ok ? <Check className="h-3.5 w-3.5" /> : i + 1}
                 </span>
-                <span className={`text-sm leading-6 ${ok ? "text-emerald-100" : "text-zinc-300"}`}>{passo}</span>
+                <span className={`text-sm leading-6 ${ok ? "text-lime-100" : "text-zinc-300"}`}>{passo}</span>
               </li>
             );
           })}
         </ol>
       </section>
+      )}
 
+      {aba === "dicas" && (
       <div className="grid gap-4 md:grid-cols-2">
         <section className="rounded-3xl border border-emerald-900/60 bg-emerald-950/20 p-4">
           <h3 className="mb-3 flex items-center gap-2 text-sm font-bold text-emerald-300"><ShieldCheck className="h-4 w-4" /> Dicas de ouro</h3>
@@ -189,7 +205,9 @@ function Conteudo({ ex, todos, onOpen, favorito, onToggleFav, rotinas, onAddToRo
           </ul>
         </section>
       </div>
+      )}
 
+      {aba === "musculos" && (
       <section className="rounded-3xl border border-zinc-800 bg-zinc-900/60 p-4">
         <h3 className="mb-3 text-sm font-bold text-zinc-200">Regressões, similares e progressões</h3>
         <div className="grid gap-3 md:grid-cols-3">
@@ -216,6 +234,7 @@ function Conteudo({ ex, todos, onOpen, favorito, onToggleFav, rotinas, onAddToRo
           ))}
         </div>
       </section>
+      )}
     </div>
   );
 }

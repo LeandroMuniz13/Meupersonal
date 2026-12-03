@@ -20,6 +20,7 @@ interface Props {
   exercicios: Exercicio[];
   tema: "verde" | "vermelho";
   setTema: (t: "verde" | "vermelho") => void;
+  onBackup?: () => void;
   onAvaliar: () => void;
   onVerPlano: (a: AvaliacaoSalva) => void;
 }
@@ -32,7 +33,7 @@ const rotuloObjetivo: Record<string, string> = {
   saude: "Saúde e condicionamento"
 };
 
-export function PerfilTela({ perfil, metas, ajuste, setAjuste, avaliacao, restricoes, setRestricoes, exercicios, tema, setTema, onAvaliar, onVerPlano }: Props) {
+export function PerfilTela({ perfil, metas, ajuste, setAjuste, avaliacao, restricoes, setRestricoes, exercicios, tema, setTema, onBackup, onAvaliar, onVerPlano }: Props) {
   const [novoAlimento, setNovoAlimento] = useState("");
   const [busca, setBusca] = useState("");
   const mapa = useMemo(() => new Map(exercicios.map((e) => [e.id, e])), [exercicios]);
@@ -49,7 +50,8 @@ export function PerfilTela({ perfil, metas, ajuste, setAjuste, avaliacao, restri
   }
 
   function exportar() {
-    const dados: Record<string, string> = {};
+    onBackup?.();
+    const dados: Record<string, string> = { "fitbio:backup": JSON.stringify(new Date().toISOString()) };
     for (let i = 0; i < localStorage.length; i++) {
       const k = localStorage.key(i);
       if (k?.startsWith("fitbio:")) dados[k] = localStorage.getItem(k) ?? "";

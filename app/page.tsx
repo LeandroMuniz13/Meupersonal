@@ -64,6 +64,7 @@ export default function Home() {
   const [restricoes, setRestricoes] = useStored<Restricoes>("fitbio:restricoes", restricoesVazias);
   const [ajuste, setAjuste] = useStored<AjusteMetas | null>("fitbio:ajuste", null);
   const [dietaHist, setDietaHist] = useStored<DiaResumo[]>("fitbio:dieta-hist", []);
+  const [ultimoBackup, setUltimoBackup] = useStored<string>("fitbio:backup", "");
   const [tema, setTema] = useStored<"verde" | "vermelho">("fitbio:tema", "verde");
   const [avaliacoes, setAvaliacoes, avaliacoesProntas] = useStored<AvaliacaoSalva[]>("fitbio:avaliacoes", []);
   const [migrado, setMigrado, migradoPronto] = useStored<boolean>("fitbio:avaliacoes-migrado", false);
@@ -82,11 +83,6 @@ export default function Home() {
     const h = window.location.hash.slice(1) as AbaApp;
     if (abas.some((a) => a.id === h) || h === "exercicios") setAbaState(h);
   }, []);
-
-  // Primeira visita: abre a avaliação automaticamente
-  useEffect(() => {
-    if (perfilPronto && puladaPronta && !perfil && !avaliacaoPulada) setAvaliacaoAberta(true);
-  }, [perfilPronto, puladaPronta, perfil, avaliacaoPulada]);
 
   // Novo dia: zera refeições e água
   useEffect(() => {
@@ -411,6 +407,7 @@ export default function Home() {
                 exercicios={exercicios}
                 tema={tema}
                 setTema={setTema}
+                onBackup={() => setUltimoBackup(new Date().toISOString())}
                 onAvaliar={() => setAvaliacaoAberta(true)}
                 onVerPlano={setPlanoAberto}
               />
@@ -440,7 +437,7 @@ export default function Home() {
         onOpen={setDetalheId}
       />
 
-      <RestTimer />
+      {!(sessao && aba === "treinos") && <RestTimer />}
 
       <ExerciseDetail
         ex={detalhe}

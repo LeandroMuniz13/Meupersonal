@@ -33,11 +33,12 @@ interface Props {
   progresso?: ResumoProgresso;
   pref?: PreferenciasDieta | null;
   onReplanejar?: () => void;
+  backupAntigo?: boolean;
 }
 
 const diaHoje = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"][new Date().getDay()];
 
-export function Inicio({ perfil, rec, metas, proj, mapa, dia, pesagens, fotos, historico, onAvaliar, avaliacao, onVerPlano, onIniciar, onVerTreino, irPara, progresso, onReplanejar, pref }: Props) {
+export function Inicio({ perfil, rec, metas, proj, mapa, dia, pesagens, fotos, historico, onAvaliar, avaliacao, onVerPlano, onIniciar, onVerTreino, irPara, progresso, onReplanejar, pref, backupAntigo }: Props) {
   const hoje = rec?.agenda.find((a) => a.dia === diaHoje)?.rotina ?? null;
   const proximo = rec && !hoje ? rec.agenda[0]?.rotina : null;
   const treinoCard = hoje ?? proximo;
@@ -210,6 +211,14 @@ export function Inicio({ perfil, rec, metas, proj, mapa, dia, pesagens, fotos, h
             </p>
           </button>
         </section>
+      )}
+
+      {backupAntigo && (
+        <button onClick={() => irPara("perfil")} className="flex w-full items-center gap-3 rounded-3xl border border-zinc-800 bg-zinc-900/60 p-3 text-left text-sm text-zinc-300 transition hover:border-lime-400/50">
+          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-zinc-800 text-lime-400"><Sparkles className="h-4 w-4" /></span>
+          <span className="flex-1">Seus dados ficam só neste aparelho. <b className="text-white">Faça um backup</b> no Perfil.</span>
+          <ArrowRight className="h-4 w-4 text-lime-400" />
+        </button>
       )}
 
       {perfil && progresso && onReplanejar && (
