@@ -5,6 +5,7 @@ import { SexoCorpoContext } from "@/components/BodyMap";
 import { Corpo } from "@/components/Corpo";
 import { Dieta } from "@/components/Dieta";
 import { PersonalIA } from "@/components/PersonalIA";
+import type { Acoes } from "@/lib/agente";
 import { ExerciseDetail } from "@/components/ExerciseDetail";
 import { Explorar } from "@/components/Explorar";
 import { Inicio, type AbaApp } from "@/components/Inicio";
@@ -23,10 +24,10 @@ import { useStored } from "@/lib/store";
 import { timer } from "@/lib/timer";
 import { criarAvaliacao } from "@/lib/plano";
 import type { PreferenciasDieta } from "@/lib/nutricao";
-import type { AvaliacaoSalva, DiaDieta, Exercicio, FotoEvolucao, Perfil, Pesagem, Rotina, Sessao } from "@/lib/types";
+import type { AvaliacaoSalva, DiaDieta, Exercicio, FotoEvolucao, MuscleKey, Perfil, Pesagem, Rotina, Sessao } from "@/lib/types";
 import { cn, fmtDuracao, uid } from "@/lib/utils";
 import { Bot, ChartLine, Dumbbell, House, Loader2, Salad, Search, Sparkles, UserRound } from "lucide-react";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 const abas: { id: AbaApp; label: string; icon: typeof Search }[] = [
   { id: "inicio", label: "Início", icon: House },
@@ -63,6 +64,7 @@ export default function Home() {
   const [planoAberto, setPlanoAberto] = useState<AvaliacaoSalva | null>(null);
   const [avaliacaoAberta, setAvaliacaoAberta] = useState(false);
   const [treinoAberto, setTreinoAberto] = useState<Rotina | null>(null);
+  const [musculoIA, setMusculoIA] = useState<{ m: MuscleKey; n: number } | null>(null);
   const fecharTreino = useCallback(() => setTreinoAberto(null), []);
 
   useEffect(() => {
@@ -171,6 +173,44 @@ export default function Home() {
   function addToSessao(exId: string) {
     setSessao((s) => (s ? { ...s, exercicios: [...s.exercicios, novoExercicioSessao(exId, historico)] } : s));
   }
+
+  // Estado sempre atual para a IA (vários passos de ferramentas no mesmo turno)
+  const vivo = useRef({ exercicios, rotinas, favoritos, dia, prefDieta, metas, perfil, pesagens, sessao, avaliacaoAtual, historico });
+  vivo.current = { exercicios, rotinas, favoritos, dia, prefDieta, metas, perfil, pesagens, sessao, avaliacaoAtual, historico };
+
+  const acoesIA: Acoes = {
+    estado: () => {
+      const v = vivo.current;
+      return { exercicios: v.exercicios, rotinas: v.rotinas, favoritos: v.favoritos, dia: v.dia, pref: v.prefDieta, metas: v.metas, perfil: v.perfil, pesagens: v.pesagens, sessaoAtiva: !!v.sessao };
+    },
+    navegar: (a) => setAba(a),
+    filtrarMusculo: (m) => {
+      setMusculoIA({ m, n: Date.now() });
+      setAba("exercicios");
+    },
+    abrirExercicio: (id) => setDetalheId(id),
+    salvarRotina: (r) => {
+      vivo.current.rotinas = [...vivo.current.rotinas.filter((x) => x.id !== r.id), r];
+      setRotinas((l) => (l.some((x) => x.id === r.id) ? l.map((x) => (x.id === r.id ? r : x)) : [...l, r]));
+    },
+    excluirRotina: (id) => {
+      vivo.current.rotinas = vivo.current.rotinas.filter((x) => x.id !== id);
+      setRotinas((l) => l.filter((x) => x.id !== id));
+    },
+    iniciarRotina: (id) => iniciar(id ? vivo.current.rotinas.find((r) => r.id === id) ?? null : null),
+    definirDieta: (p) => {
+      setPrefDieta(p);
+      setDia((d) => ({ ...d, feitas: [], variantes: {} }));
+    },
+    marcarRefeicao: (id, feita) => setDia((d) => ({ ...d, feitas: feita ? (d.feitas.includes(id) ? d.feitas : [...d.feitas, id]) : d.feitas.filter((x) => x !== id) })),
+    ajustarAgua: (delta) => setDia((d) => ({ ...d, agua: Math.max(0, d.agua + delta) })),
+    registrarPeso: (peso, cintura) => setPesagens((l) => [...l, { data: hojeStr(), peso, cintura }]),
+    favoritar: (id, valor) => setFavoritos((f) => (valor ? (f.includes(id) ? f : [...f, id]) : f.filter((x) => x !== id))),
+    abrirAvaliacao: () => setAvaliacaoAberta(true),
+    abrirPlano: () => {
+      if (vivo.current.avaliacaoAtual) setPlanoAberto(vivo.current.avaliacaoAtual);
+    }
+  };
 
   return (
     <SexoCorpoContext.Provider value={perfil?.sexo ?? "M"}>
@@ -305,12 +345,13 @@ export default function Home() {
               </div>
             )}
 
-            {aba === "personal" && (
-              <PersonalIA contexto={{ perfil, metas, avaliacao: avaliacaoAtual, pref: prefDieta, historico, rotinas, exercicios }} />
-            )}
+            {/* sempre montado: a IA troca de aba durante a conversa e o chat não pode ser perdido */}
+            <div hidden={aba !== "personal"}>
+              <PersonalIA contexto={{ perfil, metas, avaliacao: avaliacaoAtual, pref: prefDieta, historico, rotinas, exercicios }} acoes={acoesIA} />
+            </div>
 
             {aba === "exercicios" && (
-              <Explorar exercicios={exercicios} favoritos={favoritos} onToggleFav={toggleFav} onOpen={setDetalheId} nivelPerfil={perfil?.nivel ?? null} />
+              <Explorar exercicios={exercicios} favoritos={favoritos} onToggleFav={toggleFav} onOpen={setDetalheId} nivelPerfil={perfil?.nivel ?? null} musculoExterno={musculoIA} />
             )}
           </>
         )}

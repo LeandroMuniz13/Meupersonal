@@ -1,9 +1,10 @@
 "use client";
 
-import { configPadrao, conversar, ErroIA, montarSistema, MODELOS_IA, type ConfigIA, type ContextoIA, type MsgIA } from "@/lib/ia";
+import { FERRAMENTAS, executarFerramenta, type Acoes } from "@/lib/agente";
+import { configPadrao, rodarAgente, ErroIA, montarSistema, urlProxy, MODELOS_IA, type ConfigIA, type ContextoIA, type MsgIA } from "@/lib/ia";
 import { useStored } from "@/lib/store";
 import { cn } from "@/lib/utils";
-import { Bot, Loader2, Send, Settings2, Square, Trash2 } from "lucide-react";
+import { Bot, Loader2, Wand2, Send, Settings2, Square, Trash2 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Button } from "./ui";
 
@@ -17,7 +18,7 @@ const atalhos = [
 ];
 
 /** Chat com a IA que age como personal trainer, usando os dados do app como contexto */
-export function PersonalIA({ contexto }: { contexto: ContextoIA }) {
+export function PersonalIA({ contexto, acoes }: { contexto: ContextoIA; acoes: Acoes }) {
   const [cfg, setCfg, cfgPronta] = useStored<ConfigIA>("fitbio:ia", configPadrao);
   const [msgs, setMsgs] = useStored<MsgIA[]>("fitbio:ia-chat", []);
   const [config, setConfig] = useState(false);
@@ -27,10 +28,10 @@ export function PersonalIA({ contexto }: { contexto: ContextoIA }) {
   const abortar = useRef<AbortController | null>(null);
   const fim = useRef<HTMLDivElement>(null);
 
-  const semChave = cfgPronta && !cfg.chave.trim();
+  const semCodigo = cfgPronta && !cfg.codigo.trim() && urlProxy(cfg).startsWith("https://");
   useEffect(() => {
-    if (semChave) setConfig(true);
-  }, [semChave]);
+    if (semCodigo) setConfig(true);
+  }, [semCodigo]);
   useEffect(() => {
     fim.current?.scrollIntoView({ behavior: "smooth", block: "end" });
   }, [msgs, gerando]);
@@ -43,26 +44,31 @@ export function PersonalIA({ contexto }: { contexto: ContextoIA }) {
     setErro(null);
     setTexto("");
     const historico: MsgIA[] = [...msgs, { role: "user", content: t }];
-    setMsgs([...historico, { role: "assistant", content: "" }]);
+    setMsgs(historico);
     setGerando(true);
     const ctrl = new AbortController();
     abortar.current = ctrl;
+    let ultimas = historico;
     try {
-      const final = await conversar(
+      await rodarAgente(
         cfg,
         sistema,
         historico,
-        (parcial) => setMsgs([...historico, { role: "assistant", content: parcial }]),
+        FERRAMENTAS,
+        (nome, args) => executarFerramenta(nome, args, acoes),
+        (l) => {
+          ultimas = l;
+          setMsgs(l);
+        },
         ctrl.signal
       );
-      setMsgs([...historico, { role: "assistant", content: final || "(sem resposta)" }]);
     } catch (e) {
       if ((e as Error).name === "AbortError") {
-        setMsgs((l) => (l.at(-1)?.role === "assistant" && !l.at(-1)?.content ? l.slice(0, -1) : l));
+        setMsgs(ultimas.filter((m, i) => !(i === ultimas.length - 1 && m.role === "assistant" && !m.content && !m.tool_calls)));
       } else {
         setMsgs(historico);
         setErro(e instanceof ErroIA ? e.message : "Algo deu errado. Tente de novo.");
-        if (e instanceof ErroIA && /chave|401|inválida|revogada|expirou/i.test(e.message)) setConfig(true);
+        if (e instanceof ErroIA && /código|401|chave/i.test(e.message)) setConfig(true);
       }
     } finally {
       setGerando(false);
@@ -100,12 +106,12 @@ export function PersonalIA({ contexto }: { contexto: ContextoIA }) {
         <div className="space-y-3 rounded-3xl border border-zinc-800 bg-zinc-900/60 p-4">
           <h3 className="font-bold text-zinc-100">Configurar IA (HashIA)</h3>
           <label className="block space-y-1 text-xs font-semibold text-zinc-400">
-            Chave da API (começa com hsk_)
-            <input type="password" autoComplete="off" value={cfg.chave} onChange={(e) => setCfg({ ...cfg, chave: e.target.value })} placeholder="hsk_…" className={campo} />
+            Código de acesso
+            <input type="password" autoComplete="off" value={cfg.codigo} onChange={(e) => setCfg({ ...cfg, codigo: e.target.value })} placeholder="o código definido no Worker (APP_CODE)" className={campo} />
           </label>
           <label className="block space-y-1 text-xs font-semibold text-zinc-400">
-            Endereço do proxy
-            <input value={cfg.proxy} onChange={(e) => setCfg({ ...cfg, proxy: e.target.value })} placeholder="http://localhost:8787" className={campo} />
+            Endereço do servidor (opcional)
+            <input value={cfg.proxy} onChange={(e) => setCfg({ ...cfg, proxy: e.target.value })} placeholder="automático" className={campo} />
           </label>
           <label className="block space-y-1 text-xs font-semibold text-zinc-400">
             Modelo
@@ -118,8 +124,7 @@ export function PersonalIA({ contexto }: { contexto: ContextoIA }) {
             </select>
           </label>
           <p className="text-xs leading-relaxed text-zinc-500">
-            A chave fica só neste aparelho (localStorage). Cada pergunta gasta do seu saldo no HashIA e envia seu perfil, plano e treinos para a IA responder com precisão. O navegador não fala direto com a API do HashIA: use o proxy do
-            README (<code className="text-zinc-400">npm run ia-proxy</code> no PC, ou o Worker da Cloudflare para o GitHub Pages).
+            A chave da HashIA fica guardada no servidor (Cloudflare Worker), nunca neste app. Aqui só vai o código de acesso. No PC, rode <code className="text-zinc-400">npm run ia-proxy</code> (o endereço automático em localhost é http://localhost:8787). Cada pergunta gasta do saldo da HashIA e envia seu perfil, plano e treinos para a IA.
           </p>
           <Button size="sm" onClick={() => setConfig(false)}>
             Pronto
@@ -140,7 +145,8 @@ export function PersonalIA({ contexto }: { contexto: ContextoIA }) {
             </div>
           </div>
         )}
-        {msgs.map((m, i) => (
+        {msgs.map((m, i) =>
+          m.role === "tool" ? null : (
           <div key={i} className={cn("flex", m.role === "user" ? "justify-end" : "justify-start")}>
             <div
               className={cn(
@@ -148,10 +154,21 @@ export function PersonalIA({ contexto }: { contexto: ContextoIA }) {
                 m.role === "user" ? "rounded-br-lg bg-lime-400 font-semibold text-zinc-950" : "rounded-bl-lg border border-zinc-800 bg-zinc-900 text-zinc-200"
               )}
             >
+              {m.acoes && m.acoes.length > 0 && (
+                <div className="mb-2 flex flex-wrap gap-1.5">
+                  {m.acoes.map((a, k) => (
+                    <span key={k} className="inline-flex items-center gap-1 rounded-full bg-lime-400/15 px-2 py-0.5 text-[11px] font-bold text-lime-300">
+                      <Wand2 className="h-3 w-3" />
+                      {a}
+                    </span>
+                  ))}
+                </div>
+              )}
               {m.content || (gerando && i === msgs.length - 1 ? <Loader2 className="h-4 w-4 animate-spin text-zinc-500" /> : null)}
             </div>
           </div>
-        ))}
+          )
+        )}
         {erro && <p className="rounded-2xl border border-red-500/40 bg-red-500/10 p-3 text-sm text-red-200">{erro}</p>}
         <div ref={fim} />
       </div>

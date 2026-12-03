@@ -16,13 +16,15 @@ interface Props {
   onToggleFav: (id: string) => void;
   onOpen: (id: string) => void;
   nivelPerfil: Nivel | null;
+  /** pedido externo (ex.: da IA) para filtrar por músculo; `n` muda a cada pedido */
+  musculoExterno?: { m: MuscleKey; n: number } | null;
 }
 
 const ordemNivel: Nivel[] = ["Iniciante", "Intermediário", "Avançado"];
 
 const PAGINA = 36;
 
-export function Explorar({ exercicios, favoritos, onToggleFav, onOpen, nivelPerfil }: Props) {
+export function Explorar({ exercicios, favoritos, onToggleFav, onOpen, nivelPerfil, musculoExterno }: Props) {
   const [q, setQ] = useState("");
   const [mod, setMod] = useState<Modalidade | "todos">("todos");
   const [nivel, setNivel] = useState<Nivel | "todos" | "meu">(nivelPerfil ? "meu" : "todos");
@@ -31,6 +33,10 @@ export function Explorar({ exercicios, favoritos, onToggleFav, onOpen, nivelPerf
   const [musculo, setMusculo] = useState<MuscleKey | null>(null);
   const [soFav, setSoFav] = useState(false);
   const [limite, setLimite] = useState(PAGINA);
+
+  useEffect(() => {
+    if (musculoExterno) setMusculo(musculoExterno.m);
+  }, [musculoExterno]);
 
   const filtrados = useMemo(
     () =>
