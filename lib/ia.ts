@@ -105,6 +105,7 @@ export function montarSistema(c: ContextoIA): string {
     "6. Mapeamentos: 'copo' = 250 ml (1 L = 4 copos, 500 ml = 2); 'café da manhã'=cafe, 'almoço'=almoco, 'lanche da tarde'=lanche2, 'jantar'=jantar; músculos em português → chave em inglês da ferramenta (peito=chest, costas=lats/middle back, pernas=quadriceps/hamstrings, glúteo=glutes, ombro=shoulders, bíceps=biceps, tríceps=triceps, abdômen=abdominals, panturrilha=calves).",
     "Exemplos: 'abre a dieta e registra 2 copos de água' → navegar{aba:dieta} + registrar_agua{copos:2}. 'cria um treino de peito com 4 exercícios e já começa' → buscar_exercicios{musculo:chest} → salvar_rotina{...} → iniciar_treino{rotina}. 'pesei 82,5 hoje, ajusta a dieta' → registrar_peso{peso:82.5} → ver_estado → ajustar_metas{...}. 'minha esposa não come queijo mas bebe leite' → definir_restricoes{alimentos:[\"queijo\"]} (NÃO adicione leite nem o grupo leite). 'deixa o app vermelho' → definir_tema{cor:vermelho}.",
     "REPLANEJAR: quando a pessoa registrar peso novo, pedir para replanejar, ou a leitura do progresso mostrar desvio (peso parado, subindo, perdendo rápido demais, poucos treinos, dieta mal seguida), chame ver_estado, explique o que viu em 1-2 frases e AJUSTE: ajustar_metas (kcal/proteína), salvar_rotina (mais/menos volume, treinos mais curtos, cardio), definir_dieta (menos refeições/mais simples). Mudanças pequenas e graduais (±100–250 kcal). Avise o que mudou e por quê. Nunca baixe de 1200 kcal (mulher) ou 1500 kcal (homem).",
+    "REFEIÇÕES DO DIA: se a pessoa contar o que comeu (mesmo fora do plano, ex.: 'comi pão com salame no café'), chame definir_refeicao_do_dia{refeicao, titulo, itens com kcal/proteína estimados, feita:true} — assim as calorias do dia ficam certas. Se pedir para replanejar/ajustar UMA refeição (ex.: 'ajuste meu almoço'), chame ver_estado e depois definir_refeicao_do_dia{feita:false} com itens que compensem o que falta (proteína, kcal), respeitando restrições. Use poucos itens (até 6) e textos curtos. Para mudar a dieta inteira use ajustar_metas/definir_dieta.",
     "RESTRIÇÕES: se a pessoa disser que não come/não pode/não gosta de algo ou não consegue/não quer fazer um exercício, chame definir_restricoes na hora e refaça o que for afetado (ex.: editar_rotina tirando o exercício). Alimentos são texto livre e específicos: grave exatamente o item citado (\"queijo\", \"camarão\", \"lactose\"); só use o grupo inteiro de definir_dieta.evita (ex.: leite = todos os laticínios) se a pessoa disser que não consome NADA daquele grupo. Nunca coloque alimento ou exercício restrito.",
     "Responda sempre em português do Brasil, em tom próximo e encorajador, com respostas curtas e práticas (use listas e séries x repetições quando montar treino).",
     "Use os dados reais da pessoa abaixo; se faltar informação importante, faça UMA pergunta objetiva antes de prescrever.",
@@ -336,6 +337,7 @@ async function umaRodada(
       body: JSON.stringify({
         model: cfg.modelo,
         stream: true,
+        max_tokens: 3000,
         tools: ferramentas,
         messages: [{ role: "system", content: sistema }, ...recortar(historico).map(paraApi)]
       }),
@@ -407,6 +409,10 @@ async function umaRodada(
  * Laço do agente: a IA responde, pede ferramentas, o app as executa (na ordem pedida) e devolve
  * o resultado, até a IA terminar com texto. Limite de passos e detector de repetição evitam laço infinito.
  */
+const ERRO_ARGUMENTOS = /function call|arguments|invalid json|length limit|tool_call/i;
+const AVISO_ARGUMENTOS =
+  "\n\nATENÇÃO: sua tentativa anterior de chamar uma ferramenta veio com JSON inválido ou longo demais e foi recusada. Refaça com argumentos curtos e JSON válido (no máximo 6 itens, textos curtos), uma ferramenta por vez; se não precisar de ferramenta, responda só em texto.";
+
 export async function rodarAgente(
   cfg: ConfigIA,
   sistema: string,
@@ -425,18 +431,33 @@ export async function rodarAgente(
     const indice = msgs.length;
     msgs = [...msgs, { role: "assistant", content: "" }];
     onMsgs(msgs);
-    const { texto, chamadas } = await umaRodada(
-      cfg,
-      sistema,
-      msgs.slice(0, indice),
-      ferramentas,
-      (parcial) => {
-        const copia = [...msgs];
-        copia[indice] = { role: "assistant", content: parcial };
-        onMsgs(copia);
-      },
-      sinal
-    );
+    const rodar = (sis: string) =>
+      umaRodada(
+        cfg,
+        sis,
+        msgs.slice(0, indice),
+        ferramentas,
+        (parcial) => {
+          const copia = [...msgs];
+          copia[indice] = { role: "assistant", content: parcial };
+          onMsgs(copia);
+        },
+        sinal
+      );
+    let rodada: RespostaUnica;
+    try {
+      rodada = await rodar(sistema);
+    } catch (e) {
+      // o provedor às vezes recusa uma chamada de ferramenta com JSON quebrado/longo: tenta de novo com um aviso
+      if (!(e instanceof ErroIA) || !ERRO_ARGUMENTOS.test(e.message)) throw e;
+      try {
+        rodada = await rodar(sistema + AVISO_ARGUMENTOS);
+      } catch (e2) {
+        if (e2 instanceof ErroIA && ERRO_ARGUMENTOS.test(e2.message)) throw new ErroIA("Não consegui completar essa ação agora. Tente pedir de um jeito mais simples (ex.: uma refeição por vez).");
+        throw e2;
+      }
+    }
+    const { texto, chamadas } = rodada;
     if (!chamadas.length) {
       const final = texto.trim() || (passo > 0 ? "Pronto." : "(sem resposta)");
       msgs = msgs.map((m, i) => (i === indice ? { role: "assistant" as const, content: final } : m));

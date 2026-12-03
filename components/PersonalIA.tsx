@@ -234,7 +234,7 @@ export function PersonalIA({ contexto, acoes, pedido }: { contexto: ContextoIA; 
           )
         )}
         {erro && <p className="rounded-[22px] border border-red-500/40 bg-red-500/10 p-3 text-sm text-red-200">{erro}</p>}
-        <div ref={fim} />
+        <div ref={fim} className="scroll-mb-[calc(11rem+env(safe-area-inset-bottom))]" />
       </div>
 
       {/* campo em pílula fixo acima da nav, com degradê por trás */}

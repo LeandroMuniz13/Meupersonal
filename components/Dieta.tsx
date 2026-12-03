@@ -48,7 +48,7 @@ export function Dieta({ perfil, metas, dia, setDia, onAvaliar, pref, setPref }: 
         onCancelar={pref ? () => setEditando(false) : undefined}
         onSalvar={(p) => {
           setPref(p);
-          setDia((d) => ({ ...d, feitas: [], variantes: {} }));
+          setDia((d) => ({ ...d, feitas: [], variantes: {}, personalizadas: {} }));
           setEditando(false);
         }}
       />
@@ -56,9 +56,19 @@ export function Dieta({ perfil, metas, dia, setDia, onAvaliar, pref, setPref }: 
   }
 
   const copos = Math.round(metas.agua / 250);
+  // a refeição montada pelo Personal (IA) entra como opção 0 da lista
+  const opcoesDe = (r: (typeof cardapio)[number]) => {
+    const pers = dia.personalizadas?.[r.id];
+    return pers ? [{ ...pers, livre: pers.livre }, ...r.opcoes] : r.opcoes;
+  };
+  const opcaoAtual = (r: (typeof cardapio)[number]) => {
+    const lista = opcoesDe(r);
+    const v = Math.min(dia.variantes[r.id] ?? 0, lista.length - 1);
+    return { lista, v, op: lista[v], pers: !!dia.personalizadas?.[r.id] && v === 0 };
+  };
   const consumidas = cardapio
     .filter((r) => dia.feitas.includes(r.id))
-    .reduce((s, r) => s + r.opcoes[dia.variantes[r.id] ?? 0].kcal, 0);
+    .reduce((s, r) => s + opcaoAtual(r).op.kcal, 0);
   const pct = Math.min(100, (consumidas / metas.kcal) * 100);
 
   const toggleFeita = (id: string) =>
@@ -136,18 +146,19 @@ export function Dieta({ perfil, metas, dia, setDia, onAvaliar, pref, setPref }: 
       <section className="space-y-3">
         <SectionHeader titulo="Refeições de hoje" />
         {cardapio.map((r) => {
-          const v = dia.variantes[r.id] ?? 0;
-          const op = r.opcoes[v];
+          const { lista, v, op, pers } = opcaoAtual(r);
+          const temPers = !!dia.personalizadas?.[r.id];
           const feita = dia.feitas.includes(r.id);
           return (
             <article key={r.id} className={cn("overflow-hidden rounded-[22px] border transition", feita ? "border-lime-400 bg-lime-400/10" : "border-zinc-800/80 bg-zinc-900/70")}>
               <div className="flex items-stretch">
-                <Foto src={fotoRefeicao(r.id, v, 400)} alt={op.titulo} className="min-h-[112px] w-[38%] shrink-0 sm:w-40" />
+                <Foto src={fotoRefeicao(r.id, temPers ? Math.max(0, v - 1) : v, 400)} alt={op.titulo} className="min-h-[112px] w-[38%] shrink-0 sm:w-40" />
                 <div className="flex min-w-0 flex-1 items-center gap-3 p-4">
                   <div className="min-w-0 flex-1 space-y-1">
                     <p className="text-[11px] font-semibold uppercase tracking-wide text-zinc-400">{r.hora}</p>
                     <p className="font-display text-base font-bold leading-snug text-white">{r.nome}</p>
                     <p className="line-clamp-1 text-xs text-zinc-400">{op.titulo}</p>
+                    {pers && <p className="text-[11px] font-semibold text-lime-300">Montada pelo seu Personal</p>}
                     <div className="flex flex-wrap gap-x-3 gap-y-1 pt-0.5">
                       <MetaChip icon={<Flame />}>{op.kcal} kcal</MetaChip>
                       <MetaChip icon={<Beef />}>{op.proteina} g prot.</MetaChip>
@@ -178,16 +189,16 @@ export function Dieta({ perfil, metas, dia, setDia, onAvaliar, pref, setPref }: 
                   {op.livre && <li className="text-xs text-lime-300/80">+ {op.livre}</li>}
                 </ul>
                 <div className="mt-3 flex flex-wrap gap-1.5">
-                  {r.opcoes.map((o, i) => (
+                  {lista.map((o, i) => (
                     <button
-                      key={o.titulo}
+                      key={`${i}-${o.titulo}`}
                       onClick={() => setDia((d) => ({ ...d, variantes: { ...d.variantes, [r.id]: i } }))}
                       className={cn(
                         "rounded-full px-3 py-1.5 text-xs font-semibold transition",
                         i === v ? "bg-lime-400 text-zinc-950" : "border border-zinc-800 text-zinc-400 hover:border-zinc-600 hover:text-zinc-200"
                       )}
                     >
-                      {o.titulo}
+                      {temPers && i === 0 ? `Personal: ${o.titulo}` : o.titulo}
                     </button>
                   ))}
                 </div>

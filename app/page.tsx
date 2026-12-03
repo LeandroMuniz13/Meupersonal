@@ -235,9 +235,25 @@ export default function Home() {
     iniciarRotina: (id) => iniciar(id ? vivo.current.rotinas.find((r) => r.id === id) ?? null : null),
     definirDieta: (p) => {
       setPrefDieta(p);
-      setDia((d) => ({ ...d, feitas: [], variantes: {} }));
+      setDia((d) => ({ ...d, feitas: [], variantes: {}, personalizadas: {} }));
     },
     marcarRefeicao: (id, feita) => setDia((d) => ({ ...d, feitas: feita ? (d.feitas.includes(id) ? d.feitas : [...d.feitas, id]) : d.feitas.filter((x) => x !== id) })),
+    definirRefeicaoDia: (id, r, feita) =>
+      setDia((d) => {
+        const personalizadas = { ...(d.personalizadas ?? {}) };
+        const variantes = { ...d.variantes };
+        if (r) {
+          personalizadas[id] = r;
+          variantes[id] = 0;
+        } else {
+          delete personalizadas[id];
+          delete variantes[id];
+        }
+        let feitas = d.feitas;
+        if (feita === true && !feitas.includes(id)) feitas = [...feitas, id];
+        if (feita === false) feitas = feitas.filter((x) => x !== id);
+        return { ...d, personalizadas, variantes, feitas };
+      }),
     ajustarAgua: (delta) => setDia((d) => ({ ...d, agua: Math.max(0, d.agua + delta) })),
     registrarPeso: (peso, cintura) => setPesagens((l) => [...l, { data: hojeStr(), peso, cintura }]),
     favoritar: (id, valor) => setFavoritos((f) => (valor ? (f.includes(id) ? f : [...f, id]) : f.filter((x) => x !== id))),

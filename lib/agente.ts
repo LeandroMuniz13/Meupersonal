@@ -2,7 +2,7 @@ import type { AbaApp } from "@/components/Inicio";
 import { buscarExercicio } from "./exercises";
 import { allMuscles, muscleLabels } from "./i18n";
 import { calcularMetas, montarCardapio, prefPadrao, type Metas, type PreferenciasDieta } from "./nutricao";
-import type { DiaDieta, Exercicio, MuscleKey, Perfil, Pesagem, Rotina } from "./types";
+import type { DiaDieta, Exercicio, MuscleKey, Perfil, Pesagem, RefeicaoPersonalizada, Rotina } from "./types";
 import { normalizar, uid } from "./utils";
 import { aplicarAjuste, type AjusteMetas, type ResumoProgresso, type Restricoes } from "./progresso";
 
@@ -38,6 +38,8 @@ export interface Acoes {
   iniciarRotina(id: string | null): void;
   definirDieta(p: PreferenciasDieta): void;
   marcarRefeicao(id: string, feita: boolean): void;
+  /** grava (ou apaga, com null) a refeição personalizada de hoje; feita marca/desmarca */
+  definirRefeicaoDia(id: string, r: RefeicaoPersonalizada | null, feita?: boolean): void;
   ajustarAgua(delta: number): void;
   registrarPeso(peso: number, cintura?: number): void;
   favoritar(id: string, valor: boolean): void;
@@ -145,6 +147,26 @@ export const FERRAMENTAS = [
     "marcar_refeicao",
     "Marca ou desmarca uma refeição de hoje como feita. cafe=café da manhã, lanche1=lanche da manhã, almoco=almoço, lanche2=lanche da tarde, jantar=jantar (com 3 refeições só existem cafe, almoco, jantar; com 4, sem lanche1).",
     { refeicao: { type: "string", enum: REFEICOES }, feita: { type: "boolean" } },
+    ["refeicao"]
+  ),
+  fn(
+    "definir_refeicao_do_dia",
+    "Monta uma refeição de HOJE que vira a opção escolhida no cardápio. Use para (a) registrar o que a pessoa comeu fora do plano (feita=true, ex.: 'comi pão com salame') e (b) replanejar/ajustar uma refeição (feita=false, ex.: 'ajuste meu almoço' para compensar proteína). Até 6 itens, quantidades caseiras curtas e kcal/proteína estimadas por item. limpar=true volta ao cardápio padrão.",
+    {
+      refeicao: { type: "string", enum: REFEICOES },
+      titulo: { type: "string", description: "até 40 caracteres, ex.: 'Frango com arroz e salada'" },
+      itens: {
+        type: "array",
+        maxItems: 6,
+        items: {
+          type: "object",
+          properties: { nome: { type: "string" }, qtd: { type: "string", description: "ex.: '120 g', '2 un', '1 fatia'" }, kcal: { type: "integer" }, proteina: { type: "integer", description: "g" } },
+          required: ["nome", "qtd", "kcal"]
+        }
+      },
+      feita: { type: "boolean", description: "true = já comeu" },
+      limpar: { type: "boolean" }
+    },
     ["refeicao"]
   ),
   fn("registrar_agua", "Soma copos de 250 ml de água de hoje (negativo para corrigir). 1 litro = 4 copos; 500 ml = 2 copos.", { copos: { type: "integer" } }, ["copos"]),
@@ -283,7 +305,11 @@ export function executarFerramenta(nome: string, a: Record<string, unknown>, aco
           favoritos: s.favoritos.map(nomeEx),
           dieta: {
             preferencias: s.pref,
-            refeicoes_hoje: cardapio.map((r) => ({ id: r.id, nome: r.nome, feita: s.dia.feitas.includes(r.id) })),
+            refeicoes_hoje: cardapio.map((r) => {
+              const pers = s.dia.personalizadas?.[r.id];
+              const op = pers ?? r.opcoes[s.dia.variantes[r.id] ?? 0] ?? r.opcoes[0];
+              return { id: r.id, nome: r.nome, feita: s.dia.feitas.includes(r.id), escolhida: op ? `${op.titulo} (${op.kcal} kcal, ${op.proteina} g prot.)` : null, personalizada: !!pers };
+            }),
             copos_agua: s.dia.agua,
             meta_agua_copos: s.metas ? Math.round(s.metas.agua / 250) : null
           },
@@ -408,6 +434,34 @@ export function executarFerramenta(nome: string, a: Record<string, unknown>, aco
       const feita = bool(a.feita);
       acoes.marcarRefeicao(id, feita);
       return { ok: true, resultado: `${NOME_REFEICAO[id]} ${feita ? "marcado como feito" : "desmarcado"}.`, resumo: `${feita ? "Marquei" : "Desmarquei"} ${NOME_REFEICAO[id]}` };
+    }
+    case "definir_refeicao_do_dia": {
+      const id = idRefeicao(a.refeicao);
+      if (!id) return falha(`Refeição inválida. Use: ${REFEICOES.join(", ")}.`);
+      if (s.metas) {
+        const validas = montarCardapio(s.metas.kcal, s.pref ?? undefined).map((r) => r.id);
+        if (!validas.includes(id)) return falha(`O cardápio atual não tem ${NOME_REFEICAO[id]}. Refeições de hoje: ${validas.join(", ")}.`);
+      }
+      if (bool(a.limpar, false)) {
+        acoes.definirRefeicaoDia(id, null);
+        return { ok: true, resultado: `${NOME_REFEICAO[id]} voltou ao cardápio padrão.`, resumo: `${NOME_REFEICAO[id]}: cardápio padrão` };
+      }
+      const brutos = Array.isArray(a.itens) ? a.itens.slice(0, 8) : [];
+      const itens = brutos
+        .map((x) => (x && typeof x === "object" ? (x as Record<string, unknown>) : {}))
+        .map((x) => ({ nome: String(x.nome ?? "").trim().slice(0, 50), qtd: String(x.qtd ?? "").trim().slice(0, 20) || "1 porção", kcal: num(x.kcal, 0, 0, 2000), proteina: num(x.proteina, 0, 0, 200) }))
+        .filter((x) => x.nome);
+      if (!itens.length) return falha("Informe pelo menos um item com nome, qtd e kcal.");
+      const kcal = itens.reduce((t, x) => t + x.kcal, 0);
+      const proteina = itens.reduce((t, x) => t + x.proteina, 0);
+      const titulo = String(a.titulo ?? "").trim().slice(0, 60) || itens.map((x) => x.nome).slice(0, 3).join(", ");
+      const feita = a.feita === undefined ? undefined : bool(a.feita);
+      acoes.definirRefeicaoDia(id, { titulo, itens: itens.map(({ nome, qtd, kcal }) => ({ nome, qtd, kcal })), kcal, proteina }, feita);
+      return {
+        ok: true,
+        resultado: `${NOME_REFEICAO[id]} de hoje agora é "${titulo}" (${kcal} kcal, ${proteina} g de proteína)${feita ? " e foi marcada como feita" : ""}. Ela aparece na aba Dieta como a opção escolhida.`,
+        resumo: `${feita ? "Registrei" : "Planejei"} ${NOME_REFEICAO[id]}: ${titulo}`
+      };
     }
     case "registrar_agua": {
       const d = num(a.copos, 1, -20, 20);
@@ -536,13 +590,30 @@ export function criarExecutor(obterAcoes: () => Acoes) {
     },
     definirDieta: (p) => {
       sombra.pref = p;
-      sombra.dia = { ...estado().dia, feitas: [], variantes: {} };
+      sombra.dia = { ...estado().dia, feitas: [], variantes: {}, personalizadas: {} };
       obterAcoes().definirDieta(p);
     },
     marcarRefeicao: (id, feita) => {
       const d = estado().dia;
       sombra.dia = { ...d, feitas: feita ? (d.feitas.includes(id) ? d.feitas : [...d.feitas, id]) : d.feitas.filter((x) => x !== id) };
       obterAcoes().marcarRefeicao(id, feita);
+    },
+    definirRefeicaoDia: (id, r, feita) => {
+      const d = estado().dia;
+      const pers = { ...(d.personalizadas ?? {}) };
+      const variantes = { ...d.variantes };
+      if (r) {
+        pers[id] = r;
+        variantes[id] = 0;
+      } else {
+        delete pers[id];
+        delete variantes[id];
+      }
+      let feitas = d.feitas;
+      if (feita === true && !feitas.includes(id)) feitas = [...feitas, id];
+      if (feita === false) feitas = feitas.filter((x) => x !== id);
+      sombra.dia = { ...d, personalizadas: pers, variantes, feitas };
+      obterAcoes().definirRefeicaoDia(id, r, feita);
     },
     ajustarAgua: (delta) => {
       const d = estado().dia;
