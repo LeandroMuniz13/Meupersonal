@@ -308,6 +308,9 @@ roteiro = [[{ error: { message: "Failed to parse the function call arguments due
   ok(/Não consegui completar essa ação/.test(msg), "se falhar 2x mostra mensagem em português, não o erro técnico", msg);
 }
 
+ok(FERRAMENTAS.every((f) => (f.function.parameters as { required: string[] }).required.length > 0), "toda ferramenta tem campo obrigatório (o provedor quebra com {} vazio)");
+ok(FERRAMENTAS.find((f) => f.function.name === "ver_estado")!.function.parameters.required.includes("secao"), "ver_estado exige secao");
+
 /* ---------- 7. regra de escopo no prompt ---------- */
 console.log("\n7) Prompt de sistema: escopo e regras de orquestração");
 const sistema = montarSistema({ perfil: null, metas: null, avaliacao: null, pref: null, historico: [], rotinas: [], exercicios: exs, restricoes: { alimentos: ["queijo"], exercicios: [], observacoes: "" } });

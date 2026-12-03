@@ -59,6 +59,13 @@ button, input, select, textarea {
   letter-spacing: inherit;
 }
 
+/* iPhone dá zoom sozinho ao tocar em campo com letra < 16px (e a tela fica "maior que o celular") */
+@media (max-width: 767px) {
+  input, select, textarea {
+    font-size: 16px !important;
+  }
+}
+
 ::selection {
   background: rgba(var(--ac-glow), 0.4);
 }

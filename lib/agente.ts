@@ -74,10 +74,21 @@ const NOME_REFEICAO: Record<string, string> = { cafe: "café da manhã", lanche1
 const EVITA_IDS = ["leite", "gluten", "ovo", "peixe", "frango", "carne", "castanha", "feijao"];
 const MUSCULOS_PT = allMuscles.map((m) => `${m}=${muscleLabels[m]}`).join(", ");
 
-const fn = (name: string, description: string, properties: Record<string, unknown> = {}, required: string[] = []) => ({
-  type: "function" as const,
-  function: { name, description, parameters: { type: "object", properties, required } }
-});
+// O provedor da IA quebra ("Failed to parse the function call arguments") quando a IA chama uma ferramenta
+// com argumentos vazios ({}). Testado em produção: toda ferramenta precisa de pelo menos um campo OBRIGATÓRIO.
+const CAMPO_MOTIVO = { motivo: { type: "string", description: "em poucas palavras, por que está chamando" } };
+const fn = (name: string, description: string, properties: Record<string, unknown> = {}, required: string[] = []) => {
+  // sem nenhum campo obrigatório, a IA pode mandar {} e o provedor recusa: exige um "motivo" curto
+  const semObrigatorio = !required.length;
+  return {
+    type: "function" as const,
+    function: {
+      name,
+      description,
+      parameters: { type: "object", properties: semObrigatorio ? { ...properties, ...CAMPO_MOTIVO } : properties, required: semObrigatorio ? ["motivo"] : required }
+    }
+  };
+};
 
 const itemRotina = {
   type: "object",
@@ -94,7 +105,8 @@ export const FERRAMENTAS = [
   fn(
     "ver_estado",
     "Lê o estado atual do app: rotinas (com exercícios), favoritos, refeições válidas de hoje e quais foram feitas, água, preferências da dieta, restrições, metas, treino em andamento, últimos pesos e progresso. Use antes de alterar algo que dependa do estado atual (ex.: editar rotina, replanejar).",
-    {}
+    { secao: { type: "string", enum: ["tudo", "dieta", "treinos", "perfil"], description: "parte que mais interessa (o app devolve tudo)" } },
+    ["secao"]
   ),
   fn(
     "navegar",
