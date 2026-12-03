@@ -21,16 +21,17 @@ export interface Metas {
 }
 
 /**
- * Proteína, gordura e carboidrato que SEMPRE cabem nas calorias:
- * proteína = mín(2 g/kg, 2,6 g/kg de massa magra); gordura = 25% das kcal (mín. 0,5 g/kg);
- * carboidrato = o resto (mín. 50 g). Se não couber, a proteína cede primeiro.
+ * Proteína, gordura e carboidrato que SEMPRE cabem nas calorias (proteína×4 + gordura×9 + carbo×4 ≤ kcal):
+ * gordura entre 25% e 35% das kcal (mira 0,5 g/kg, mas nunca passa de 35% — em pesos altos o g/kg estouraria);
+ * proteína = mín(2 g/kg, 2,6 g/kg de massa magra), cedendo se não couber; carboidrato = o resto, no mínimo 50 g.
+ * Vale para qualquer kcal ≥ 1.000 (o app nunca usa menos de 1.200).
  */
 export function distribuirMacros(kcal: number, peso: number, massaMagra: number) {
-  const gordura = Math.round(Math.max(0.5 * peso, (0.25 * kcal) / 9));
-  let proteina = Math.round(Math.min(2 * peso, 2.6 * massaMagra));
-  const sobraMin = 50 * 4;
-  if (proteina * 4 + gordura * 9 + sobraMin > kcal) proteina = Math.max(40, Math.floor((kcal - gordura * 9 - sobraMin) / 4));
-  const carbo = Math.max(50, Math.round((kcal - proteina * 4 - gordura * 9) / 4));
+  const gordura = Math.round(Math.min(0.35 * kcal, Math.max(0.25 * kcal, 0.5 * peso * 9)) / 9);
+  const carboMin = 50;
+  const tetoProteina = Math.floor((kcal - gordura * 9 - carboMin * 4) / 4);
+  const proteina = Math.max(0, Math.min(Math.round(Math.min(2 * peso, 2.6 * massaMagra)), tetoProteina));
+  const carbo = Math.floor((kcal - proteina * 4 - gordura * 9) / 4);
   return { proteina, gordura, carbo };
 }
 
@@ -49,20 +50,33 @@ export function calcularMetas(p: Perfil): Metas {
 
   let ajustePct = 0;
   let estrategia = "Manutenção: comer o que você gasta, focando em qualidade e proteína.";
-  if (p.objetivo === "emagrecer" && acimaDaMeta) {
-    ajustePct = muitaGordura ? -25 : -20;
-    estrategia = `Déficit de ${-ajustePct}%: perda de gordura constante preservando os músculos.`;
+  if (p.idade < 18) {
+    // adolescente: corpo em crescimento, as fórmulas e pisos de adulto não valem — sem déficit automático
+    estrategia =
+      "Menor de 18 anos: o app não aplica déficit nem superávit, só manutenção com alimentação equilibrada. Qualquer dieta para perder ou ganhar peso deve ser acompanhada por médico ou nutricionista, com um responsável.";
+  } else if (p.objetivo === "emagrecer") {
+    if (acimaDaMeta) {
+      ajustePct = muitaGordura ? -25 : -20;
+      estrategia = `Déficit de ${-ajustePct}%: perda de gordura constante preservando os músculos.`;
+    } else {
+      estrategia = `Você já está na sua meta de gordura (~${p.metaGordura}%), então o app manteve as calorias em manutenção. Para seguir secando, refaça a avaliação com uma meta menor.`;
+    }
   } else if (p.objetivo === "hipertrofia") {
     ajustePct = muitaGordura ? -10 : p.gordura > (p.sexo === "F" ? 28 : 20) ? 0 : 10;
     estrategia =
       ajustePct > 0
         ? "Superávit leve de 10%: ganhar músculo com o mínimo de gordura."
         : ajustePct < 0
-          ? "Recomposição: déficit leve para secar enquanto o treino constrói músculo."
-          : "Recomposição: manutenção com proteína alta para trocar gordura por músculo.";
+          ? "Recomposição: déficit leve de 10% porque a gordura está alta; o treino constrói músculo enquanto seca."
+          : "Recomposição: manutenção com proteína alta para trocar gordura por músculo (a gordura atual não pede superávit).";
+  } else if (p.objetivo === "forca" || p.objetivo === "skills") {
+    // força e skills dependem de recuperação: nada de déficit escondido
+    estrategia = acimaDaMeta
+      ? "Manutenção para render nos treinos de força/skills. Se também quiser perder gordura, escolha o objetivo 'Perder gordura' na avaliação."
+      : "Manutenção para render e recuperar bem nos treinos de força/skills.";
   } else if (acimaDaMeta) {
-    ajustePct = -15;
-    estrategia = "Déficit moderado de 15%: reduzir gordura sem perder rendimento nos treinos.";
+    ajustePct = -10;
+    estrategia = "Déficit leve de 10%: reduzir gordura aos poucos sem perder disposição nos treinos.";
   }
 
   const piso = p.sexo === "F" ? 1200 : 1500;
@@ -108,12 +122,13 @@ export function projetar(p: Perfil, metas: Metas): Projecao {
   const massaMagra = p.peso * (1 - p.gordura / 100);
   const pesoMeta = massaMagra / (1 - p.metaGordura / 100);
   const perder = Math.max(0, p.peso - pesoMeta);
-  // Ritmo pelo déficit real (≈7.700 kcal por kg de gordura), limitado a 0,2–1 kg/semana
-  const deficit = metas.gasto - metas.kcal;
+  // Ritmo pelo déficit real (≈7.700 kcal por kg de gordura, aproximação linear), sem mínimo artificial;
   // teto de 1% do peso por semana (ou 1 kg): perder mais rápido que isso custa músculo
+  const deficit = metas.gasto - metas.kcal;
   const teto = Math.min(1, 0.01 * p.peso);
-  const ritmo = deficit > 0 ? Math.round(Math.min(teto, Math.max(0.2, (deficit * 7) / 7700)) * 100) / 100 : 0;
-  const semanas = perder > 0.5 && ritmo > 0 ? Math.ceil(perder / ritmo) : 0;
+  const ritmo = deficit > 0 ? Math.round(Math.min(teto, (deficit * 7) / 7700) * 100) / 100 : 0;
+  // déficit pequeno demais (< 0,1 kg/semana) não vira promessa de data
+  const semanas = perder > 0.5 && ritmo >= 0.1 ? Math.ceil(perder / ritmo) : 0;
 
   const pontos = new Set([4, 8, 12, 16, 24, 36, 52].filter((s) => s < semanas));
   if (semanas) pontos.add(semanas);

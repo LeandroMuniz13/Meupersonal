@@ -229,13 +229,18 @@ export default function Home() {
       setRotinas((l) => (l.some((x) => x.id === r.id) ? l.map((x) => (x.id === r.id ? r : x)) : [...l, r]));
     },
     excluirRotina: (id) => {
+      // confirmação feita pelo app (não depende da IA ter perguntado)
+      const r = vivo.current.rotinas.find((x) => x.id === id);
+      if (!confirm(`O Personal quer apagar a rotina “${r?.nome ?? "?"}”. Confirma?`)) return false;
       vivo.current.rotinas = vivo.current.rotinas.filter((x) => x.id !== id);
       setRotinas((l) => l.filter((x) => x.id !== id));
+      return true;
     },
     iniciarRotina: (id) => iniciar(id ? vivo.current.rotinas.find((r) => r.id === id) ?? null : null),
     definirDieta: (p) => {
       setPrefDieta(p);
-      setDia((d) => ({ ...d, feitas: [], variantes: {}, personalizadas: {} }));
+      // mantém o que já foi feito hoje (refeições marcadas, montadas pelo Personal e água)
+      setDia((d) => ({ ...d, variantes: {} }));
     },
     marcarRefeicao: (id, feita) => setDia((d) => ({ ...d, feitas: feita ? (d.feitas.includes(id) ? d.feitas : [...d.feitas, id]) : d.feitas.filter((x) => x !== id) })),
     definirRefeicaoDia: (id, r, feita) =>
@@ -268,6 +273,28 @@ export default function Home() {
     ajustarMetas: (a) => setAjuste(a),
     atualizarPerfil: (patch) => setPerfil((p) => (p ? { ...p, ...patch } : p)),
     definirTema: (t) => setTema(t)
+  };
+
+  // "Desfazer" do Personal: foto do que a IA pode mudar, tirada antes de cada resposta
+  const pontoIA = {
+    salvar: () => {
+      const v = vivo.current;
+      return structuredClone({ rotinas: v.rotinas, favoritos: v.favoritos, dia: v.dia, prefDieta, perfil: v.perfil, pesagens: v.pesagens, sessao: v.sessao, restricoes: v.restricoes, ajuste: v.ajuste, tema: v.tema });
+    },
+    restaurar: (f: unknown) => {
+      const x = f as ReturnType<typeof pontoIA.salvar>;
+      vivo.current = { ...vivo.current, ...x, prefDieta: vivo.current.prefDieta };
+      setRotinas(x.rotinas);
+      setFavoritos(x.favoritos);
+      setDia(x.dia);
+      setPrefDieta(x.prefDieta);
+      setPerfil(x.perfil);
+      setPesagens(x.pesagens);
+      setSessao(x.sessao);
+      setRestricoes(x.restricoes);
+      setAjuste(x.ajuste);
+      setTema(x.tema);
+    }
   };
 
   return (
@@ -420,7 +447,7 @@ export default function Home() {
 
             {/* sempre montado: a IA troca de aba durante a conversa e o chat não pode ser perdido */}
             <div hidden={aba !== "personal"}>
-              <PersonalIA contexto={{ perfil, metas, avaliacao: avaliacaoAtual, pref: prefEfetiva, historico, rotinas, exercicios, progresso, restricoes, ajuste }} acoes={acoesIA} pedido={pedidoIA} />
+              <PersonalIA contexto={{ perfil, metas, avaliacao: avaliacaoAtual, pref: prefEfetiva, historico, rotinas, exercicios, progresso, restricoes, ajuste }} acoes={acoesIA} pedido={pedidoIA} ponto={pontoIA} />
             </div>
 
             {aba === "perfil" && (

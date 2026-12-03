@@ -34,7 +34,8 @@ export interface Acoes {
   filtrarMusculo(m: MuscleKey): void;
   abrirExercicio(id: string): void;
   salvarRotina(r: Rotina): void;
-  excluirRotina(id: string): void;
+  /** apaga a rotina; o app pede confirmação à pessoa e devolve false se ela recusar */
+  excluirRotina(id: string): boolean | void;
   iniciarRotina(id: string | null): void;
   definirDieta(p: PreferenciasDieta): void;
   marcarRefeicao(id: string, feita: boolean): void;
@@ -209,7 +210,7 @@ export const FERRAMENTAS = [
       peso: { type: "number" },
       gordura: { type: "number" },
       meta_gordura: { type: "number" },
-      objetivo: { type: "string", enum: ["emagrecer", "hipertrofia", "forca", "skills", "saude"] },
+      objetivo: { type: "string", enum: ["emagrecer", "condicionamento", "hipertrofia", "forca", "skills", "saude"] },
       dias: { type: "integer", enum: [2, 3, 4, 5, 6] }
     }
   ),
@@ -399,7 +400,7 @@ export function executarFerramenta(nome: string, a: Record<string, unknown>, aco
       const r = melhorRotina(String(a.rotina ?? ""), s.rotinas.filter((x) => !x.modelo)) ?? melhorRotina(String(a.rotina ?? ""), s.rotinas);
       if (!r) return falha(`Rotina "${a.rotina}" não encontrada.`);
       if (r.modelo) return falha("Rotinas-modelo do app não podem ser apagadas.");
-      acoes.excluirRotina(r.id);
+      if (acoes.excluirRotina(r.id) === false) return falha(`A pessoa NÃO confirmou: a rotina "${r.nome}" continua salva. Não tente apagar de novo sem ela pedir.`);
       return { ok: true, resultado: `Rotina "${r.nome}" apagada.`, resumo: `Apaguei a rotina “${r.nome}”` };
     }
     case "iniciar_treino": {
@@ -506,7 +507,8 @@ export function executarFerramenta(nome: string, a: Record<string, unknown>, aco
       return { ok: true, resultado: "Plano aberto.", resumo: "Abri o plano" };
     case "definir_restricoes": {
       const modo = ["adicionar", "substituir", "remover"].includes(String(a.modo)) ? String(a.modo) : "adicionar";
-      const alim = lista(a.alimentos);
+      // texto livre com limite de tamanho: vira dado no prompt, não pode crescer sem fim
+      const alim = lista(a.alimentos).map((x) => x.slice(0, 40)).slice(0, 30);
       const ids: string[] = [];
       const naoAchei: string[] = [];
       for (const n of lista(a.exercicios)) {
@@ -515,7 +517,7 @@ export function executarFerramenta(nome: string, a: Record<string, unknown>, aco
         else naoAchei.push(n);
       }
       const atual = s.restricoes;
-      const obsNova = a.observacoes !== undefined && a.observacoes !== null ? String(a.observacoes) : atual.observacoes;
+      const obsNova = (a.observacoes !== undefined && a.observacoes !== null ? String(a.observacoes) : atual.observacoes).slice(0, 300);
       // exercícios não reconhecidos não se perdem: ficam nas observações
       const obs = naoAchei.length && modo !== "remover" ? [obsNova, `Evitar: ${naoAchei.join(", ")}`].filter(Boolean).join(" · ") : obsNova;
       const novo: Restricoes =
@@ -550,10 +552,10 @@ export function executarFerramenta(nome: string, a: Record<string, unknown>, aco
     case "atualizar_perfil": {
       if (!s.perfil) return falha("A pessoa ainda não fez a avaliação. Use abrir_avaliacao.");
       const patch: Partial<Perfil> = {};
-      if (Number(a.peso) > 20 && Number(a.peso) < 400) patch.peso = Number(a.peso);
+      if (Number(a.peso) >= 35 && Number(a.peso) <= 250) patch.peso = Number(a.peso);
       if (Number(a.gordura) >= 3 && Number(a.gordura) <= 60) patch.gordura = Number(a.gordura);
       if (Number(a.meta_gordura) >= 3 && Number(a.meta_gordura) <= 45) patch.metaGordura = Number(a.meta_gordura);
-      if (["emagrecer", "hipertrofia", "forca", "skills", "saude"].includes(String(a.objetivo))) patch.objetivo = String(a.objetivo) as Perfil["objetivo"];
+      if (["emagrecer", "condicionamento", "hipertrofia", "forca", "skills", "saude"].includes(String(a.objetivo))) patch.objetivo = String(a.objetivo) as Perfil["objetivo"];
       if ([2, 3, 4, 5, 6].includes(Number(a.dias))) patch.dias = Number(a.dias);
       if (!Object.keys(patch).length) return falha("Nenhum campo válido para atualizar.");
       acoes.atualizarPerfil(patch);
@@ -593,8 +595,9 @@ export function criarExecutor(obterAcoes: () => Acoes) {
       obterAcoes().salvarRotina(r);
     },
     excluirRotina: (id) => {
-      sombra.rotinas = estado().rotinas.filter((x) => x.id !== id);
-      obterAcoes().excluirRotina(id);
+      const ok = obterAcoes().excluirRotina(id);
+      if (ok !== false) sombra.rotinas = estado().rotinas.filter((x) => x.id !== id);
+      return ok;
     },
     iniciarRotina: (id) => {
       obterAcoes().iniciarRotina(id);
@@ -602,7 +605,8 @@ export function criarExecutor(obterAcoes: () => Acoes) {
     },
     definirDieta: (p) => {
       sombra.pref = p;
-      sombra.dia = { ...estado().dia, feitas: [], variantes: {}, personalizadas: {} };
+      // trocar preferências não apaga o que já foi feito hoje (refeições marcadas, montadas e água)
+      sombra.dia = { ...estado().dia, variantes: {} };
       obterAcoes().definirDieta(p);
     },
     marcarRefeicao: (id, feita) => {
