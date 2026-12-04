@@ -164,8 +164,10 @@ export function CardNivel({ xp, liga, onAbrir }: { xp: ResumoXP; liga: EstadoLig
             </span>
           ) : liga.local ? (
             <span className="inline-flex items-center gap-1 font-semibold text-zinc-300"><Trophy className="h-3.5 w-3.5 text-lime-400" /> Liga</span>
-          ) : (
+          ) : xp.total > 0 ? (
             <span className="inline-flex items-center gap-1 font-semibold text-lime-300"><Trophy className="h-3.5 w-3.5" /> Entrar na liga</span>
+          ) : (
+            <span className="text-zinc-400">Treine ou registre uma refeição para ganhar XP</span>
           )}
         </span>
         {!seq.ativoHoje && seq.atual > 0 && <span className="block text-[11px] font-medium text-amber-300/90">Faça algo hoje para manter a sequência</span>}

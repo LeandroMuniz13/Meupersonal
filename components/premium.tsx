@@ -172,7 +172,7 @@ export function PhotoRowCard({
       <div className="flex min-w-0 flex-1 items-center gap-3 p-4">
         <div className="min-w-0 flex-1 space-y-1">
           <p className="font-display text-base font-bold leading-snug text-white">{titulo}</p>
-          {subtitulo && <p className="line-clamp-2 text-xs text-zinc-400">{subtitulo}</p>}
+          {subtitulo && <p className="text-xs leading-snug text-zinc-400">{subtitulo}</p>}
           {metas && <div className="flex flex-wrap items-center gap-x-3 gap-y-1 pt-1">{metas}</div>}
         </div>
         {direita ?? (
