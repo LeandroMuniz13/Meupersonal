@@ -111,6 +111,9 @@ const itemRotina = {
   required: ["exercicio"]
 };
 
+/** teto de proteína de uma refeição planejada pelo agente (porção que dá para comer) */
+export const PROTEINA_MAX_REFEICAO = 55;
+
 export const FERRAMENTAS = [
   fn(
     "ver_estado",
@@ -493,6 +496,15 @@ export function executarFerramenta(nome: string, a: Record<string, unknown>, aco
       const proteina = itens.reduce((t, x) => t + x.proteina, 0);
       const titulo = String(a.titulo ?? "").trim().slice(0, 60) || itens.map((x) => x.nome).slice(0, 3).join(", ");
       const feita = a.feita === undefined ? undefined : bool(a.feita);
+      // refeição PLANEJADA (ainda não comida) não pode virar um "tapa-buraco" do dia:
+      // proteína demais ou prato muito maior que o previsto viram porções que ninguém come
+      if (!feita) {
+        const prevista = s.metas ? montarCardapio(s.metas.kcal, s.pref ?? undefined).find((r) => r.id === id)?.opcoes[0]?.kcal ?? 0 : 0;
+        if (proteina > PROTEINA_MAX_REFEICAO)
+          return falha(`Planejamento recusado: ${proteina} g de proteína numa refeição só (máximo ${PROTEINA_MAX_REFEICAO} g). Não tente compensar o dia inteiro em uma refeição. Monte com porções normais (ex.: 1 filé de frango de ~120–150 g ≈ 35–45 g de proteína) e, se ainda faltar proteína no dia, aceite fechar um pouco abaixo da meta hoje e diga isso com naturalidade, ou sugira um lanche simples (iogurte, ovos, whey se a pessoa usa).`);
+        if (prevista && kcal > prevista * 1.5 && kcal - prevista >= 200)
+          return falha(`Planejamento recusado: ${kcal} kcal contra ~${prevista} kcal previstas para ${NOME_REFEICAO[id]}. Planeje uma porção perto do previsto; compensar excesso do dia é COMER MENOS depois, nunca uma refeição maior.`);
+      }
       acoes.definirRefeicaoDia(id, { titulo, itens: itens.map(({ nome, qtd, kcal }) => ({ nome, qtd, kcal })), kcal, proteina }, feita);
       // refeição muito fora do recomendado: cobra sempre (sem o intervalo de 18 h da bronca do dia)
       let foraDoPlano = "";
