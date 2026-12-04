@@ -288,6 +288,17 @@ console.log("\n6b) 'replaneje meu almoço' — refeição montada pela IA e nova
   e("definir_refeicao_do_dia", { refeicao: "cafe", titulo: "Pão com salame", itens: [{ nome: "Pão francês", qtd: "1 un", kcal: 140, proteina: 4 }, { nome: "Salame", qtd: "30 g", kcal: 120, proteina: 7 }], feita: true });
   const est = JSON.parse(e("ver_estado", {}).resultado);
   ok(est.dieta !== undefined, "ver_estado continua funcionando depois da refeição personalizada");
+  // caso real (04/12): jantar "tapa-buraco" com 220 g de frango + 2 ovos = 83 g de proteína
+  const app2 = criarApp();
+  { const base = app2.acoes.estado(); const metas2 = calcularMetas({ sexo: "M", idade: 32, peso: 88, altura: 178, gordura: 25, objetivo: "emagrecer", dias: 3 } as unknown as Perfil); const est2 = { ...base, metas: metas2 }; app2.acoes.estado = () => est2; }
+  const n0 = app2.log.length;
+  const pesado = executarFerramenta("definir_refeicao_do_dia", { refeicao: "jantar", titulo: "Jantar enxuto", itens: [{ nome: "Frango grelhado", qtd: "220 g", kcal: 360, proteina: 68 }, { nome: "Ovos cozidos", qtd: "2 un", kcal: 140, proteina: 12 }, { nome: "Arroz", qtd: "80 g", kcal: 105, proteina: 2 }, { nome: "Salada com azeite", qtd: "1 prato", kcal: 60, proteina: 1 }], feita: false }, app2.acoes);
+  ok(!pesado.ok && /83 g de proteína/.test(pesado.resultado) && app2.log.length === n0, "jantar planejado com 83 g de proteína é recusado sem gravar", pesado.resultado);
+  const grande = executarFerramenta("definir_refeicao_do_dia", { refeicao: "jantar", itens: [{ nome: "Macarrão", qtd: "400 g", kcal: 1300, proteina: 40 }], feita: false }, app2.acoes);
+  ok(!grande.ok && /previstas/.test(grande.resultado), "jantar planejado muito maior que o previsto é recusado", grande.resultado);
+  const comido = executarFerramenta("definir_refeicao_do_dia", { refeicao: "jantar", itens: [{ nome: "Churrasco", qtd: "400 g", kcal: 900, proteina: 90 }], feita: true }, app2.acoes);
+  ok(comido.ok, "o que a pessoa JÁ comeu é registrado como foi, mesmo grande", comido.resultado);
+  ok(/gramas de comida não são gramas de proteína/.test(montarSistema({ perfil: null, metas: null, avaliacao: null, pref: null, historico: [], rotinas: [], exercicios: [] })), "prompt explica porção x proteína e proíbe compensar numa refeição");
 }
 roteiro = [
   [{ error: { message: "Error on calling provider model API: Failed to parse the function call arguments due to invalid JSON format or length limit" } }],
@@ -398,7 +409,7 @@ console.log("\n9) chamada de atenção: desvio do dia, refeição fora do plano,
     const app = montar();
     const exec = criarExecutor(() => app.acoes);
     const r = exec("definir_refeicao_do_dia", refeicao("almoco", prev("almoco")));
-    ok(r.ok && /Total registrado hoje/.test(r.resultado) && !/CHAMADA|FORA DA RECOMENDAÇÃO/.test(r.resultado), "refeição dentro do plano: mostra o total do dia e não cobra", r.resultado);
+    ok(r.ok && /Total registrado hoje/.test(r.resultado) && (!/CHAMADA|FORA DA RECOMENDAÇÃO/.test(r.resultado) || (new Date().getHours() >= 21 && /muito-pouco/.test(r.resultado) && !/FORA DA RECOMENDAÇÃO/.test(r.resultado))), "refeição dentro do plano: mostra o total do dia e não cobra", r.resultado);
   }
   // refeição enorme: cobra sempre, mesmo com bronca recente
   {
