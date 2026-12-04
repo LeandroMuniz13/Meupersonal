@@ -19,7 +19,7 @@ Atualizado em 2026-12-04. Documentação completa: `README.md`. Histórico detal
 ## Funcionalidades principais
 - Avaliação completa (14 etapas) ou rápida (7), retomável, com explicação dos dados; plano em fases; metas com piso 1.500/1.200 kcal; menores sempre em manutenção.
 - Início com card **Hoje** (check-in semanal, treino do dia, água, próxima refeição, "Comi outra coisa?" por texto/voz/foto, meta da semana) e card de Nível.
-- Treinos com **calendário semanal** (`lib/agenda.ts`, `components/Calendario.tsx`): faixa Seg–Dom com hoje, descanso e ✓ dos dias treinados; "Organizar" move/troca treinos de dia (`fitbio:agenda`, no backup; ignorado se o plano mudar). Início e card Hoje usam os dias escolhidos.
+- Treinos com **calendário semanal** (`lib/agenda.ts`, `components/Calendario.tsx`): faixa Seg–Dom com hoje, descanso e ✓ dos dias treinados; "Organizar" move/troca treinos de dia (`fitbio:agenda`, no backup; ignorado se o plano mudar). Início, card Hoje e o Personal (bloco "Semana de treino" no contexto, com hoje marcado) usam os dias escolhidos.
 - Treinos, biblioteca de ~215 exercícios, treino em andamento com cronômetro; Dieta com questionário e cardápio; Progresso; Perfil ("Jeito do Personal": Sem filtro, padrão, ou Gentil).
 - **Personal de IA** (`lib/ia.ts`, `lib/agente.ts`): 21 ferramentas, laço de até 10 passos, Desfazer, confirmação para apagar, escopo só treino/nutrição. Mensagens dos botões: REGISTRO RÁPIDO, AJUSTE DE QUANTIDADE ("Muito pra mim?" na Dieta) e check-in.
 - Gamificação: XP pelos registros, níveis, sequência, 12 conquistas, liga semanal opcional, desafios com amigos por código/link no WhatsApp.

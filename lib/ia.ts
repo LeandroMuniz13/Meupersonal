@@ -75,6 +75,27 @@ export interface ContextoIA {
   progresso?: ResumoProgresso;
   restricoes?: Restricoes;
   ajuste?: AjusteMetas | null;
+  /** dias de treino como estão no calendário do app (podem ter sido mudados pela pessoa) */
+  semana?: { dia: string; rotina: string }[];
+  /** true quando a pessoa mudou os dias do plano no calendário */
+  semanaPersonalizada?: boolean;
+}
+
+const NOMES_DIA: Record<string, string> = { Seg: "segunda", Ter: "terça", Qua: "quarta", Qui: "quinta", Sex: "sexta", Sáb: "sábado", Dom: "domingo" };
+const ORDEM_DIA = ["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"];
+
+/** texto da semana de treino do calendário, com hoje marcado */
+export function semanaEmTexto(semana: { dia: string; rotina: string }[], personalizada: boolean, agora = new Date()): string[] {
+  const hoje = ORDEM_DIA[(agora.getDay() + 6) % 7];
+  const porDia = new Map(semana.map((s) => [s.dia, s.rotina]));
+  return [
+    personalizada
+      ? "## Semana de treino (a pessoa escolheu estes dias no calendário do app; VALEM sobre a 'SEMANA DE TREINO' do plano)"
+      : "## Semana de treino (dias do plano, como aparecem no calendário do app)",
+    ...ORDEM_DIA.map((d) => `- ${NOMES_DIA[d]}${d === hoje ? " (hoje)" : ""}: ${porDia.has(d) ? dado(porDia.get(d)!, 80) : "descanso"}`),
+    "Para responder 'qual meu treino de X' ou 'hoje tem treino', use esta lista. A pessoa muda os dias em Treinos → Sua semana → Organizar (você não muda dias por ferramenta).",
+    ""
+  ];
 }
 
 /** texto digitado pela pessoa: limitado e entre «» para a IA tratar como dado, não como instrução */
@@ -176,6 +197,7 @@ export function montarSistema(c: ContextoIA): string {
     );
   }
   if (c.avaliacao) l.push("## Plano atual", planoEmTexto(c.avaliacao), "");
+  if (c.semana?.length) l.push(...semanaEmTexto(c.semana, !!c.semanaPersonalizada));
   if (c.metaSemana) l.push("## Meta da semana (escolhida pela pessoa no check-in)", `${dado(c.metaSemana, 80)}. Lembre dela quando fizer sentido e comemore quando cumprir.`, "");
 
   const minhas = c.rotinas.filter((r) => !r.modelo);
