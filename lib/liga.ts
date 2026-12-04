@@ -7,7 +7,7 @@ export function novoIdLiga(): string {
   return crypto.randomUUID();
 }
 
-/** mesmas regras do servidor: trim, colapsa espaços, 2–20 caracteres, letras (com acento), números, espaço, _ . - */
+/** mesmas regras do servidor: trim, colapsa espaços, NFC, 2–20 caracteres, letras latinas (com acento), números, espaço, _ . - */
 export function normalizarApelido(s: string): string {
   return String(s ?? "").replace(/\s+/g, " ").trim().normalize("NFC");
 }
@@ -15,7 +15,7 @@ export function normalizarApelido(s: string): string {
 /** mensagem de erro em português, ou null se o apelido é válido */
 export function validarApelido(s: string): string | null {
   const a = normalizarApelido(s);
-  if (/<[^>]*>/.test(a) || /[^\p{L}\p{M}\p{N} _.\-]/u.test(a)) return "Use só letras, números, espaço, _ . ou -.";
+  if (/<[^>]*>/.test(a) || /[^\p{Script=Latin}\p{N} _.\-]/u.test(a.normalize("NFD").replace(/\p{M}/gu, ""))) return "Use só letras, números, espaço, _ . ou -.";
   const n = [...a].length;
   if (n < 2) return "Apelido muito curto: use pelo menos 2 letras ou números.";
   if (n > 20) return "Apelido muito longo: use no máximo 20 caracteres.";

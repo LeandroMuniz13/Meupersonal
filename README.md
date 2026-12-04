@@ -36,7 +36,7 @@ Desenvolvido por Leandro Muniz.
 
 | Aba | Recursos |
 | --- | --- |
-| **Início** | Treino de hoje, metas do dia, plano da semana, atalhos, aviso de backup, botão "Replanejar com a IA" |
+| **Início** | Card **Hoje** no topo (treino do dia a um toque, +1 copo de água, próxima refeição com "Comi", registro rápido e meta da semana), check-in semanal, plano da semana, atalhos, aviso de backup, botão "Replanejar com a IA" |
 | **Treinos** | Rotinas (prontas e personalizadas), Skills de calistenia e Biblioteca. Treino em andamento com cronômetro circular de descanso, checklist de séries, carga × reps e "última vez" |
 | **Biblioteca** | ~215 exercícios curados, nomes e passo a passo em português, filtro por mapa do corpo e chips de músculo, nível, equipamento e favoritos. Detalhe com abas Como fazer / Músculos / Dicas e ilustrações animadas |
 | **Dieta** | Metas de kcal, proteína, carbo, gordura e água. Questionário (tipo de dieta, grupos que evita, alimentos que não come em texto livre, 3/4/5 refeições, whey). Cardápio com comida de verdade, opções por refeição, água e refeições feitas |
@@ -47,6 +47,12 @@ Desenvolvido por Leandro Muniz.
 **Avaliação física (~3 min):** sexo, idade, peso, altura, objetivo, % de gordura (fotos de referência ou fita métrica), meta de gordura, local, dias por semana, experiência, testes (flexões, barras, agachamentos, prancha) e lesões. Gera nível, metas e um plano em 4 fases (8 a 52 semanas) com reavaliações a cada 4 semanas. Duas formas: **completa** (14 etapas, ~3 min) ou **rápida** (7 etapas, ~1 min: dados, objetivo, gordura, meta, local, dias e lesões; experiência e testes assumem iniciante, com aviso). O andamento fica salvo para continuar depois. Cada dado pedido tem a explicação do porquê, inclusive o sexo biológico usado na fórmula.
 
 **Antes da avaliação:** Dieta e Progresso mostram uma prévia com valores de exemplo; em Treinos a avaliação é o destaque principal. Cards de treino mostram duração, intensidade (com legenda Leve/Moderado/Intenso), nº de exercícios e equipamento. O chat mostra 4 sugestões conforme a fase da pessoa e o resto em "Mais sugestões". Se a biblioteca não carregar, aparece "Tentar de novo".
+
+**Registro rápido de refeição** (`components/RegistroRefeicao.tsx`): pelo card Hoje ou pela Dieta. A pessoa escreve ou dita ("almocei arroz, feijão e bife"; ditado do navegador em pt-BR) e pode juntar uma foto (reduzida para 768 px). O app já sugere a refeição pelo horário e manda tudo ao Personal, que estima calorias e proteína, marca a refeição e responde em 1–2 frases com quanto falta no dia. A foto vai só na mensagem atual: não fica salva no chat nem no backup.
+
+**Check-in semanal** (`lib/checkin.ts`, `components/Hoje.tsx`): na primeira abertura da semana (seg–dom), um aviso no card Hoje mostra o resumo da semana anterior (treinos, dias de dieta completa, dias com registro, água, peso médio e se cumpriu a meta passada). A pessoa escolhe UMA meta entre 3–4 sugestões (um passo acima do que fez) e pode pedir análise ao Personal. O progresso da meta aparece no card Hoje e vai no contexto da IA.
+
+**Desafios com amigos** (`lib/desafios.ts`, `components/Desafios.tsx`, estilo GymRats): em Nível e conquistas → Desafios com amigos. Cria-se um desafio (nome, quem ganha: dias ativos, treinos ou XP; 7/14/21/30 dias) e ele gera um código de 6 letras e um link `…/Meupersonal/?desafio=CODIGO`, compartilhado pelo WhatsApp. Quem abre o link escolhe um apelido e entra. O placar é calculado no aparelho a partir do XP (sem o bônus de sequência) e sincroniza sozinho, no máximo 1 vez por minuto.
 
 **Visual:** tema escuro com destaque verde-limão, cards com foto, abas em pílula, botões redondos. Componentes em `components/premium.tsx`.
 
@@ -121,7 +127,9 @@ O XP é **recalculado a partir dos registros** (treinos, refeições, água, pes
 - **Liga semanal:** é opcional e usa só apelido. Roda no mesmo Worker do Personal (`POST /liga`, Durable Object `Liga` em SQLite, plano grátis).
   - Divisões: Bronze, Prata, Ouro, Safira e Diamante. Na virada da semana (seg–dom, horário de Brasília), os 20% do topo sobem e os 20% do fim descem, assim como quem fez 0 XP.
   - O servidor guarda só um id aleatório, o apelido, a divisão e o XP da semana. Ele recusa mais de 2.500 XP por semana e nunca diminui o XP já gravado.
-- **Testes:** `npx tsx scripts/teste-xp.mts` (3.068 verificações). O servidor da liga foi testado com `wrangler dev`, incluindo as viradas de semana com promoção e rebaixamento.
+- **Desafios** (mesmo DO `Liga`, tabelas `desafios` e `membros`): no máximo 5 ativos por criador, 10 criados por rede por dia, 50 pessoas por desafio e 10 desafios por pessoa. O placar nunca diminui e tem teto (XP 600/dia, treinos 2/dia, dias ativos ≤ dias corridos). Só quem entrou pelo código aparece no ranking; ids nunca saem do servidor. Desafios somem 30 dias depois do fim, e sair da liga apaga a pessoa dos desafios.
+- **Foto no Personal:** no máximo 1 imagem JPEG/PNG/WebP em base64, só na última mensagem e sempre com texto; corpo até ~600 KB. Cota própria: 20 fotos por rede por dia e 300 no app inteiro (`COTA_FOTO_DIA`, `COTA_FOTO_GLOBAL_DIA`).
+- **Testes:** `npx tsx scripts/teste-xp.mts` (3.068 verificações) e `npx tsx scripts/teste-novidades.mts` (30 verificações de check-in, registro rápido e placar dos desafios). O servidor da liga foi testado com `wrangler dev`, incluindo as viradas de semana com promoção e rebaixamento.
 
 ### Chamada de atenção ("verdade na cara")
 - Ao registrar uma refeição, o Personal recebe o **total do dia**. O app (`lib/feedback.ts`) libera uma cobrança quando o dia passa de 115% da meta, quando a pessoa comeu menos de 55% da meta até as 19h (só se estiver registrando), quando a proteína está abaixo de 50% até a noite, ou quando a dieta foi seguida menos de 50% na semana. Essa cobrança do dia sai no máximo uma vez a cada 18 h.

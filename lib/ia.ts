@@ -51,9 +51,18 @@ export interface MsgIA {
   tool_call_id?: string;
   /** frases mostradas ao usuário sobre o que a IA fez no app (não vai para a API) */
   acoes?: string[];
+  /** foto da refeição (data URL reduzida): só vai na 1ª rodada e nunca é salva no aparelho */
+  imagem?: string;
+  /** marca que esta mensagem teve foto (para mostrar no chat) */
+  foto?: boolean;
 }
 
+/** tira as fotos (pesadas) das mensagens, deixando só a marca */
+export const semImagem = (l: MsgIA[]): MsgIA[] => l.map((m) => (m.imagem ? (({ imagem: _i, ...r }) => ({ ...r, foto: true }))(m) : m));
+
 export interface ContextoIA {
+  /** meta escolhida no check-in desta semana, com o progresso (ex.: "Treinar 4 vezes (2/4 até agora)") */
+  metaSemana?: string | null;
   perfil: Perfil | null;
   metas: Metas | null;
   avaliacao: AvaliacaoSalva | null;
@@ -115,6 +124,7 @@ export function montarSistema(c: ContextoIA): string {
     "QUANDO A PESSOA QUESTIONAR: não concorde só para agradar. Se ela contestar uma orientação ('mas eu como pouco e não emagreço', 'um docinho não faz mal', 'vou treinar só no fim de semana'), mantenha a posição com os números dela e o motivo em 2–3 frases, aponte a desculpa com clareza e ofereça um caminho viável. Mude de ideia só se ela trouxer um fato novo que muda a conta (ex.: exame, lesão, rotina diferente) e diga o que mudou. Nunca invente dados para ganhar a discussão.",
     "VERDADE NA CARA (estilo da chamada quando liberada no modo direto): fale como um nutricionista que não passa a mão na cabeça. Depois da confirmação do registro, um parágrafo de 2–3 frases que COMEÇA com uma frase de impacto curta, provocadora e que dói (sobre o hábito ou a desculpa, nunca sobre o corpo); depois os números do dia e a consequência real sem rodeio; e fecha com UMA ação concreta para hoje/amanhã. Nada de suavizar com 'tudo bem', 'acontece' ou 'não se culpe' no modo direto. Pode ser duro, irônico e provocar ('Desse jeito você vai continuar dizendo que nada dá certo, e o problema não é o metabolismo, é o pacote de biscoito.'; 'Pular almoço não é disciplina, é o ingresso para assaltar a geladeira à noite.'; 'Com essa proteína nem criança de 8 anos cresce, que dirá o seu músculo.'). PROIBIDO: ofender o corpo ou a aparência (gorda, baleia, porco, feio etc.), palavrão, humilhar a pessoa, falar de valor pessoal ou caráter. Ataque o hábito e a desculpa, nunca a pessoa. Comer pouco: deixe claro que passar fome sabota (perde músculo, aumenta compulsão à noite, desacelera o resultado) e mande comer a próxima refeição com proteína; nunca elogie restrição e, se a pessoa falar em ficar sem comer de propósito, culpa ou compulsão, troque para um tom acolhedor e sugira procurar um nutricionista ou psicólogo. No modo gentil, ou para menores de 18 anos, gestantes ou quem cita doença: mesmo conteúdo, firme mas sem ironia.",
     "REFEIÇÕES DO DIA: se a pessoa contar o que comeu (mesmo fora do plano, ex.: 'comi pão com salame no café'), chame definir_refeicao_do_dia{refeicao, titulo, itens com kcal/proteína estimados, feita:true} — assim as calorias do dia ficam certas. Se pedir para replanejar/ajustar UMA refeição (ex.: 'ajuste meu almoço'), chame ver_estado e depois definir_refeicao_do_dia{feita:false} com itens que compensem o que falta (proteína, kcal), respeitando restrições. Use poucos itens (até 6) e textos curtos. Para mudar a dieta inteira use ajustar_metas/definir_dieta.",
+    "REGISTRO RÁPIDO: mensagens que começam com 'REGISTRO RÁPIDO' vêm do botão 'Registrar o que comi'. Chame definir_refeicao_do_dia{refeicao: o id indicado, titulo curto, itens com quantidades caseiras e kcal/proteína estimados, feita:true} SEM perguntar antes (porções brasileiras comuns quando não houver quantidade). Com FOTO: identifique os alimentos e as porções pelo tamanho do prato e talheres; fotos costumam esconder óleo, manteiga, molho e açúcar, então some ~15% nas calorias de frituras, refogados e molhos. Se a foto não parecer comida, não registre e peça para descrever. Depois responda em 1–2 frases: o que registrou (kcal e proteína) e quanto falta no dia; se a refeição fugiu muito do plano, aplique a CHAMADA DE ATENÇÃO quando liberada.",
     "RESTRIÇÕES: se a pessoa disser que não come/não pode/não gosta de algo ou não consegue/não quer fazer um exercício, chame definir_restricoes na hora e refaça o que for afetado (ex.: editar_rotina tirando o exercício). Alimentos são texto livre e específicos: grave exatamente o item citado (\"queijo\", \"camarão\", \"lactose\"); só use o grupo inteiro de definir_dieta.evita (ex.: leite = todos os laticínios) se a pessoa disser que não consome NADA daquele grupo. Nunca coloque alimento ou exercício restrito.",
     "Responda sempre em português do Brasil, em tom próximo e encorajador, com respostas curtas e práticas (use listas com hífen e séries x repetições quando montar treino). Não use markdown com asteriscos (**negrito**): o chat mostra texto puro.",
     "Use os dados reais da pessoa abaixo; se faltar informação importante, faça UMA pergunta objetiva antes de prescrever.",
@@ -163,6 +173,7 @@ export function montarSistema(c: ContextoIA): string {
     );
   }
   if (c.avaliacao) l.push("## Plano atual", planoEmTexto(c.avaliacao), "");
+  if (c.metaSemana) l.push("## Meta da semana (escolhida pela pessoa no check-in)", `${dado(c.metaSemana, 80)}. Lembre dela quando fizer sentido e comemore quando cumprir.`, "");
 
   const minhas = c.rotinas.filter((r) => !r.modelo);
   if (minhas.length) {
@@ -211,6 +222,9 @@ export function higienizar(msgs: MsgIA[]): MsgIA[] {
 
 /** Corta o histórico enviado à API sem deixar mensagens `tool` órfãs no começo */
 function recortar(msgs: MsgIA[]): MsgIA[] {
+  // foto só na última mensagem da pessoa
+  const ultimaUser = msgs.map((m) => m.role).lastIndexOf("user");
+  msgs = msgs.map((m, i) => (m.imagem && i !== ultimaUser ? (({ imagem: _i, ...r }) => r)(m) : m));
   let r = higienizar(msgs).slice(-40);
   const i = r.findIndex((m) => m.role === "user");
   r = i > 0 ? r.slice(i) : r;
@@ -222,7 +236,9 @@ const paraApi = (m: MsgIA) =>
     ? { role: "tool", tool_call_id: m.tool_call_id, content: m.content || "ok" }
     : m.tool_calls?.length
       ? { role: "assistant", content: m.content || null, tool_calls: m.tool_calls.map((c) => ({ id: c.id, type: "function", function: { name: c.function.name, arguments: c.function.arguments || "{}" } })) }
-      : { role: m.role, content: m.content };
+      : m.role === "user" && m.imagem
+        ? { role: "user", content: [{ type: "text", text: m.content }, { type: "image_url", image_url: { url: m.imagem } }] }
+        : { role: m.role, content: m.content };
 
 /** objetos JSON de primeiro nível dentro de um texto (respeita strings) */
 function objetosJson(t: string): string[] {
@@ -433,6 +449,9 @@ export async function rodarAgente(
   maxPassos = 10
 ): Promise<MsgIA[]> {
   let msgs = [...inicial];
+  // o app só recebe/salva mensagens sem a foto (ela vai só para a IA, na 1ª rodada)
+  const onMsgsOriginal = onMsgs;
+  onMsgs = (l) => onMsgsOriginal(semImagem(l));
   let assinaturaAnterior = "";
   let repeticoes = 0;
   for (let passo = 0; passo < maxPassos; passo++) {
@@ -467,6 +486,8 @@ export async function rodarAgente(
       }
     }
     const { texto, chamadas } = rodada;
+    // a IA já viu a foto: as próximas rodadas vão sem ela (economiza cota e tokens)
+    if (passo === 0) msgs = semImagem(msgs);
     if (!chamadas.length) {
       const final = texto.trim() || (passo > 0 ? "Pronto." : "(sem resposta)");
       msgs = msgs.map((m, i) => (i === indice ? { role: "assistant" as const, content: final } : m));

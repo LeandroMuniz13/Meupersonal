@@ -1,12 +1,12 @@
 "use client";
 
 import { FERRAMENTAS, criarExecutor, type Acoes } from "@/lib/agente";
-import { configPadrao, rodarAgente, ErroIA, montarSistema, MODELOS_IA, type ConfigIA, type ContextoIA, type MsgIA } from "@/lib/ia";
+import { configPadrao, rodarAgente, ErroIA, montarSistema, MODELOS_IA, semImagem, type ConfigIA, type ContextoIA, type MsgIA } from "@/lib/ia";
 import { useStored } from "@/lib/store";
 import { cn } from "@/lib/utils";
 import { fotoTreino } from "@/lib/fotosApp";
 import { duracaoRotina } from "@/lib/musculos";
-import { Bot, CalendarDays, Clock, Dumbbell, Loader2, Wand2, Send, Settings2, Square, Trash2, Undo2 } from "lucide-react";
+import { Bot, Camera, CalendarDays, Clock, Dumbbell, Loader2, Wand2, Send, Settings2, Square, Trash2, Undo2 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Foto, MetaChip, PlayIcon, RoundAction } from "./premium";
 
@@ -42,7 +42,7 @@ export interface PontoRestauracao {
 }
 
 /** Chat com a IA que age como personal trainer, usando os dados do app como contexto */
-export function PersonalIA({ contexto, acoes, pedido, ponto }: { contexto: ContextoIA; acoes: Acoes; pedido?: { texto: string; n: number } | null; ponto?: PontoRestauracao }) {
+export function PersonalIA({ contexto, acoes, pedido, ponto }: { contexto: ContextoIA; acoes: Acoes; pedido?: { texto: string; n: number; imagem?: string } | null; ponto?: PontoRestauracao }) {
   const [cfg, setCfg, cfgPronta] = useStored<ConfigIA>("fitbio:ia", configPadrao);
   const [msgs, setMsgs] = useStored<MsgIA[]>("fitbio:ia-chat", []);
   // versões antigas guardavam a chave da HashIA aqui; hoje ela fica só no servidor: apaga o resto
@@ -72,7 +72,7 @@ export function PersonalIA({ contexto, acoes, pedido, ponto }: { contexto: Conte
 
   const sistema = useMemo(() => montarSistema(contexto), [contexto]);
 
-  async function enviar(conteudo: string) {
+  async function enviar(conteudo: string, imagem?: string) {
     const t = conteudo.trim();
     if (!t || gerando) return;
     setErro(null);
@@ -81,8 +81,8 @@ export function PersonalIA({ contexto, acoes, pedido, ponto }: { contexto: Conte
     const antes = ponto?.salvar();
     let mudou = false;
     const executar = criarExecutor(() => acoesRef.current);
-    const historico: MsgIA[] = [...msgs, { role: "user", content: t }];
-    setMsgs(historico);
+    const historico: MsgIA[] = [...msgs, { role: "user", content: t, ...(imagem ? { imagem } : {}) }];
+    setMsgs(semImagem(historico));
     setGerando(true);
     const ctrl = new AbortController();
     abortar.current = ctrl;
@@ -126,7 +126,7 @@ export function PersonalIA({ contexto, acoes, pedido, ponto }: { contexto: Conte
     // se a IA estiver ocupada, o pedido espera terminar (não se perde)
     if (pedido && pedido.n !== ultimoPedido.current && cfgPronta && !gerando) {
       ultimoPedido.current = pedido.n;
-      void enviar(pedido.texto);
+      void enviar(pedido.texto, pedido.imagem);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pedido, cfgPronta, gerando]);
@@ -260,6 +260,7 @@ export function PersonalIA({ contexto, acoes, pedido, ponto }: { contexto: Conte
           m.role === "tool" ? null : m.role === "user" ? (
             <div key={i} className="flex justify-end">
               <div className="max-w-[82%] whitespace-pre-wrap rounded-[22px] rounded-br-md bg-lime-400 px-4 py-3 text-sm font-medium leading-relaxed text-zinc-950">
+                {m.foto && <span className="mb-1 flex items-center gap-1.5 text-xs font-bold text-zinc-950/70"><Camera className="h-3.5 w-3.5" /> Foto da refeição</span>}
                 {m.content}
               </div>
             </div>

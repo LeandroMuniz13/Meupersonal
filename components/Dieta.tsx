@@ -4,7 +4,7 @@ import { dicasDieta, montarCardapio, opcaoEscolhida, type Metas, type Preferenci
 import type { DiaDieta, Perfil } from "@/lib/types";
 import { fotoApp, fotoPrato } from "@/lib/fotosApp";
 import { cn } from "@/lib/utils";
-import { Beef, Check, Droplets, Flame, Info, Minus, Plus, Salad, SlidersHorizontal, Sparkles } from "lucide-react";
+import { Beef, Check, Droplets, Flame, Info, Mic, Minus, Plus, Salad, SlidersHorizontal, Sparkles } from "lucide-react";
 import { useMemo, useState, type Dispatch, type SetStateAction } from "react";
 import { DietaQuestionario } from "./DietaQuestionario";
 import { Card } from "./ui";
@@ -18,9 +18,11 @@ interface Props {
   onAvaliar: () => void;
   pref: PreferenciasDieta | null;
   setPref: (p: PreferenciasDieta) => void;
+  /** abre o registro rápido (texto, voz ou foto) */
+  onRegistrar?: () => void;
 }
 
-export function Dieta({ perfil, metas, dia, setDia, onAvaliar, pref, setPref }: Props) {
+export function Dieta({ perfil, metas, dia, setDia, onAvaliar, pref, setPref, onRegistrar }: Props) {
   const [editando, setEditando] = useState(false);
   const cardapio = useMemo(() => (metas ? montarCardapio(metas.kcal, pref ?? undefined) : []), [metas, pref]);
 
@@ -109,6 +111,12 @@ export function Dieta({ perfil, metas, dia, setDia, onAvaliar, pref, setPref }: 
           <div className="h-full rounded-full bg-lime-400 transition-all" style={{ width: `${pct}%` }} />
         </div>
       </PhotoHero>
+
+      {onRegistrar && (
+        <button onClick={onRegistrar} className="flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-lime-400 font-bold text-zinc-950 shadow-[0_10px_30px_-12px] shadow-lime-400/70 transition hover:bg-lime-300 active:scale-[0.99]">
+          <Mic className="h-4 w-4" /> Registrar o que comi (texto, voz ou foto)
+        </button>
+      )}
 
       {/* Macros */}
       <section className="space-y-3">

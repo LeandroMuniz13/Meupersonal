@@ -91,7 +91,15 @@ export function Modal({
   return (
     <div className="fixed inset-0 z-[60] !mt-0 overflow-y-auto bg-black/75 backdrop-blur-sm animate-fade-in" onClick={onClose}>
       <div
-        className={cn(
+        role="dialog"
+        aria-modal="true"
+        aria-label={typeof title === "string" ? title : undefined}
+        tabIndex={-1}
+        ref={(el) => {
+          // leva o foco para dentro do diálogo ao abrir (leitor de tela e teclado)
+          if (el && !el.contains(document.activeElement)) el.focus({ preventScroll: true });
+        }}
+        className={cn("outline-none",
           "relative mx-auto min-h-full w-full bg-[#0c0c0f] animate-slide-up sm:my-6 sm:min-h-0 sm:rounded-3xl sm:border sm:border-zinc-800",
           wide ? "max-w-5xl" : "max-w-xl"
         )}
@@ -99,7 +107,7 @@ export function Modal({
       >
         <div className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-zinc-900 bg-[#0c0c0f]/95 px-4 pb-3 pt-[calc(0.75rem+env(safe-area-inset-top))] backdrop-blur sm:rounded-t-3xl sm:pt-3">
           <div className="line-clamp-2 min-w-0 font-display text-base font-semibold leading-snug text-zinc-100">{title}</div>
-          <Button variant="ghost" size="icon" onClick={onClose} aria-label="Fechar">
+          <Button variant="ghost" size="icon" onClick={onClose} aria-label="Fechar" className="h-11 w-11">
             <X className="h-5 w-5" />
           </Button>
         </div>

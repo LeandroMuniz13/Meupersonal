@@ -36,11 +36,13 @@ interface Props {
   backupAntigo?: boolean;
   /** card de nível/XP mostrado logo abaixo do hero */
   cardNivel?: ReactNode;
+  /** card "Hoje" (treino, água, refeição, meta da semana) mostrado no topo quando há perfil */
+  cardHoje?: ReactNode;
 }
 
 const diaHoje = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"][new Date().getDay()];
 
-export function Inicio({ perfil, rec, metas, proj, mapa, dia, pesagens, fotos, historico, onAvaliar, avaliacao, onVerPlano, onIniciar, onVerTreino, irPara, progresso, onReplanejar, pref, backupAntigo, cardNivel }: Props) {
+export function Inicio({ perfil, rec, metas, proj, mapa, dia, pesagens, fotos, historico, onAvaliar, avaliacao, onVerPlano, onIniciar, onVerTreino, irPara, progresso, onReplanejar, pref, backupAntigo, cardNivel, cardHoje }: Props) {
   const hoje = rec?.agenda.find((a) => a.dia === diaHoje)?.rotina ?? null;
   const proximo = rec && !hoje ? rec.agenda[0]?.rotina : null;
   const treinoCard = hoje ?? proximo;
@@ -60,8 +62,10 @@ export function Inicio({ perfil, rec, metas, proj, mapa, dia, pesagens, fotos, h
 
   return (
     <div className="space-y-7">
+      {/* quem já tem perfil vê primeiro o que fazer hoje; o slogan vira uma faixa menor */}
+      {cardHoje}
       {/* Hero com foto */}
-      <PhotoHero foto={fotoApp("hero_inicio", 1000)} altura="min-h-[400px] sm:min-h-[440px]" className="grid">
+      <PhotoHero foto={fotoApp("hero_inicio", 1000)} altura={perfil ? "min-h-[230px] sm:min-h-[260px]" : "min-h-[400px] sm:min-h-[440px]"} className="grid">
         <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-lime-400">Seu treino · Sua dieta · Seu resultado</p>
         <h1 className="mt-2 text-4xl font-bold leading-[1.12] tracking-[-0.02em] text-white sm:text-5xl">
           Mais forte.
