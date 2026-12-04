@@ -6,7 +6,7 @@
  * Desenvolvido por Leandro Muniz.
  */
 import { cn } from "@/lib/utils";
-import { ChevronRight, Play } from "lucide-react";
+import { ChevronRight, Play, UtensilsCrossed } from "lucide-react";
 import type { ButtonHTMLAttributes, ReactNode } from "react";
 
 /** Filtros em pílula (ex.: Todos / Força / HIIT / Mobilidade). Rola na horizontal no celular. */
@@ -114,9 +114,14 @@ export function SectionHeader({ titulo, acao, onAcao }: { titulo: string; acao?:
 }
 
 /** Imagem com fallback elegante (degradê) quando a foto não carrega. */
-export function Foto({ src, alt, className }: { src?: string; alt: string; className?: string }) {
+export function Foto({ src, alt, className, vazio }: { src?: string; alt: string; className?: string; vazio?: boolean }) {
   return (
     <div className={cn("relative overflow-hidden bg-gradient-to-br from-zinc-800 via-zinc-900 to-zinc-950", className)}>
+      {!src && vazio && (
+        <span aria-hidden className="absolute inset-0 grid place-items-center text-lime-400/70">
+          <UtensilsCrossed className="h-9 w-9" strokeWidth={1.5} />
+        </span>
+      )}
       {src && (
         // eslint-disable-next-line @next/next/no-img-element
         <img

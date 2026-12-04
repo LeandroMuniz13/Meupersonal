@@ -29,6 +29,28 @@ const FOTOS: Record<string, string> = {
   lanche_sanduiche: "https://images.unsplash.com/photo-1539252554453-80ab65ce3586",
   jantar_peixe_legumes: "https://images.unsplash.com/photo-1519708227418-c8fd9a32b7a2",
   jantar_omelete_arroz: "https://images.unsplash.com/photo-1510693206972-df098062cb71",
+  // Pratos avulsos: usados quando o Personal monta uma refeição ou a pessoa registra o que comeu
+  prato_pizza: "https://images.unsplash.com/photo-1565299624946-b28f40a0ae38",
+  prato_hamburguer: "https://images.unsplash.com/photo-1568901346375-23c9450c58cd",
+  prato_lasanha: "https://images.unsplash.com/photo-1709429790175-b02bb1b19207",
+  prato_massa: "https://images.unsplash.com/photo-1622973536968-3ead9e780960",
+  prato_sushi: "https://images.unsplash.com/photo-1579871494447-9811cf80d66c",
+  prato_acai: "https://images.unsplash.com/photo-1627308594190-a057cd4bfac8",
+  prato_frango: "https://images.unsplash.com/photo-1598515214211-89d3c73ae83b",
+  prato_salada: "https://images.unsplash.com/photo-1512621776951-a57141f2eefd",
+  prato_sopa: "https://images.unsplash.com/photo-1476718406336-bb5a9690ee2a",
+  prato_carne: "https://images.unsplash.com/photo-1600891964092-4316c288032e",
+  prato_salmao: "https://images.unsplash.com/photo-1771384552858-feb0574f958d",
+  prato_tofu: "https://images.unsplash.com/photo-1596352670192-5a95e357df7b",
+  prato_frutas: "https://images.unsplash.com/photo-1519996529931-28324d5a630e",
+  prato_aveia: "https://images.unsplash.com/photo-1571748982800-fa51082c2224",
+  prato_whey: "https://images.unsplash.com/photo-1693996045300-521e9d08cabc",
+  prato_wrap: "https://images.unsplash.com/photo-1646530208887-8a791bff4701",
+  prato_panqueca: "https://images.unsplash.com/photo-1528207776546-365bb710ee93",
+  prato_doce: "https://images.unsplash.com/photo-1517427294546-5aa121f68e8a",
+  prato_banana: "https://images.unsplash.com/photo-1571771894821-ce9b6c11b08e",
+  prato_cafe: "https://images.unsplash.com/photo-1610632380989-680fe40816c6",
+  prato_ovo: "https://images.unsplash.com/photo-1610328466269-1f36faad83c1",
 };
 
 export const CREDITO_FOTOS = "Fotos: Unsplash";
@@ -79,5 +101,63 @@ const porRefeicao: Record<string, [string, string]> = {
 
 export function fotoRefeicao(refeicaoId: string, opcao: number, largura = 300): string | undefined {
   const c = porRefeicao[refeicaoId]?.[opcao];
+  return c ? fotoApp(c, largura) : undefined;
+}
+
+const norm = (t: string) => t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+
+/**
+ * Regras na ordem de prioridade: o prato principal vem antes do acompanhamento
+ * (ex.: "Tapioca com banana" é tapioca, "Fruta e castanhas" é castanhas, "Ovos e pão" é café com ovos).
+ */
+const REGRAS: [RegExp, string][] = [
+  [/pao de queijo/, ""], // sem foto fiel: melhor o ícone que um sanduíche
+  [/pizza/, "prato_pizza"],
+  [/hamburg|burger|\bx-/, "prato_hamburguer"],
+  [/lasanha/, "prato_lasanha"],
+  [/sushi|temaki|sashimi|japones|poke/, "prato_sushi"],
+  [/macarr|espaguete|massa|talharim|nhoque|penne|parafuso|miojo/, "prato_massa"],
+  [/acai/, "prato_acai"],
+  [/sopa|caldo|creme de/, "prato_sopa"],
+  [/salmao/, "prato_salmao"],
+  [/peixe|tilapia|atum|merluza|sardinha|pescada/, "jantar_peixe_legumes"],
+  [/omelete|omelet/, "jantar_omelete_arroz"],
+  [/frango|peito de|galinha|sobrecoxa/, "prato_frango"],
+  [/(carne|bife|patinho|alcatra|file mignon|picanha|churrasco|costela|maminha).*batata|batata.*(carne|bife|patinho)/, "almoco_carne_batata_doce"],
+  [/carne|bife|patinho|alcatra|file mignon|picanha|churrasco|costela|maminha|acem|linguica|calabresa/, "prato_carne"],
+  [/feijoada|arroz.*feijao|feijao.*arroz|prato brasileiro|prato feito|\bpf\b|marmita/, "almoco_prato_brasileiro"],
+  [/tofu/, "prato_tofu"],
+  [/tapioca|crepioca|wrap|burrito|rap10|tortilha/, "prato_wrap"],
+  [/panqueca/, "prato_panqueca"],
+  [/ovo.*pao|pao.*ovo/, "cafe_ovos_pao"],
+  [/sanduiche|\bpao\b|torrada|misto|bauru/, "lanche_sanduiche"],
+  [/iogurte.*(aveia|granola)|(aveia|granola).*iogurte/, "cafe_iogurte_aveia"],
+  [/iogurte|coalhada|kefir/, "lanche_iogurte_proteico"],
+  [/aveia|mingau|granola|cereal/, "prato_aveia"],
+  [/whey|shake|vitamina|proteina em po/, "prato_whey"],
+  [/ovo/, "prato_ovo"],
+  [/salada|legumes|verduras/, "prato_salada"],
+  [/bolo|chocolate|doce|brigadeiro|sorvete|pudim|biscoito|bolacha/, "prato_doce"],
+  [/queijo|requeijao|ricota/, "lanche_queijo_fruta"],
+  [/castanha|amendoim|nozes|amendoa|mix de/, "lanche_fruta_castanhas"],
+  [/banana/, "prato_banana"],
+  [/fruta|maca|mamao|morango|uva|melao|melancia|abacaxi|manga|laranja|pera|kiwi/, "prato_frutas"],
+  [/cafe|cappuccino|expresso/, "prato_cafe"],
+];
+
+/** Chave da foto que mostra o prato descrito, ou undefined se nenhum alimento for reconhecido. */
+export function chaveFotoPrato(titulo: string, itens: string[] = []): string | undefined {
+  for (const texto of [titulo, itens.join(" ")]) {
+    const t = norm(texto);
+    if (!t.trim()) continue;
+    const r = REGRAS.find(([re]) => re.test(t));
+    if (r) return r[1] || undefined;
+  }
+  return undefined;
+}
+
+/** Foto de uma opção de refeição pelo que ela contém. Sem alimento reconhecido, não mostra foto (melhor que mostrar o prato errado). */
+export function fotoPrato(titulo: string, itens: string[] = [], largura = 400): string | undefined {
+  const c = chaveFotoPrato(titulo, itens);
   return c ? fotoApp(c, largura) : undefined;
 }
