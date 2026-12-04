@@ -65,9 +65,9 @@ export function Inicio({ perfil, rec, metas, proj, mapa, dia, pesagens, fotos, h
       {/* quem já tem perfil vê primeiro o que fazer hoje; o slogan vira uma faixa menor */}
       {cardHoje}
       {/* Hero com foto */}
-      <PhotoHero foto={fotoApp("hero_inicio", 1000)} altura={perfil ? "min-h-[230px] sm:min-h-[260px]" : "min-h-[400px] sm:min-h-[440px]"} className="grid">
+      <PhotoHero foto={fotoApp("hero_inicio", 1000)} altura={perfil ? "min-h-[190px] sm:min-h-[230px]" : "min-h-[300px] sm:min-h-[360px]"} className="grid">
         <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-lime-400">Seu treino · Sua dieta · Seu resultado</p>
-        <h1 className="mt-2 text-4xl font-bold leading-[1.12] tracking-[-0.02em] text-white sm:text-5xl">
+        <h1 className={cn("mt-2 font-bold leading-[1.12] tracking-[-0.02em] text-white", perfil ? "text-3xl sm:text-4xl" : "text-4xl sm:text-5xl")}>
           Mais forte.
           <br />
           Mais leve.
@@ -90,14 +90,18 @@ export function Inicio({ perfil, rec, metas, proj, mapa, dia, pesagens, fotos, h
               {hoje ? "Começar treino de hoje" : "Adiantar o próximo treino"}
             </button>
           ) : (
-            <button onClick={onAvaliar} className="inline-flex items-center gap-2 rounded-full bg-lime-400 px-6 py-3 font-semibold text-zinc-950 shadow-[0_10px_36px_-10px] shadow-lime-400/70 transition hover:bg-lime-300">
-              Começar agora <ArrowRight className="h-4 w-4" />
-            </button>
+            <div className="flex flex-col items-start gap-2">
+              <button onClick={onAvaliar} className="inline-flex items-center gap-2 rounded-full bg-lime-400 px-6 py-3 font-semibold text-zinc-950 shadow-[0_10px_36px_-10px] shadow-lime-400/70 transition hover:bg-lime-300">
+                Monte seu plano · 1 min <ArrowRight className="h-4 w-4" />
+              </button>
+              <span className="text-xs text-zinc-300">Avaliação rápida em 1 min ou completa em ~3 min</span>
+            </div>
           )}
         </div>
       </PhotoHero>
 
-      {cardNivel}
+      {/* nível, liga e desafios só depois que a pessoa começou (avaliação feita) */}
+      {perfil && cardNivel}
 
       {/* Atalhos em cards (o primeiro em destaque) */}
       <section className="grid grid-cols-4 gap-2 sm:gap-3">
@@ -111,7 +115,7 @@ export function Inicio({ perfil, rec, metas, proj, mapa, dia, pesagens, fotos, h
             )}
           >
             <a.icon className={cn("h-6 w-6", i === 0 ? "text-zinc-950" : "text-lime-400")} />
-            <span className="w-full truncate text-xs font-bold sm:text-sm">{a.label}</span>
+            <span className="w-full break-words text-[11px] font-bold leading-tight min-[360px]:text-xs sm:text-sm">{a.label}</span>
             <span className={cn("hidden text-[11px] leading-tight min-[380px]:block", i === 0 ? "text-zinc-950/70" : "text-zinc-400")}>{a.sub}</span>
           </button>
         ))}
@@ -120,7 +124,7 @@ export function Inicio({ perfil, rec, metas, proj, mapa, dia, pesagens, fotos, h
       {!perfil && (
         <PhotoRowCard
           foto={fotoApp("onboarding", 400)}
-          titulo="Faça sua avaliação (2 min)"
+          titulo="Avaliação rápida · 1 min"
           subtitulo="Descubra seu nível, suas calorias e quanto tempo leva para chegar no seu objetivo."
           onClick={onAvaliar}
           direita={<SetaRedonda tom="lime" />}
@@ -144,7 +148,7 @@ export function Inicio({ perfil, rec, metas, proj, mapa, dia, pesagens, fotos, h
                 <span className="min-w-0 flex-1 space-y-1.5">
                   <span className="inline-flex rounded-full bg-lime-400/15 px-2.5 py-0.5 text-[11px] font-semibold text-lime-300">{hoje ? `Hoje · ${diaHoje}` : "Hoje é descanso"}</span>
                   <span className="line-clamp-2 block font-display text-base font-bold leading-snug text-white">{treinoCard.nome}</span>
-                  <span className="line-clamp-1 block text-xs text-zinc-400">{musTreino?.resumo}</span>
+                  <span className="line-clamp-2 block text-xs text-zinc-400">{musTreino?.resumo}</span>
                   <span className="flex flex-wrap gap-x-3 gap-y-1">
                     <MetaChip icon={<Clock />}>{duracaoRotina(treinoCard)} min</MetaChip>
                     <MetaChip icon={<BarChart3 />}>{intensidadeRotina(treinoCard, mapa)}</MetaChip>

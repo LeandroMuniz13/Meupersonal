@@ -137,7 +137,7 @@ export function Treinos({ mapa, exercicios, rotinas, setRotinas, historico, onIn
             <PhotoHero foto={fotoTreino(treinoHoje.rotina, mapa, 1000)} altura="min-h-[280px]" className="grid">
               <span className="w-fit rounded-full bg-lime-400 px-2.5 py-0.5 text-[11px] font-bold text-zinc-950">Hoje · {diaHoje}</span>
               <h2 className="mt-2 text-2xl font-bold leading-tight text-white">{treinoHoje.rotina.nome}</h2>
-              <p className="mt-1 line-clamp-1 text-sm text-zinc-300">{musculosDaRotina(treinoHoje.rotina, mapa).resumo}</p>
+              <p className="mt-1 line-clamp-2 text-sm text-zinc-300">{musculosDaRotina(treinoHoje.rotina, mapa).resumo}</p>
               <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
                 <MetaChip icon={<Clock />}>{duracaoRotina(treinoHoje.rotina)} min</MetaChip>
                 <MetaChip icon={<BarChart3 />}>{intensidadeRotina(treinoHoje.rotina, mapa)}</MetaChip>
@@ -192,8 +192,8 @@ export function Treinos({ mapa, exercicios, rotinas, setRotinas, historico, onIn
                     <BodyMap compacto lado="frente" primarios={mus.primarios} secundarios={mus.secundarios} className="absolute bottom-1.5 right-2 w-7" />
                   </div>
                   <div className="space-y-0.5 p-3">
-                    <p className="line-clamp-1 text-[11px] font-semibold uppercase tracking-wide text-lime-400">{mus.resumo}</p>
-                    <p className="line-clamp-2 font-display text-sm font-bold leading-snug text-white">{a.rotina.nome}</p>
+                    <p className="line-clamp-2 text-[11px] font-semibold uppercase tracking-wide text-lime-400">{mus.resumo}</p>
+                    <p className="font-display text-sm font-bold leading-snug text-white">{a.rotina.nome}</p>
                   </div>
                 </button>
               );

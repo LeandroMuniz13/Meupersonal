@@ -209,7 +209,7 @@ export function Dieta({ perfil, metas, dia, setDia, onAvaliar, pref, setPref, on
           ].map((m) => (
             <div key={m.label} className="rounded-[22px] border border-zinc-800/80 bg-zinc-900/70 px-2 py-3.5 text-center">
               <p className={cn("font-display text-xl font-bold tabular-nums", m.cor)}>{m.v} g</p>
-              <p className="truncate text-[11px] font-semibold uppercase tracking-wide text-zinc-400">{m.label}</p>
+              <p className="text-[10px] font-semibold uppercase text-zinc-400 min-[360px]:text-[11px] min-[360px]:tracking-wide">{m.label}</p>
             </div>
           ))}
         </div>
@@ -272,7 +272,7 @@ export function Dieta({ perfil, metas, dia, setDia, onAvaliar, pref, setPref, on
                   <div className="min-w-0 flex-1 space-y-1">
                     <p className="text-[11px] font-semibold uppercase tracking-wide text-zinc-400">{r.hora}</p>
                     <p className="font-display text-base font-bold leading-snug text-white">{r.nome}</p>
-                    <p className="line-clamp-1 text-xs text-zinc-400">{op.titulo}</p>
+                    <p className="text-xs leading-snug text-zinc-400">{op.titulo}</p>
                     {pers && <p className="text-[11px] font-semibold text-lime-300">Montada pelo seu Personal</p>}
                     <div className="flex flex-wrap gap-x-3 gap-y-1 pt-0.5">
                       <MetaChip icon={<Flame />}>{op.kcal} kcal</MetaChip>
