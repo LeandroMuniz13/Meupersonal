@@ -21,7 +21,7 @@ import { TreinoDetalhe } from "@/components/TreinoDetalhe";
 import { Treinos } from "@/components/Treinos";
 import { carregarExercicios } from "@/lib/exercises";
 import { calcularXP } from "@/lib/xp";
-import { calcularMetas, prefPadrao, projetar } from "@/lib/nutricao";
+import { calcularMetas, idsRefeicoes, prefPadrao, projetar } from "@/lib/nutricao";
 import { aplicarAjuste, resumirProgresso, restricoesVazias, type AjusteMetas, type DiaResumo, type Restricoes } from "@/lib/progresso";
 import { pontoDePartidaSkills, recomendar } from "@/lib/perfil";
 import { modelos } from "@/lib/planos";
@@ -96,15 +96,32 @@ export default function Home() {
     if (abas.some((a) => a.id === h) || h === "exercicios") setAbaState(h);
   }, []);
 
+  // relógio do dia: com o app aberto (PWA em segundo plano) o dia também precisa virar
+  const [tickDia, setTickDia] = useState(0);
+  useEffect(() => {
+    const tocar = () => setTickDia((n) => n + 1);
+    const t = setInterval(tocar, 60_000);
+    document.addEventListener("visibilitychange", tocar);
+    window.addEventListener("focus", tocar);
+    return () => {
+      clearInterval(t);
+      document.removeEventListener("visibilitychange", tocar);
+      window.removeEventListener("focus", tocar);
+    };
+  }, []);
+
   // Novo dia: zera refeições e água
   useEffect(() => {
     if (diaPronto && dia.data !== hojeStr()) {
-      // fecha o dia anterior no histórico (base para o Personal medir a aderência)
-      if (dia.feitas.length || dia.agua) setDietaHist((h) => [...h.filter((d) => d.data !== dia.data), { data: dia.data, feitas: dia.feitas.length, total: prefDieta?.refeicoes ?? 5, agua: dia.agua }].slice(-60));
+      // fecha o dia anterior no histórico (base para o Personal medir a aderência); só conta refeições do cardápio atual
+      const total = prefDieta?.refeicoes ?? 5;
+      const validas = idsRefeicoes(total);
+      const feitas = Math.min(total, dia.feitas.filter((id) => validas.includes(id)).length);
+      if (dia.feitas.length || dia.agua) setDietaHist((h) => [...h.filter((d) => d.data !== dia.data), { data: dia.data, feitas, total, agua: dia.agua }].slice(-60));
       setDia(diaVazio());
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [diaPronto, dia.data, setDia]);
+  }, [diaPronto, dia.data, setDia, tickDia]);
 
   useEffect(() => {
     document.documentElement.dataset.tema = tema === "vermelho" ? "vermelho" : "verde";
@@ -249,6 +266,7 @@ export default function Home() {
       vivo.current.rotinas = [...vivo.current.rotinas.filter((x) => x.id !== r.id), r];
       setRotinas((l) => (l.some((x) => x.id === r.id) ? l.map((x) => (x.id === r.id ? r : x)) : [...l, r]));
     },
+    confirmar: (m) => confirm(m),
     excluirRotina: (id) => {
       // confirmação feita pelo app (não depende da IA ter perguntado)
       const r = vivo.current.rotinas.find((x) => x.id === id);
@@ -260,8 +278,14 @@ export default function Home() {
     iniciarRotina: (id) => iniciar(id ? vivo.current.rotinas.find((r) => r.id === id) ?? null : null),
     definirDieta: (p) => {
       setPrefDieta(p);
-      // mantém o que já foi feito hoje (refeições marcadas, montadas pelo Personal e água)
-      setDia((d) => ({ ...d, variantes: {} }));
+      // mantém o que já foi feito hoje nas refeições que continuam no cardápio; as que saíram não contam mais
+      const validas = idsRefeicoes(p.refeicoes);
+      setDia((d) => ({
+        ...d,
+        variantes: {},
+        feitas: d.feitas.filter((id) => validas.includes(id)),
+        personalizadas: Object.fromEntries(Object.entries(d.personalizadas ?? {}).filter(([id]) => validas.includes(id)))
+      }));
     },
     marcarRefeicao: (id, feita) => setDia((d) => ({ ...d, feitas: feita ? (d.feitas.includes(id) ? d.feitas : [...d.feitas, id]) : d.feitas.filter((x) => x !== id) })),
     definirRefeicaoDia: (id, r, feita) =>
@@ -281,7 +305,7 @@ export default function Home() {
         return { ...d, personalizadas, variantes, feitas };
       }),
     ajustarAgua: (delta) => setDia((d) => ({ ...d, agua: Math.max(0, d.agua + delta) })),
-    registrarPeso: (peso, cintura) => setPesagens((l) => [...l, { data: hojeStr(), peso, cintura }]),
+    registrarPeso: (peso, cintura) => setPesagens((l) => [...l, { data: new Date().toISOString(), peso, cintura }]),
     favoritar: (id, valor) => setFavoritos((f) => (valor ? (f.includes(id) ? f : [...f, id]) : f.filter((x) => x !== id))),
     abrirAvaliacao: () => setAvaliacaoAberta(true),
     abrirPlano: () => {
@@ -365,10 +389,10 @@ export default function Home() {
 
       <main className="mx-auto max-w-6xl px-4 py-5">
         {carregando ? (
-          <div className="flex flex-col items-center justify-center py-32 text-zinc-500">
+          <div className="flex flex-col items-center justify-center py-32 text-zinc-400">
             <Loader2 className="mb-3 h-8 w-8 animate-spin text-lime-400" />
             Carregando a biblioteca de exercícios…
-            <span className="mt-1 text-xs text-zinc-600">Na primeira vez pode levar alguns segundos; depois funciona até sem internet.</span>
+            <span className="mt-1 text-xs text-zinc-500">Na primeira vez pode levar alguns segundos; depois funciona até sem internet.</span>
           </div>
         ) : exercicios.length === 0 ? (
           <div className="flex flex-col items-center gap-4 py-32 text-center text-zinc-400">
@@ -454,16 +478,16 @@ export default function Home() {
                     <span className="block font-display font-bold text-white">Nível e conquistas</span>
                     <span className="block truncate text-xs text-zinc-400">Nível {xp.nivel} · {xp.total.toLocaleString("pt-BR")} XP · {xp.conquistas.filter((c) => c.ganha).length}/{xp.conquistas.length} conquistas</span>
                   </span>
-                  <ChevronRight className="h-5 w-5 shrink-0 text-zinc-500" />
+                  <ChevronRight className="h-5 w-5 shrink-0 text-zinc-400" />
                 </button>
                 {perfil && (
                   <section className="rounded-3xl border border-lime-400/30 bg-lime-400/10 p-4">
                     <p className="text-[11px] font-bold uppercase tracking-wider text-lime-300">Leitura do Personal</p>
                     <p className="mt-1 text-sm text-zinc-200">{progresso.leitura}</p>
                     <div className="mt-3 grid grid-cols-3 gap-2 text-center text-xs">
-                      <div className="rounded-2xl bg-zinc-950/60 p-2"><p className="text-base font-black tabular-nums text-white">{progresso.ritmoSemanal === null ? "—" : `${progresso.ritmoSemanal > 0 ? "+" : ""}${progresso.ritmoSemanal.toLocaleString("pt-BR")}`}</p><p className="text-zinc-500">kg/semana</p></div>
-                      <div className="rounded-2xl bg-zinc-950/60 p-2"><p className="text-base font-black tabular-nums text-white">{progresso.treinosPorSemana.at(-1)}/{progresso.treinosPlanejados}</p><p className="text-zinc-500">treinos na semana</p></div>
-                      <div className="rounded-2xl bg-zinc-950/60 p-2"><p className="text-base font-black tabular-nums text-white">{progresso.aderenciaDieta === null ? "—" : `${progresso.aderenciaDieta}%`}</p><p className="text-zinc-500">dieta seguida</p></div>
+                      <div className="rounded-2xl bg-zinc-950/60 p-2"><p className="text-base font-black tabular-nums text-white">{progresso.ritmoSemanal === null ? "—" : `${progresso.ritmoSemanal > 0 ? "+" : ""}${progresso.ritmoSemanal.toLocaleString("pt-BR")}`}</p><p className="text-zinc-400">kg/semana</p></div>
+                      <div className="rounded-2xl bg-zinc-950/60 p-2"><p className="text-base font-black tabular-nums text-white">{progresso.treinosPorSemana.at(-1)}/{progresso.treinosPlanejados}</p><p className="text-zinc-400">treinos na semana</p></div>
+                      <div className="rounded-2xl bg-zinc-950/60 p-2"><p className="text-base font-black tabular-nums text-white">{progresso.aderenciaDieta === null ? "—" : `${progresso.aderenciaDieta}%`}</p><p className="text-zinc-400">dieta seguida</p></div>
                     </div>
                     <button onClick={replanejar} className="mt-3 inline-flex items-center gap-2 rounded-full bg-lime-400 px-4 py-2 text-xs font-bold text-zinc-950 transition hover:bg-lime-300">
                       <Sparkles className="h-3.5 w-3.5" /> Replanejar com a IA

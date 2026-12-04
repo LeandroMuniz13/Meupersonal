@@ -45,6 +45,13 @@ export interface PontoRestauracao {
 export function PersonalIA({ contexto, acoes, pedido, ponto }: { contexto: ContextoIA; acoes: Acoes; pedido?: { texto: string; n: number } | null; ponto?: PontoRestauracao }) {
   const [cfg, setCfg, cfgPronta] = useStored<ConfigIA>("fitbio:ia", configPadrao);
   const [msgs, setMsgs] = useStored<MsgIA[]>("fitbio:ia-chat", []);
+  // versões antigas guardavam a chave da HashIA aqui; hoje ela fica só no servidor: apaga o resto
+  useEffect(() => {
+    if (cfgPronta && "chave" in (cfg as object)) {
+      const { chave: _velha, ...resto } = cfg as ConfigIA & { chave?: string };
+      setCfg(resto);
+    }
+  }, [cfgPronta, cfg, setCfg]);
   const [config, setConfig] = useState(false);
   const [texto, setTexto] = useState("");
   const [gerando, setGerando] = useState(false);
@@ -181,7 +188,7 @@ export function PersonalIA({ contexto, acoes, pedido, ponto }: { contexto: Conte
               ))}
             </select>
           </label>
-          <p className="text-xs leading-relaxed text-zinc-500">
+          <p className="text-xs leading-relaxed text-zinc-400">
             A chave da HashIA fica guardada no servidor (Cloudflare Worker), nunca neste app. Aqui só vai o código de acesso. No PC, rode <code className="text-zinc-400">npm run ia-proxy</code> (o endereço automático em localhost é http://localhost:8787). Cada pergunta gasta do saldo da HashIA e envia seu perfil, plano e treinos para a IA.
           </p>
           <button className="h-10 rounded-full bg-lime-400 px-5 text-sm font-semibold text-zinc-950 hover:bg-lime-300" onClick={() => setConfig(false)}>
@@ -223,10 +230,10 @@ export function PersonalIA({ contexto, acoes, pedido, ponto }: { contexto: Conte
             )}
 
             <div className="space-y-2 pl-[42px]">
-              <p className="pb-1 text-[11px] leading-relaxed text-zinc-500">
-                Para responder, suas mensagens e um resumo do seu perfil, metas, dieta e treinos vão para a IA (HashIA). Os números são estimativas, e tudo que o Personal mudar pode ser desfeito.
+              <p className="pb-1 text-[11px] leading-relaxed text-zinc-400">
+                Para responder, suas mensagens e um resumo do seu perfil (incluindo peso, lesões e restrições), metas, dieta e treinos passam pelo servidor do app e vão para a IA (HashIA e o provedor do modelo, fora do Brasil). Nada fica salvo no servidor. É uma orientação educativa: não substitui nutricionista, educador físico ou médico. Os números são estimativas, e tudo que o Personal mudar pode ser desfeito.
               </p>
-              <p className="text-xs font-semibold text-zinc-500">Sugestões</p>
+              <p className="text-xs font-semibold text-zinc-400">Sugestões</p>
               <div className="flex flex-wrap gap-2">
                 {(() => {
                   const { principais, extras } = sugestoes(!!contexto.perfil, contexto.historico.some((h) => h.fim));

@@ -20,7 +20,7 @@ export function Skills({ mapa, progresso, setProgresso, onOpen }: Props) {
     <div className="space-y-4">
       <div>
         <h2 className="text-lg font-black text-white">Progressões de calistenia</h2>
-        <p className="text-sm text-zinc-500">
+        <p className="text-sm text-zinc-400">
           Cada skill é uma escada: só avance quando bater a meta do passo atual com boa técnica. Toque num passo para marcar como conquistado.
         </p>
       </div>
@@ -35,7 +35,7 @@ export function Skills({ mapa, progresso, setProgresso, onOpen }: Props) {
               <span className="text-3xl">{sk.emoji}</span>
               <span className="min-w-0 flex-1">
                 <span className="block font-bold text-white">{sk.nome}</span>
-                <span className="block text-xs text-zinc-500">{sk.objetivo}</span>
+                <span className="block text-xs text-zinc-400">{sk.objetivo}</span>
                 <span className="mt-2 block h-1.5 overflow-hidden rounded-full bg-zinc-800">
                   <span className="block h-full rounded-full bg-gradient-to-r from-lime-400 to-amber-400" style={{ width: `${pct}%` }} />
                 </span>
@@ -44,7 +44,7 @@ export function Skills({ mapa, progresso, setProgresso, onOpen }: Props) {
                 <span className="block text-sm font-black text-white">{feitos}/{sk.passos.length}</span>
                 {feitos === sk.passos.length && <Trophy className="ml-auto h-4 w-4 text-amber-400" />}
               </span>
-              <ChevronDown className={cn("h-5 w-5 shrink-0 text-zinc-500 transition", open && "rotate-180")} />
+              <ChevronDown className={cn("h-5 w-5 shrink-0 text-zinc-400 transition", open && "rotate-180")} />
             </button>
 
             {open && (
@@ -66,7 +66,7 @@ export function Skills({ mapa, progresso, setProgresso, onOpen }: Props) {
                         onClick={() => setProgresso((pr) => ({ ...pr, [sk.id]: ok ? i : i + 1 }))}
                         className={cn(
                           "grid h-8 w-8 shrink-0 place-items-center rounded-full text-xs font-bold",
-                          ok ? "bg-emerald-500 text-white" : atual ? "bg-lime-400 text-zinc-950" : "bg-zinc-800 text-zinc-500"
+                          ok ? "bg-emerald-500 text-white" : atual ? "bg-lime-400 text-zinc-950" : "bg-zinc-800 text-zinc-400"
                         )}
                       >
                         {ok ? <Check className="h-4 w-4" /> : atual ? i + 1 : <Lock className="h-3.5 w-3.5" />}
@@ -79,7 +79,7 @@ export function Skills({ mapa, progresso, setProgresso, onOpen }: Props) {
                         <p className={cn("text-sm font-semibold", ok ? "text-emerald-100" : "text-zinc-100")}>
                           {ex ? <button onClick={() => onOpen(ex.id)} className="text-left hover:underline">{p.nome}</button> : p.nome}
                         </p>
-                        {p.dica && <p className="text-xs text-zinc-500">{p.dica}</p>}
+                        {p.dica && <p className="text-xs text-zinc-400">{p.dica}</p>}
                       </div>
                       <span className="shrink-0 rounded-full bg-zinc-800 px-2.5 py-1 text-[11px] font-bold tabular-nums text-zinc-300">{p.meta}</span>
                     </li>

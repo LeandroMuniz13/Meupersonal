@@ -170,7 +170,7 @@ export function Onboarding({ open, perfilAtual, mapa, onClose, onConcluir }: Pro
       <div className="p-5">
         {passo >= 0 && passo < PASSO_RESULTADO && (
           <div className="mb-5">
-            <div className="mb-2 flex items-center justify-between text-xs text-zinc-500">
+            <div className="mb-2 flex items-center justify-between text-xs text-zinc-400">
               <button onClick={() => setPasso((p) => anterior(p))} className="flex items-center gap-1 hover:text-zinc-300">
                 <ArrowLeft className="h-3.5 w-3.5" /> Voltar
               </button>
@@ -194,7 +194,7 @@ export function Onboarding({ open, perfilAtual, mapa, onClose, onConcluir }: Pro
               Perguntas rápidas sobre seu corpo, objetivo, rotina e alguns testes de força. Com isso o Meu Personal calcula seu nível,
               suas calorias, seu treino da semana e quanto tempo você leva para chegar no resultado.
             </p>
-            <p className="mt-3 text-xs text-zinc-500">
+            <p className="mt-3 text-xs text-zinc-400">
               Completa: {PASSO_RESULTADO} etapas curtas, quase todas de um toque (uns 3 minutos; fita métrica ajuda, mas é opcional). Rápida: 7 etapas, cerca de 1 minuto,
               e dá para completar depois. O andamento fica salvo se você sair no meio.
             </p>
@@ -237,7 +237,7 @@ export function Onboarding({ open, perfilAtual, mapa, onClose, onConcluir }: Pro
               <h2 className="text-xl font-black text-white">Seus dados</h2>
               <p className="mt-1 text-sm text-zinc-400">Usados para calcular suas calorias e a projeção. Ficam só no seu aparelho.</p>
             </div>
-            <p className="-mb-1 text-xs text-zinc-500">
+            <p className="-mb-1 text-xs text-zinc-400">
               Sexo biológico: as fórmulas de gasto de energia usam valores diferentes para corpos masculinos e femininos. Se nenhuma opção
               representa você, escolha a mais próxima do seu corpo; dá para ajustar as metas depois com o Personal.
             </p>
@@ -260,7 +260,7 @@ export function Onboarding({ open, perfilAtual, mapa, onClose, onConcluir }: Pro
               <label htmlFor="ob-peso">Peso (kg)<input id="ob-peso" type="number" inputMode="decimal" step={0.1} value={resp.peso ?? ""} onChange={(e) => setResp({ ...resp, peso: Number(e.target.value) || undefined })} className={`${inp} mt-1`} placeholder="80" /></label>
               <label htmlFor="ob-altura">Altura (cm)<input id="ob-altura" type="number" inputMode="numeric" value={resp.altura ?? ""} onChange={(e) => setResp({ ...resp, altura: Number(e.target.value) || undefined })} className={`${inp} mt-1`} placeholder="175" /></label>
             </div>
-            <p className="text-xs text-zinc-500">
+            <p className="text-xs text-zinc-400">
               Idade, peso e altura entram na fórmula das calorias (Mifflin-St Jeor). Menores de 18 anos recebem só manutenção, sem dieta para perder ou ganhar peso.
             </p>
             <Button size="lg" className="w-full" disabled={!dadosOk} onClick={() => setPasso(proximo(PASSO_DADOS))}>Continuar</Button>
@@ -291,7 +291,7 @@ export function Onboarding({ open, perfilAtual, mapa, onClose, onConcluir }: Pro
                       onChange={(e) => setMedida(c.id, e.target.value)}
                       className={`${inp} mt-1`}
                     />
-                    <span className="mt-0.5 block text-[11px] font-normal text-zinc-500">{c.dica}</span>
+                    <span className="mt-0.5 block text-[11px] font-normal text-zinc-400">{c.dica}</span>
                   </label>
                 ))}
             </div>
@@ -324,7 +324,7 @@ export function Onboarding({ open, perfilAtual, mapa, onClose, onConcluir }: Pro
                   >
                     <span className="min-w-0 flex-1">
                       <span className="block font-semibold text-zinc-100">{o.label}</span>
-                      {o.desc && <span className="block text-xs text-zinc-500">{o.desc}</span>}
+                      {o.desc && <span className="block text-xs text-zinc-400">{o.desc}</span>}
                     </span>
                     <span className={cn("grid h-6 w-6 shrink-0 place-items-center border", pergunta.multi ? "rounded-md" : "rounded-full", sel ? "border-lime-400 bg-lime-400 text-zinc-950" : "border-zinc-700")}>
                       {sel && <Check className="h-4 w-4" />}
@@ -358,7 +358,7 @@ export function Onboarding({ open, perfilAtual, mapa, onClose, onConcluir }: Pro
               <button onClick={() => inputFoto.current?.click()} className="flex w-full flex-col items-center gap-2 rounded-3xl border-2 border-dashed border-zinc-700 p-8 text-zinc-400 hover:border-lime-400 hover:text-lime-300">
                 <Camera className="h-10 w-10" />
                 <span className="font-bold">Tirar ou enviar foto</span>
-                <span className="text-xs text-zinc-500">A foto fica só no seu aparelho</span>
+                <span className="text-xs text-zinc-400">A foto fica só no seu aparelho</span>
               </button>
             )}
             {erroFoto && <p className="text-sm text-red-300">{erroFoto}</p>}
@@ -393,19 +393,19 @@ export function Onboarding({ open, perfilAtual, mapa, onClose, onConcluir }: Pro
               <div className="rounded-2xl border border-zinc-800 bg-zinc-900/60 p-3">
                 <Flame className="mb-1 h-4 w-4 text-lime-300" />
                 <p className="text-xl font-black tabular-nums text-white">{metas.kcal.toLocaleString("pt-BR")} kcal</p>
-                <p className="text-xs text-zinc-500">por dia · {metas.proteina} g de proteína</p>
+                <p className="text-xs text-zinc-400">por dia · {metas.proteina} g de proteína</p>
               </div>
               <div className="rounded-2xl border border-zinc-800 bg-zinc-900/60 p-3">
                 <TrendingDown className="mb-1 h-4 w-4 text-lime-300" />
                 {proj.semanas ? (
                   <>
                     <p className="text-xl font-black tabular-nums text-white">~{proj.semanas} semanas</p>
-                    <p className="text-xs text-zinc-500">até {proj.pesoMeta.toLocaleString("pt-BR")} kg e ~{perfil.metaGordura}% de gordura</p>
+                    <p className="text-xs text-zinc-400">até {proj.pesoMeta.toLocaleString("pt-BR")} kg e ~{perfil.metaGordura}% de gordura</p>
                   </>
                 ) : (
                   <>
                     <p className="text-xl font-black text-white">Recomposição</p>
-                    <p className="text-xs text-zinc-500">foco em ganhar músculo e condicionamento</p>
+                    <p className="text-xs text-zinc-400">foco em ganhar músculo e condicionamento</p>
                   </>
                 )}
               </div>

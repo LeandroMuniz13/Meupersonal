@@ -6,8 +6,8 @@
  * Desenvolvido por Leandro Muniz.
  */
 import { cn } from "@/lib/utils";
-import { ChevronRight, Play, UtensilsCrossed } from "lucide-react";
-import type { ButtonHTMLAttributes, ReactNode } from "react";
+import { ChevronRight, Dumbbell, Play, UtensilsCrossed } from "lucide-react";
+import { useState, type ButtonHTMLAttributes, type ReactNode } from "react";
 
 /** Filtros em pílula (ex.: Todos / Força / HIIT / Mobilidade). Rola na horizontal no celular. */
 export function PillTabs<T extends string>({
@@ -115,23 +115,24 @@ export function SectionHeader({ titulo, acao, onAcao }: { titulo: string; acao?:
 
 /** Imagem com fallback elegante (degradê) quando a foto não carrega. */
 export function Foto({ src, alt, className, vazio }: { src?: string; alt: string; className?: string; vazio?: boolean }) {
+  // foto que falhou (offline, rede lenta) vira ícone, em vez de um buraco vazio
+  const [falhou, setFalhou] = useState<string | null>(null);
+  const semFoto = !src || falhou === src;
   return (
     <div className={cn("relative overflow-hidden bg-gradient-to-br from-zinc-800 via-zinc-900 to-zinc-950", className)}>
-      {!src && vazio && (
-        <span aria-hidden className="absolute inset-0 grid place-items-center text-lime-400/70">
-          <UtensilsCrossed className="h-9 w-9" strokeWidth={1.5} />
+      {semFoto && (
+        <span aria-hidden className="absolute inset-0 grid place-items-center text-lime-400/60">
+          {vazio ? <UtensilsCrossed className="h-9 w-9" strokeWidth={1.5} /> : <Dumbbell className="h-9 w-9" strokeWidth={1.5} />}
         </span>
       )}
-      {src && (
+      {src && !semFoto && (
         // eslint-disable-next-line @next/next/no-img-element
         <img
           src={src}
           alt={alt}
           loading="lazy"
           className="absolute inset-0 h-full w-full object-cover"
-          onError={(e) => {
-            (e.currentTarget as HTMLImageElement).style.display = "none";
-          }}
+          onError={() => setFalhou(src)}
         />
       )}
     </div>

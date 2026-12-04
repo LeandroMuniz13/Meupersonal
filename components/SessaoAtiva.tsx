@@ -101,7 +101,7 @@ function PainelTreino({ sessao, setSessao, mapa, feitas, total, onOpen }: { sess
         <div>
           <p className="font-display text-[3.5rem] font-bold leading-none tabular-nums tracking-tight text-white">{formatSeconds(descansando ? restante : decorrido)}</p>
           <p className="mt-2 text-sm font-semibold text-lime-400">{descansando ? (t.endAt ? "Descanso" : "Pausado") : "Tempo de treino"}</p>
-          {!descansando && total > 0 && <p className="mt-0.5 text-xs text-zinc-500">{feitas} de {total} séries</p>}
+          {!descansando && total > 0 && <p className="mt-0.5 text-xs text-zinc-400">{feitas} de {total} séries</p>}
         </div>
       </div>
 
@@ -178,7 +178,7 @@ export function SessaoAtiva({ mapa, exercicios, sessao, setSessao, historico, on
             <h1 className="truncate font-display text-xl font-bold leading-tight text-white ![text-wrap:nowrap]">{sessao.rotinaNome}</h1>
           </div>
           <button
-            onClick={feitas === 0 ? onCancelar : onFinalizar}
+            onClick={feitas === 0 ? () => { if (total === 0 || confirm("Sair do treino? Os exercícios montados aqui não serão salvos.")) onCancelar(); } : onFinalizar}
             aria-label={feitas === 0 ? "Sair do treino sem salvar (nenhuma série feita)" : "Finalizar e salvar o treino"}
             className={cn(
               "inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full px-4 text-sm font-semibold transition active:scale-95",
@@ -191,7 +191,7 @@ export function SessaoAtiva({ mapa, exercicios, sessao, setSessao, historico, on
         <div className="mt-2.5 h-1.5 overflow-hidden rounded-full bg-zinc-800">
           <div className="h-full rounded-full bg-lime-400 transition-all" style={{ width: `${total ? (feitas / total) * 100 : 0}%` }} />
         </div>
-        <p className="mt-1.5 text-xs text-zinc-500">
+        <p className="mt-1.5 text-xs text-zinc-400">
           {feitas}/{total} séries · volume {volume.toLocaleString("pt-BR")} kg
         </p>
       </div>
@@ -233,7 +233,7 @@ export function SessaoAtiva({ mapa, exercicios, sessao, setSessao, historico, on
                 <button
                   aria-label="Remover exercício"
                   onClick={() => setSessao((s) => (s ? { ...s, exercicios: s.exercicios.filter((_, i) => i !== idx) } : s))}
-                  className="grid h-8 w-8 shrink-0 place-items-center rounded-full text-zinc-500 transition hover:bg-white/10 hover:text-red-300"
+                  className="grid h-8 w-8 shrink-0 place-items-center rounded-full text-zinc-400 transition hover:bg-white/10 hover:text-red-300"
                 >
                   <Trash2 className="h-4 w-4" />
                 </button>
@@ -241,14 +241,14 @@ export function SessaoAtiva({ mapa, exercicios, sessao, setSessao, historico, on
             </div>
 
             <div className="border-t border-zinc-800/80 px-3.5 pb-3 pt-2.5">
-              <div className="grid grid-cols-[40px_1fr_1fr_24px] items-center gap-2 text-[11px] font-semibold uppercase tracking-wider text-zinc-500">
+              <div className="grid grid-cols-[44px_1fr_1fr_44px] items-center gap-2 text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
                 <span className="text-center">Série</span><span className="text-center">Carga (kg)</span><span className="text-center">Reps</span><span />
               </div>
               <div className="mt-1.5 space-y-1.5">
                 {e.series.map((s, si) => {
                   const upd = (patch: Partial<typeof s>) => updEx(idx, (x) => ({ ...x, series: x.series.map((y, j) => (j === si ? { ...y, ...patch } : y)) }));
                   return (
-                    <div key={si} className={cn("grid grid-cols-[40px_1fr_1fr_24px] items-center gap-2 rounded-2xl py-0.5 transition", s.feita && "bg-lime-400/[0.07]")}>
+                    <div key={si} className={cn("grid grid-cols-[44px_1fr_1fr_44px] items-center gap-2 rounded-2xl py-0.5 transition", s.feita && "bg-lime-400/[0.07]")}>
                       <button
                         aria-label={s.feita ? "Desmarcar série" : "Concluir série"}
                         aria-pressed={s.feita}
@@ -266,9 +266,12 @@ export function SessaoAtiva({ mapa, exercicios, sessao, setSessao, historico, on
                       <input type="number" inputMode="decimal" min={0} step={0.5} value={s.carga} aria-label={`Carga da série ${si + 1}`} onChange={(ev) => upd({ carga: Number(ev.target.value) || 0 })} className={inp} />
                       <input type="number" inputMode="numeric" min={0} value={s.reps} aria-label={`Repetições da série ${si + 1}`} onChange={(ev) => upd({ reps: Number(ev.target.value) || 0 })} className={inp} />
                       <button
-                        aria-label="Remover série"
-                        onClick={() => updEx(idx, (x) => ({ ...x, series: x.series.filter((_, j) => j !== si) }))}
-                        className="grid place-items-center text-zinc-600 hover:text-red-400"
+                        aria-label={`Remover série ${si + 1}`}
+                        onClick={() => {
+                          if (s.feita && !confirm(`Remover a série ${si + 1}, que já foi feita?`)) return;
+                          updEx(idx, (x) => ({ ...x, series: x.series.filter((_, j) => j !== si) }));
+                        }}
+                        className="grid h-11 w-11 place-items-center rounded-xl text-zinc-500 hover:bg-red-500/10 hover:text-red-400"
                       >
                         <X className="h-4 w-4" />
                       </button>

@@ -29,7 +29,7 @@ export function ExercisePicker({ open, onClose, exercicios, selecionados, onPick
     <Modal open={open} onClose={onClose} title="Escolher exercícios">
       <div className="space-y-3 p-4">
         <div className="relative">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" />
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400" />
           <input
             autoFocus
             value={q}
@@ -68,13 +68,13 @@ export function ExercisePicker({ open, onClose, exercicios, selecionados, onPick
                 <img src={ex.imagens[0]} alt="" loading="lazy" className="h-12 w-14 shrink-0 rounded-xl bg-white object-contain" />
                 <span className="min-w-0 flex-1">
                   <span className="line-clamp-1 text-sm font-semibold text-zinc-100">{ex.nome}</span>
-                  <span className="text-xs text-zinc-500">{ex.equipamento} · {ex.nivel}</span>
+                  <span className="text-xs text-zinc-400">{ex.equipamento} · {ex.nivel}</span>
                 </span>
                 {sel && <Check className="h-5 w-5 shrink-0 text-emerald-400" />}
               </button>
             );
           })}
-          {lista.length === 0 && <p className="py-6 text-center text-sm text-zinc-500">Nenhum exercício encontrado.</p>}
+          {lista.length === 0 && <p className="py-6 text-center text-sm text-zinc-400">Nenhum exercício encontrado.</p>}
         </div>
       </div>
     </Modal>

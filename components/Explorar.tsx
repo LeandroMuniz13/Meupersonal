@@ -79,7 +79,7 @@ export function Explorar({ exercicios, favoritos, onToggleFav, onOpen, nivelPerf
                   {musculo ? <>Filtrando: <b className="text-lime-300">{muscleLabels[musculo]}</b></> : "Mostrando todos os músculos"}
                 </span>
               </span>
-              <ChevronDown className={cn("h-5 w-5 shrink-0 text-zinc-500 transition lg:hidden", mapaAberto && "rotate-180")} />
+              <ChevronDown className={cn("h-5 w-5 shrink-0 text-zinc-400 transition lg:hidden", mapaAberto && "rotate-180")} />
             </button>
             <div className={cn("mt-3", !mapaAberto && "hidden lg:block")}>
               <BodyMap selecionado={musculo} primarios={musculo ? [musculo] : []} onSelect={(m) => setMusculo((at) => (at === m ? null : m))} />
@@ -95,7 +95,7 @@ export function Explorar({ exercicios, favoritos, onToggleFav, onOpen, nivelPerf
         <div className="min-w-0 space-y-4">
           <div className="space-y-3">
             <div className="relative">
-              <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" />
+              <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400" />
               <input
                 value={q}
                 onChange={(e) => setQ(e.target.value)}
@@ -131,7 +131,7 @@ export function Explorar({ exercicios, favoritos, onToggleFav, onOpen, nivelPerf
                   <option>Intermediário</option>
                   <option>Avançado</option>
                 </select>
-                <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" />
+                <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400" />
               </label>
               <label className="relative inline-flex">
                 <span className="sr-only">Equipamento</span>
@@ -141,7 +141,7 @@ export function Explorar({ exercicios, favoritos, onToggleFav, onOpen, nivelPerf
                     <option key={k} value={k}>{v}</option>
                   ))}
                 </select>
-                <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" />
+                <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400" />
               </label>
               <button
                 onClick={() => setSoFav((v) => !v)}
@@ -162,7 +162,7 @@ export function Explorar({ exercicios, favoritos, onToggleFav, onOpen, nivelPerf
                 </button>
               )}
             </div>
-            <p className="text-xs text-zinc-500">{filtrados.length} exercícios encontrados</p>
+            <p className="text-xs text-zinc-400">{filtrados.length} exercícios encontrados</p>
           </div>
 
           {filtrados.length === 0 ? (

@@ -260,7 +260,7 @@ export function Inicio({ perfil, rec, metas, proj, mapa, dia, pesagens, fotos, h
       {backupAntigo && (
         <button onClick={() => irPara("perfil")} className="flex w-full items-center gap-3 rounded-[22px] border border-zinc-800/80 bg-zinc-900/70 p-3 text-left text-sm text-zinc-300 transition hover:border-lime-400/50">
           <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-zinc-800 text-lime-400"><Sparkles className="h-4 w-4" /></span>
-          <span className="flex-1">Seus dados ficam só neste aparelho. <b className="text-white">Faça um backup</b> no Perfil.</span>
+          <span className="flex-1">Seu histórico fica guardado só neste aparelho. <b className="text-white">Faça um backup</b> no Perfil.</span>
           <ArrowRight className="h-4 w-4 text-lime-400" />
         </button>
       )}

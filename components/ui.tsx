@@ -112,9 +112,9 @@ export function Modal({
 export function Empty({ icon, title, children }: { icon: ReactNode; title: string; children?: ReactNode }) {
   return (
     <div className="flex flex-col items-center rounded-3xl border border-dashed border-zinc-800 px-6 py-10 text-center">
-      <div className="mb-3 text-zinc-600">{icon}</div>
+      <div className="mb-3 text-zinc-500">{icon}</div>
       <p className="font-bold text-zinc-300">{title}</p>
-      {children && <div className="mt-1 text-sm text-zinc-500">{children}</div>}
+      {children && <div className="mt-1 text-sm text-zinc-400">{children}</div>}
     </div>
   );
 }

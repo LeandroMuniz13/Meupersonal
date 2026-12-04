@@ -14,7 +14,7 @@ import { SetaRedonda } from "./Inicio";
 const kg = (v: number) => v.toLocaleString("pt-BR", { maximumFractionDigits: 1 });
 
 function Delta({ v, unidade, inverter }: { v: number; unidade: string; inverter?: boolean }) {
-  if (Math.abs(v) < 0.05) return <span className="text-zinc-500">=</span>;
+  if (Math.abs(v) < 0.05) return <span className="text-zinc-400">=</span>;
   const bom = inverter ? v < 0 : v > 0;
   return (
     <span className={cn("font-bold", bom ? "text-lime-300" : "text-amber-300")}>
@@ -134,7 +134,7 @@ export function Avaliacoes({
                       </Button>
                     </span>
                   ) : (
-                    <button onClick={() => setExcluindo(a.id)} aria-label="Excluir avaliação" className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-zinc-500 transition hover:bg-white/10 hover:text-red-300">
+                    <button onClick={() => setExcluindo(a.id)} aria-label="Excluir avaliação" className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-zinc-400 transition hover:bg-white/10 hover:text-red-300">
                       <Trash2 className="h-4 w-4" />
                     </button>
                   )}

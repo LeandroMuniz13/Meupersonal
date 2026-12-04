@@ -81,12 +81,12 @@ export function Progresso({ mapa, historico, setHistorico, onOpen }: Props) {
         </Empty>
         {/* prévia com dados de exemplo */}
         <section aria-label="Exemplo de progresso" className="space-y-3 rounded-[22px] border border-zinc-800/80 bg-zinc-900/50 p-4">
-          <p className="text-[11px] font-semibold uppercase tracking-wider text-zinc-500">Exemplo depois de algumas semanas</p>
+          <p className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">Exemplo depois de algumas semanas</p>
           <div className="grid grid-cols-3 gap-2 text-center">
             {[["12", "treinos"], ["−2,4 kg", "em 6 semanas"], ["3", "recordes"]].map(([v, l]) => (
               <div key={l} className="rounded-2xl bg-zinc-950/60 py-2">
                 <p className="font-display text-base font-bold text-white">{v}</p>
-                <p className="text-[10px] font-semibold uppercase tracking-wide text-zinc-500">{l}</p>
+                <p className="text-[10px] font-semibold uppercase tracking-wide text-zinc-400">{l}</p>
               </div>
             ))}
           </div>
@@ -98,7 +98,7 @@ export function Progresso({ mapa, historico, setHistorico, onOpen }: Props) {
               ))}
             </div>
           </div>
-          <p className="text-xs text-zinc-500">O ritmo do peso usa a tendência de várias pesagens, não uma pesagem isolada.</p>
+          <p className="text-xs text-zinc-400">O ritmo do peso usa a tendência de várias pesagens, não uma pesagem isolada.</p>
         </section>
       </div>
     );
@@ -118,7 +118,7 @@ export function Progresso({ mapa, historico, setHistorico, onOpen }: Props) {
           <Card key={m.label} className="p-4">
             <div className="mb-2 text-lime-300">{m.icon}</div>
             <p className="text-2xl font-black text-white">{m.valor}</p>
-            <p className="text-[11px] font-semibold uppercase tracking-wider text-zinc-500">{m.label}</p>
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">{m.label}</p>
           </Card>
         ))}
       </div>
@@ -126,7 +126,7 @@ export function Progresso({ mapa, historico, setHistorico, onOpen }: Props) {
       <div className="grid gap-5 lg:grid-cols-2">
         <Card className="p-4">
           <h3 className="mb-1 font-bold text-zinc-100">Músculos trabalhados (últimos 7 dias)</h3>
-          <p className="mb-3 text-xs text-zinc-500">Quanto mais vermelho, mais séries.</p>
+          <p className="mb-3 text-xs text-zinc-400">Quanto mais vermelho, mais séries.</p>
           <BodyMap heat={stats.heat} className="mx-auto max-w-sm" />
           {stats.esquecidos.length > 0 && (
             <p className="mt-3 text-xs text-amber-300/90">
@@ -185,18 +185,18 @@ export function Progresso({ mapa, historico, setHistorico, onOpen }: Props) {
                 <button onClick={() => setAberta(open ? null : s.id)} className="flex w-full items-center gap-3 p-3 text-left">
                   <div className="min-w-0 flex-1">
                     <p className="truncate font-semibold text-zinc-100">{s.rotinaNome}</p>
-                    <p className="text-xs text-zinc-500">
+                    <p className="text-xs text-zinc-400">
                       {fmtData(s.inicio)} · {fmtDuracao(s.inicio, s.fim)} · {feitas} séries{vol ? ` · ${vol.toLocaleString("pt-BR")} kg` : ""}
                     </p>
                   </div>
-                  <ChevronDown className={`h-4 w-4 text-zinc-500 transition ${open ? "rotate-180" : ""}`} />
+                  <ChevronDown className={`h-4 w-4 text-zinc-400 transition ${open ? "rotate-180" : ""}`} />
                 </button>
                 {open && (
                   <div className="space-y-1 border-t border-zinc-800 p-3 text-sm">
                     {s.exercicios.map((e, i) => (
                       <p key={i} className="flex justify-between gap-3 text-zinc-300">
                         <span className="line-clamp-1">{mapa.get(e.exId)?.nome ?? e.exId}</span>
-                        <span className="shrink-0 text-xs tabular-nums text-zinc-500">
+                        <span className="shrink-0 text-xs tabular-nums text-zinc-400">
                           {e.series.filter((x) => x.feita).map((x) => (x.carga ? `${x.reps}×${x.carga}` : x.reps)).join(" · ") || "—"}
                         </span>
                       </p>
