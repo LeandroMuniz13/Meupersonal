@@ -55,6 +55,8 @@ export interface MsgIA {
   imagem?: string;
   /** marca que esta mensagem teve foto (para mostrar no chat) */
   foto?: boolean;
+  /** análise da foto feita pelo servidor (Gemini): segue para a IA nas rodadas seguintes, sem aparecer no balão */
+  analise?: string;
 }
 
 /** tira as fotos (pesadas) das mensagens, deixando só a marca */
@@ -191,6 +193,20 @@ export type ExecutarFerramenta = (nome: string, args: Record<string, unknown>) =
 interface RespostaUnica {
   texto: string;
   chamadas: ChamadaFerramenta[];
+  /** análise da foto devolvida pelo servidor (header x-analise-foto, base64 UTF-8) */
+  analiseFoto?: string;
+}
+
+/** lê o header x-analise-foto (base64 de texto UTF-8); devolve undefined se faltar ou vier quebrado */
+export function lerAnaliseFoto(valor: string | null): string | undefined {
+  if (!valor) return undefined;
+  try {
+    const bytes = Uint8Array.from(atob(valor), (c) => c.charCodeAt(0));
+    const t = new TextDecoder().decode(bytes).trim();
+    return t ? t.slice(0, 2500) : undefined;
+  } catch {
+    return undefined;
+  }
 }
 
 /**
@@ -238,7 +254,9 @@ const paraApi = (m: MsgIA) =>
       ? { role: "assistant", content: m.content || null, tool_calls: m.tool_calls.map((c) => ({ id: c.id, type: "function", function: { name: c.function.name, arguments: c.function.arguments || "{}" } })) }
       : m.role === "user" && m.imagem
         ? { role: "user", content: [{ type: "text", text: m.content }, { type: "image_url", image_url: { url: m.imagem } }] }
-        : { role: m.role, content: m.content };
+        : m.role === "user" && m.analise
+          ? { role: "user", content: `${m.content}\n\n${m.analise}` }
+          : { role: m.role, content: m.content };
 
 /** objetos JSON de primeiro nível dentro de um texto (respeita strings) */
 function objetosJson(t: string): string[] {
@@ -427,7 +445,7 @@ async function umaRodada(
   if (buf) tratar(buf);
   if (fim) leitor.cancel().catch(() => {});
 
-  return { texto, chamadas: acc.chamadas() };
+  return { texto, chamadas: acc.chamadas(), analiseFoto: lerAnaliseFoto(res.headers.get("x-analise-foto")) };
 }
 
 /**
@@ -487,7 +505,12 @@ export async function rodarAgente(
     }
     const { texto, chamadas } = rodada;
     // a IA já viu a foto: as próximas rodadas vão sem ela (economiza cota e tokens)
-    if (passo === 0) msgs = semImagem(msgs);
+    if (passo === 0) {
+      const k = msgs.map((m) => !!m.imagem).lastIndexOf(true);
+      msgs = semImagem(msgs);
+      // guarda a análise da foto feita no servidor: sem ela, as rodadas seguintes achariam que não houve foto
+      if (k >= 0 && rodada.analiseFoto) msgs = msgs.map((m, i) => (i === k ? { ...m, analise: rodada.analiseFoto } : m));
+    }
     if (!chamadas.length) {
       const final = texto.trim() || (passo > 0 ? "Pronto." : "(sem resposta)");
       msgs = msgs.map((m, i) => (i === indice ? { role: "assistant" as const, content: final } : m));
