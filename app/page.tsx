@@ -21,6 +21,7 @@ import { duracaoRotina } from "@/lib/musculos";
 import { Onboarding } from "@/components/Onboarding";
 import { Progresso } from "@/components/Progresso";
 import { RestTimer } from "@/components/RestTimer";
+import { agendaValida, aplicarAgenda, moverTreino, type AgendaSalva } from "@/lib/agenda";
 import { SegmentTabs } from "@/components/premium";
 import { novoExercicioSessao, SessaoAtiva } from "@/components/SessaoAtiva";
 import { Skills } from "@/components/Skills";
@@ -145,7 +146,11 @@ export default function Home() {
 
   const mapa = useMemo(() => new Map(exercicios.map((e) => [e.id, e])), [exercicios]);
   const detalhe = detalheId ? mapa.get(detalheId) ?? null : null;
-  const rec = useMemo(() => (perfil ? recomendar(perfil) : null), [perfil]);
+  const [agendaSalva, setAgendaSalva] = useStored<AgendaSalva | null>("fitbio:agenda", null);
+  const recBase = useMemo(() => (perfil ? recomendar(perfil) : null), [perfil]);
+  // plano com os dias que a pessoa escolheu no calendário (ignorado se o plano mudou)
+  const rec = useMemo(() => (recBase ? aplicarAgenda(recBase, agendaSalva) : null), [recBase, agendaSalva]);
+  const agendaPersonalizada = !!recBase && agendaValida(recBase, agendaSalva);
   const metasBase = useMemo(() => (perfil ? calcularMetas(perfil) : null), [perfil]);
   const metas = useMemo(() => (metasBase ? aplicarAjuste(metasBase, ajuste) : null), [metasBase, ajuste]);
   // o questionário edita a lista de "não como"; ela mora nas restrições (mesma lista do Perfil e da IA)
@@ -548,6 +553,10 @@ export default function Home() {
                       onOpen={setDetalheId}
                       perfil={perfil}
                       onAvaliar={() => setAvaliacaoAberta(true)}
+                      rec={rec}
+                      agendaPersonalizada={agendaPersonalizada}
+                      onMoverTreino={(slot, d) => recBase && setAgendaSalva(moverTreino(recBase, agendaSalva, slot, d))}
+                      onRestaurarAgenda={() => setAgendaSalva(null)}
                     />
                   ) : (
                     <Skills mapa={mapa} progresso={skillsProg} setProgresso={setSkillsProg} onOpen={setDetalheId} />

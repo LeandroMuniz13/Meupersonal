@@ -1,6 +1,7 @@
 "use client";
 
-import { recomendar } from "@/lib/perfil";
+import { recomendar, type Recomendacao } from "@/lib/perfil";
+import { aplicarAgenda } from "@/lib/agenda";
 import { modelos } from "@/lib/planos";
 import type { Exercicio, Perfil, Rotina, Sessao } from "@/lib/types";
 import { cn, fmtData, uid } from "@/lib/utils";
@@ -9,6 +10,7 @@ import { duracaoRotina, intensidadeRotina, musculosDaRotina } from "@/lib/muscul
 import { ArrowDown, ArrowUp, BarChart3, CalendarDays, ClipboardList, Clock, Copy, Dumbbell, History, Lightbulb, Pencil, Plus, RefreshCw, Trash2, Zap } from "lucide-react";
 import { useCallback, useMemo, useState, type Dispatch, type SetStateAction } from "react";
 import { BodyMap } from "./BodyMap";
+import { FaixaSemana, OrganizarSemana, type ItemAgenda } from "./Calendario";
 import { ExercisePicker } from "./ExercisePicker";
 import { TreinoDetalhe } from "./TreinoDetalhe";
 import { SetaRedonda } from "./Inicio";
@@ -25,15 +27,21 @@ interface Props {
   onOpen: (id: string) => void;
   perfil: Perfil | null;
   onAvaliar: () => void;
+  /** plano já com os dias que a pessoa escolheu (calendário) */
+  rec?: (Recomendacao & { agenda: ItemAgenda[] }) | null;
+  agendaPersonalizada?: boolean;
+  onMoverTreino?: (slot: number, dia: string) => void;
+  onRestaurarAgenda?: () => void;
 }
 
 const diaHoje = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"][new Date().getDay()];
 
-export function Treinos({ mapa, exercicios, rotinas, setRotinas, historico, onIniciar, onOpen, perfil, onAvaliar }: Props) {
+export function Treinos({ mapa, exercicios, rotinas, setRotinas, historico, onIniciar, onOpen, perfil, onAvaliar, rec: recProp, agendaPersonalizada, onMoverTreino, onRestaurarAgenda }: Props) {
+  const [organizando, setOrganizando] = useState(false);
   const [editando, setEditando] = useState<Rotina | null>(null);
   const [aberta, setAberta] = useState<Rotina | null>(null);
   const fecharDetalhe = useCallback(() => setAberta(null), []);
-  const rec = useMemo(() => (perfil ? recomendar(perfil) : null), [perfil]);
+  const rec = useMemo(() => recProp ?? (perfil ? aplicarAgenda(recomendar(perfil), null) : null), [recProp, perfil]);
   const treinoHoje = rec?.agenda.find((a) => a.dia === diaHoje);
 
   function ultimaVez(r: Rotina) {
@@ -169,6 +177,18 @@ export function Treinos({ mapa, exercicios, rotinas, setRotinas, historico, onIn
               <RefreshCw className="h-3.5 w-3.5" /> Refazer avaliação
             </button>
           </div>
+
+          {onMoverTreino && <FaixaSemana agenda={rec.agenda} historico={historico} onOrganizar={() => setOrganizando(true)} />}
+          {onMoverTreino && (
+            <OrganizarSemana
+              open={organizando}
+              onClose={() => setOrganizando(false)}
+              agenda={rec.agenda}
+              personalizada={!!agendaPersonalizada}
+              onMover={onMoverTreino}
+              onRestaurar={() => onRestaurarAgenda?.()}
+            />
+          )}
 
           <Carrossel>
             {rec.agenda.map((a) => {

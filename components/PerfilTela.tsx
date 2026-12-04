@@ -42,7 +42,7 @@ const FORMAS: Record<string, Forma> = {
   "fitbio:rotinas": "lista", "fitbio:historico": "lista", "fitbio:favoritos": "lista", "fitbio:pesos": "lista",
   "fitbio:fotos": "lista", "fitbio:dieta-hist": "lista", "fitbio:avaliacoes": "lista", "fitbio:checkins": "lista",
   "fitbio:skills": "objeto", "fitbio:dieta-dia": "objeto", "fitbio:restricoes": "objeto",
-  "fitbio:perfil": "objeto?", "fitbio:sessao": "objeto?", "fitbio:dieta-pref": "objeto?", "fitbio:ajuste": "objeto?", "fitbio:avaliacao-rascunho": "objeto?",
+  "fitbio:perfil": "objeto?", "fitbio:sessao": "objeto?", "fitbio:dieta-pref": "objeto?", "fitbio:ajuste": "objeto?", "fitbio:avaliacao-rascunho": "objeto?", "fitbio:agenda": "objeto?",
   "fitbio:avaliacao-pulada": "bool", "fitbio:avaliacoes-migrado": "bool",
   "fitbio:backup": "texto", "fitbio:tema": "texto", "fitbio:tom-personal": "texto", "fitbio:ultimo-puxao": "texto?"
 };
