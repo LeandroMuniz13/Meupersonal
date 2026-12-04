@@ -15,6 +15,8 @@ export const metadata: Metadata = {
   title: "Meu Personal — Treino e Dieta",
   description: "Seu personal no bolso: avaliação de nível, treinos de musculação e calistenia, plano alimentar e evolução com fotos.",
   applicationName: "Meu Personal",
+  authors: [{ name: "Leandro Muniz" }],
+  creator: "Leandro Muniz",
   manifest: `${base}/manifest.webmanifest`,
   icons: { icon: `${base}/icon.svg`, apple: `${base}/icon.svg` },
   appleWebApp: { capable: true, title: "Meu Personal", statusBarStyle: "black-translucent" }
