@@ -2,7 +2,7 @@
 
 import { dicasDieta, montarCardapio, type Metas, type PreferenciasDieta } from "@/lib/nutricao";
 import type { DiaDieta, Perfil } from "@/lib/types";
-import { fotoApp, fotoRefeicao } from "@/lib/fotosApp";
+import { fotoApp, fotoPrato } from "@/lib/fotosApp";
 import { cn } from "@/lib/utils";
 import { Beef, Check, Droplets, Flame, Info, Minus, Plus, Salad, SlidersHorizontal, Sparkles } from "lucide-react";
 import { useMemo, useState, type Dispatch, type SetStateAction } from "react";
@@ -174,7 +174,7 @@ export function Dieta({ perfil, metas, dia, setDia, onAvaliar, pref, setPref }: 
           return (
             <article key={r.id} className={cn("overflow-hidden rounded-[22px] border transition", feita ? "border-lime-400 bg-lime-400/10" : "border-zinc-800/80 bg-zinc-900/70")}>
               <div className="flex items-stretch">
-                <Foto src={fotoRefeicao(r.id, temPers ? Math.max(0, v - 1) : v, 400)} alt={op.titulo} className="min-h-[112px] w-[38%] shrink-0 sm:w-40" />
+                <Foto src={fotoPrato(op.titulo, op.itens.map((i) => i.nome), 400)} vazio alt={op.titulo} className="min-h-[112px] w-[38%] shrink-0 sm:w-40" />
                 <div className="flex min-w-0 flex-1 items-center gap-3 p-4">
                   <div className="min-w-0 flex-1 space-y-1">
                     <p className="text-[11px] font-semibold uppercase tracking-wide text-zinc-400">{r.hora}</p>
