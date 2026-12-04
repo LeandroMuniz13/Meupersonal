@@ -32,10 +32,10 @@ export interface HojeProps {
 
 export function CardHoje(p: HojeProps) {
   const pctAgua = Math.min(100, (p.agua / Math.max(1, p.metaCopos)) * 100);
-  const linha = "flex min-h-[60px] w-full items-center gap-3 rounded-2xl bg-zinc-950/60 px-3 py-2 text-left transition active:scale-[0.99]";
+  const linha = "flex min-h-[68px] w-full items-center gap-3 rounded-2xl bg-zinc-950/60 px-3.5 py-3 text-left transition active:scale-[0.99]";
   const icone = "grid h-10 w-10 shrink-0 place-items-center rounded-full";
   return (
-    <section aria-label="Hoje" className="space-y-2.5 rounded-[26px] border border-zinc-800/80 bg-zinc-900/70 p-3.5">
+    <section aria-label="Hoje" className="space-y-3 rounded-[26px] border border-zinc-800/80 bg-zinc-900/70 p-4">
       <div className="flex items-center justify-between px-1">
         <h2 className="font-display text-xl font-bold text-white">Hoje</h2>
         <span className="text-xs text-zinc-400">{new Date().toLocaleDateString("pt-BR", { weekday: "long", day: "2-digit", month: "short" })}</span>
@@ -60,7 +60,8 @@ export function CardHoje(p: HojeProps) {
           </span>
           <span className="min-w-0 flex-1">
             <span className="block text-[11px] font-semibold uppercase tracking-wider text-lime-400">{p.treinoFeito ? "Treino feito" : p.treino?.deHoje ? "Treino de hoje" : "Hoje é descanso · adiantar?"}</span>
-            <span className="block truncate text-sm font-semibold text-white">{p.treinoFeito ? "Mandou bem! Descanse e coma bem." : `${p.treino?.nome} · ${p.treino?.minutos} min`}</span>
+            <span className="mt-0.5 block text-[15px] font-semibold leading-snug text-white">{p.treinoFeito ? "Mandou bem! Descanse e coma bem." : p.treino?.nome}</span>
+            {!p.treinoFeito && p.treino?.minutos ? <span className="mt-0.5 block text-xs text-zinc-400">{p.treino.minutos} min · toque para começar</span> : null}
           </span>
           {!p.treinoFeito && <Dumbbell className="h-4 w-4 shrink-0 text-zinc-500" aria-hidden />}
         </button>
@@ -71,10 +72,10 @@ export function CardHoje(p: HojeProps) {
         <span className={cn(icone, "bg-sky-400/15 text-sky-300")}><Droplets className="h-5 w-5" /></span>
         <span className="min-w-0 flex-1">
           <span className="block text-[11px] font-semibold uppercase tracking-wider text-sky-300">Água</span>
-          <span className="block text-sm font-semibold text-white">
+          <span className="mt-0.5 block text-[15px] font-semibold text-white">
             {p.agua}/{p.metaCopos} copos {p.agua >= p.metaCopos && <Check className="inline h-4 w-4 text-lime-400" aria-label="meta batida" />}
           </span>
-          <span className="mt-1 block h-1.5 overflow-hidden rounded-full bg-zinc-800"><span className="block h-full rounded-full bg-sky-400" style={{ width: `${pctAgua}%` }} /></span>
+          <span className="mt-2 block h-1.5 overflow-hidden rounded-full bg-zinc-800"><span className="block h-full rounded-full bg-sky-400" style={{ width: `${pctAgua}%` }} /></span>
         </span>
         <button onClick={p.onAgua} aria-label="Somar 1 copo de água" className="grid h-11 shrink-0 place-items-center rounded-full bg-sky-400 px-3.5 text-sm font-bold text-zinc-950 active:scale-95">
           <span className="flex items-center gap-1"><Plus className="h-4 w-4" />1</span>
@@ -86,9 +87,10 @@ export function CardHoje(p: HojeProps) {
         <span className={cn(icone, "bg-amber-400/15 text-amber-300")}><Utensils className="h-5 w-5" /></span>
         <span className="min-w-0 flex-1">
           <span className="block text-[11px] font-semibold uppercase tracking-wider text-amber-300">
-            {p.refeicao ? `Próxima: ${p.refeicao.nome}` : "Refeições"} · {p.refeicoesFeitas}/{p.refeicoesTotal}
+            {p.refeicao ? `Próxima: ${p.refeicao.nome}` : `Refeições · ${p.refeicoesFeitas}/${p.refeicoesTotal}`}
           </span>
-          <span className="block truncate text-sm font-semibold text-white">{p.refeicao ? `${p.refeicao.titulo} · ${p.refeicao.kcal} kcal` : "Todas as refeições do plano feitas!"}</span>
+          <span className="mt-0.5 block text-[15px] font-semibold leading-snug text-white">{p.refeicao ? p.refeicao.titulo : "Todas as refeições do plano feitas!"}</span>
+          {p.refeicao && <span className="mt-0.5 block text-xs text-zinc-400">{p.refeicao.kcal} kcal · {p.refeicoesFeitas} de {p.refeicoesTotal} feitas hoje</span>}
         </span>
         {p.refeicao && (
           <button onClick={p.onMarcarRefeicao} aria-label={`Marcar ${p.refeicao.nome} como feita`} className="grid h-11 shrink-0 place-items-center rounded-full bg-amber-400 px-3.5 text-sm font-bold text-zinc-950 active:scale-95">
@@ -97,16 +99,20 @@ export function CardHoje(p: HojeProps) {
         )}
       </div>
 
-      <button onClick={p.onRegistrar} className="flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl border border-dashed border-zinc-700 text-sm font-semibold text-zinc-200 transition hover:border-lime-400/60">
-        <Mic className="h-4 w-4 text-lime-400" /> Comi outra coisa? Registrar por texto, voz ou foto
+      <button onClick={p.onRegistrar} className="flex min-h-[64px] w-full items-center gap-3 rounded-2xl border border-dashed border-zinc-700 px-3.5 py-3 text-left transition hover:border-lime-400/60">
+        <span className={cn(icone, "bg-lime-400/10 text-lime-400")}><Mic className="h-5 w-5" /></span>
+        <span className="min-w-0 flex-1">
+          <span className="block text-[15px] font-semibold text-white">Comi outra coisa?</span>
+          <span className="block text-xs text-zinc-400">Registrar por texto, voz ou foto</span>
+        </span>
       </button>
 
       {p.meta && (
-        <div className="flex items-center gap-3 px-1 pt-1">
+        <div className="flex items-center gap-3 border-t border-zinc-800/80 px-1 pt-3">
           <Target className={cn("h-4 w-4 shrink-0", p.meta.cumprida ? "text-lime-400" : "text-zinc-400")} aria-hidden />
           <span className="min-w-0 flex-1">
-            <span className="flex justify-between gap-2 text-xs">
-              <span className="truncate text-zinc-300">Meta da semana: {p.meta.texto}</span>
+            <span className="flex items-start justify-between gap-2 text-xs leading-snug">
+              <span className="text-zinc-300">Meta da semana: {p.meta.texto}</span>
               <span className={cn("shrink-0 font-bold tabular-nums", p.meta.cumprida ? "text-lime-400" : "text-zinc-200")}>
                 {Math.min(p.meta.atual, p.meta.alvo)}/{p.meta.alvo}
                 {p.meta.cumprida ? " ✓" : ""}
