@@ -36,4 +36,6 @@ new_sqlite_classes = ["Liga"]
 
 # Segredos (não ficam no arquivo):
 #   npx wrangler secret put HASHIA_KEY   → a chave hsk_ da HashIA
+#   npx wrangler secret put GEMINI_KEY   → chave do Gemini (Google AI Studio), só para ler fotos de refeição
+#   (opcional) GEMINI_MODEL em [vars] para fixar o modelo de visão; sem ele usa gemini-flash-latest
 #   (opcional) npx wrangler secret put APP_CODE → passa a exigir código no app; sem ele a conexão é automática
