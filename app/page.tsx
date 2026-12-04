@@ -555,7 +555,7 @@ export default function Home() {
                 </div>
               ))}
 
-            {aba === "dieta" && <Dieta perfil={perfil} metas={metas} dia={dia} setDia={setDia} onAvaliar={() => setAvaliacaoAberta(true)} pref={prefEfetiva} setPref={salvarPrefDieta} onRegistrar={() => setRegistroAberto(true)} />}
+            {aba === "dieta" && <Dieta perfil={perfil} metas={metas} dia={dia} setDia={setDia} onAvaliar={() => setAvaliacaoAberta(true)} pref={prefEfetiva} setPref={salvarPrefDieta} onRegistrar={() => setRegistroAberto(true)} onConversar={(texto) => { setPedidoIA({ texto, n: Date.now() }); setAba("personal"); }} />}
 
             {aba === "progresso" && (
               <div className="space-y-8">
