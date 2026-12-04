@@ -34,7 +34,7 @@ const NOMES_FERRAMENTAS = new Set([
 // Visão (fotos de refeição): a HashIA só lê texto, então a foto vai ao Gemini (segredo GEMINI_KEY),
 // que devolve uma descrição; ela segue como texto para a HashIA. Sem a chave, a IA pede para descrever.
 const GEMINI_URL = (modelo) => `https://generativelanguage.googleapis.com/v1beta/models/${modelo}:generateContent`;
-const GEMINI_MODELOS_PADRAO = ["gemini-flash-latest", "gemini-3.6-flash", "gemini-3.5-flash"];
+const GEMINI_MODELOS_PADRAO = ["gemini-flash-latest", "gemini-3.6-flash", "gemini-3.5-flash", "gemini-flash-lite-latest", "gemini-3.5-flash-lite"];
 const PROMPT_VISAO = `Você analisa fotos de refeições para um app brasileiro de dieta. Responda em português, em texto simples, no máximo 12 linhas:
 1) Se a foto NÃO mostrar comida ou bebida, responda só: NAO_E_COMIDA: <o que aparece, em poucas palavras>.
 2) Caso contrário, liste cada alimento visível com a porção estimada (gramas e medida caseira) e o preparo (frito, grelhado, cozido, com molho, com óleo aparente).
@@ -140,6 +140,7 @@ async function descreverFoto(env, dataUrl, contexto) {
     generationConfig: { temperature: 0.2, maxOutputTokens: 700 }
   };
   const modelos = env.GEMINI_MODEL ? [env.GEMINI_MODEL, ...GEMINI_MODELOS_PADRAO] : GEMINI_MODELOS_PADRAO;
+  let ultimoErro = 0;
   for (const modelo of modelos) {
     let r;
     try {
@@ -152,16 +153,29 @@ async function descreverFoto(env, dataUrl, contexto) {
       return { ok: false, motivo: "rede" };
     }
     if (r.status === 404) continue; // nome de modelo que não existe mais: tenta o próximo
+    // sobrecarga (503/500/429 por modelo) é comum no plano grátis: tenta o próximo modelo antes de desistir
+    if (!r.ok && [429, 500, 503].includes(r.status) && modelo !== modelos[modelos.length - 1]) {
+      ultimoErro = r.status;
+      continue;
+    }
     if (!r.ok) {
-      console.error("Gemini respondeu", r.status, (await r.text().catch(() => "")).slice(0, 300));
-      return { ok: false, motivo: r.status === 429 ? "cota" : "erro" };
+      const corpoErro = await r.text().catch(() => "");
+      console.error("Gemini respondeu", r.status, corpoErro.slice(0, 300));
+      let st = "";
+      try {
+        st = String(JSON.parse(corpoErro)?.error?.status || "").replace(/[^A-Z_]/g, "").slice(0, 40);
+      } catch {
+        /* sem JSON */
+      }
+      // só o código e o status do Google (sem mensagem livre) — ajuda a diagnosticar chave/região/API desativada
+      return { ok: false, motivo: r.status === 429 ? "cota" : `erro ${r.status}${st ? " " + st : ""}` };
     }
     const j = await r.json().catch(() => null);
     const texto = (j?.candidates?.[0]?.content?.parts || []).map((p) => (typeof p?.text === "string" ? p.text : "")).join("").trim();
     if (!texto) return { ok: false, motivo: "vazio" };
     return { ok: true, texto: texto.replace(/[«»]/g, "").slice(0, 1500) };
   }
-  return { ok: false, motivo: "modelo" };
+  return { ok: false, motivo: ultimoErro ? `erro ${ultimoErro}` : "modelo" };
 }
 
 /** troca a foto da última mensagem por texto (a descrição do Gemini, ou um aviso para pedir a descrição) */
