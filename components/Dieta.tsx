@@ -4,10 +4,10 @@ import { dicasDieta, montarCardapio, opcaoEscolhida, type Metas, type Preferenci
 import type { DiaDieta, Perfil } from "@/lib/types";
 import { fotoApp, fotoPrato } from "@/lib/fotosApp";
 import { cn } from "@/lib/utils";
-import { Beef, Check, Droplets, Flame, Info, Mic, Minus, Plus, Salad, SlidersHorizontal, Sparkles } from "lucide-react";
+import { Beef, Check, Droplets, Flame, Info, MessageCircle, Mic, Minus, Plus, Salad, SlidersHorizontal, Sparkles } from "lucide-react";
 import { useMemo, useState, type Dispatch, type SetStateAction } from "react";
 import { DietaQuestionario } from "./DietaQuestionario";
-import { Card } from "./ui";
+import { Card, Modal } from "./ui";
 import { Foto, MetaChip, PhotoHero, RoundAction, SectionHeader } from "./premium";
 
 interface Props {
@@ -20,10 +20,91 @@ interface Props {
   setPref: (p: PreferenciasDieta) => void;
   /** abre o registro rápido (texto, voz ou foto) */
   onRegistrar?: () => void;
+  /** manda um pedido ao Personal (nutricionista) e abre a conversa */
+  onConversar?: (texto: string) => void;
 }
 
-export function Dieta({ perfil, metas, dia, setDia, onAvaliar, pref, setPref, onRegistrar }: Props) {
+/** o que a pessoa quer ajustar; a refeição é opcional (sem ela = o dia todo) */
+export interface AlvoAjuste {
+  id?: string;
+  nome?: string;
+  titulo?: string;
+  itens?: { nome: string; qtd: string }[];
+  kcal?: number;
+}
+
+const MOTIVOS_REFEICAO = ["A porção é grande demais", "Prefiro comer menos de cada vez", "Não tenho fome nesse horário", "Quero algo mais leve ou mais fácil"];
+const MOTIVOS_DIA = ["É comida demais no dia", "Não consigo fazer todas as refeições", "Prefiro menos refeições, mais leves", "Quero refeições mais rápidas de preparar"];
+
+/** monta a mensagem que vai para o Personal; exportada para teste */
+export function textoAjuste(alvo: AlvoAjuste, motivos: string[], obs: string): string {
+  const oQue = alvo.id
+    ? `${alvo.nome} (${alvo.id}) de hoje: "${alvo.titulo}"${alvo.kcal ? `, ${alvo.kcal} kcal` : ""}${alvo.itens?.length ? ` — ${alvo.itens.map((i) => `${i.nome} ${i.qtd}`).join(", ")}` : ""}`
+    : "o cardápio do dia todo";
+  const porque = [...motivos, obs.trim().slice(0, 400)].filter(Boolean).join("; ");
+  return `AJUSTE DE QUANTIDADE: quero conversar sobre ${oQue}. ${porque ? `Motivo: ${porque}.` : "Acho que é comida demais para mim."} Como meu nutricionista, me explique em poucas frases o que dá para mudar sem perder o resultado e já ajuste o que fizer sentido.`;
+}
+
+function AjusteQuantidade({ alvo, onClose, onEnviar }: { alvo: AlvoAjuste | null; onClose: () => void; onEnviar: (t: string) => void }) {
+  const [motivos, setMotivos] = useState<string[]>([]);
+  const [obs, setObs] = useState("");
+  const lista = alvo?.id ? MOTIVOS_REFEICAO : MOTIVOS_DIA;
+  const fechar = () => {
+    setMotivos([]);
+    setObs("");
+    onClose();
+  };
+  return (
+    <Modal open={!!alvo} onClose={fechar} title={alvo?.id ? `Ajustar ${alvo.nome?.toLowerCase()}` : "Ajustar o cardápio"}>
+      <div className="space-y-4 p-4 pb-[calc(1rem+env(safe-area-inset-bottom))]">
+        <p className="text-sm text-zinc-300">
+          Conte para o seu nutricionista o que está difícil. Ele explica o que dá para mudar e ajusta {alvo?.id ? "essa refeição" : "o cardápio"} para você.
+        </p>
+        <div className="space-y-2" role="group" aria-label="O que está difícil">
+          {lista.map((m) => {
+            const on = motivos.includes(m);
+            return (
+              <button
+                key={m}
+                aria-pressed={on}
+                onClick={() => setMotivos((l) => (on ? l.filter((x) => x !== m) : [...l, m]))}
+                className={cn("flex min-h-12 w-full items-center gap-3 rounded-2xl border px-4 text-left text-sm font-semibold transition", on ? "border-lime-400 bg-lime-400/10 text-white" : "border-zinc-800 bg-zinc-900 text-zinc-300")}
+              >
+                <span className={cn("grid h-5 w-5 shrink-0 place-items-center rounded-md border", on ? "border-lime-400 bg-lime-400 text-zinc-950" : "border-zinc-600")}>{on && <Check className="h-3.5 w-3.5" />}</span>
+                {m}
+              </button>
+            );
+          })}
+        </div>
+        <label className="block">
+          <span className="text-xs font-semibold uppercase tracking-wider text-zinc-400">Quer explicar melhor? (opcional)</span>
+          <textarea
+            value={obs}
+            onChange={(e) => setObs(e.target.value)}
+            maxLength={400}
+            rows={3}
+            placeholder="Ex.: consigo comer no máximo metade desse arroz"
+            className="mt-1.5 w-full resize-none rounded-2xl border border-zinc-800 bg-zinc-900 p-3 text-sm text-white placeholder:text-zinc-500 focus:border-lime-400 focus:outline-none"
+          />
+        </label>
+        <button
+          onClick={() => {
+            if (!alvo) return;
+            onEnviar(textoAjuste(alvo, motivos, obs));
+            fechar();
+          }}
+          className="flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-lime-400 font-bold text-zinc-950 hover:bg-lime-300"
+        >
+          <MessageCircle className="h-4 w-4" /> Conversar com o nutricionista
+        </button>
+      </div>
+    </Modal>
+  );
+}
+
+export function Dieta({ perfil, metas, dia, setDia, onAvaliar, pref, setPref, onRegistrar, onConversar }: Props) {
   const [editando, setEditando] = useState(false);
+  const [ajuste, setAjuste] = useState<AlvoAjuste | null>(null);
   const cardapio = useMemo(() => (metas ? montarCardapio(metas.kcal, pref ?? undefined) : []), [metas, pref]);
 
   if (!perfil || !metas) {
@@ -170,6 +251,15 @@ export function Dieta({ perfil, metas, dia, setDia, onAvaliar, pref, setPref, on
       {/* Refeições */}
       <section className="space-y-3">
         <SectionHeader titulo="Refeições de hoje" />
+        {onConversar && (
+          <button onClick={() => setAjuste({})} className="flex min-h-[56px] w-full items-center gap-3 rounded-2xl border border-dashed border-zinc-700 px-3.5 py-2.5 text-left transition hover:border-lime-400/60">
+            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-lime-400/10 text-lime-400"><MessageCircle className="h-4 w-4" /></span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-sm font-semibold text-white">Comida demais pra você?</span>
+              <span className="block text-xs text-zinc-400">Converse com o nutricionista e ajuste as quantidades</span>
+            </span>
+          </button>
+        )}
         {cardapio.map((r) => {
           const { lista, v, op, pers } = opcaoAtual(r);
           const temPers = !!dia.personalizadas?.[r.id];
@@ -227,11 +317,21 @@ export function Dieta({ perfil, metas, dia, setDia, onAvaliar, pref, setPref, on
                     </button>
                   ))}
                 </div>
+                {onConversar && !feita && (
+                  <button
+                    onClick={() => setAjuste({ id: r.id, nome: r.nome, titulo: op.titulo, itens: op.itens.map((i) => ({ nome: i.nome, qtd: i.qtd })), kcal: op.kcal })}
+                    className="mt-3 flex min-h-11 items-center gap-2 rounded-full px-1 text-sm font-semibold text-lime-300 hover:text-lime-200"
+                  >
+                    <MessageCircle className="h-4 w-4" /> Muito pra mim? Ajustar com o nutricionista
+                  </button>
+                )}
               </div>
             </article>
           );
         })}
       </section>
+
+      {onConversar && <AjusteQuantidade alvo={ajuste} onClose={() => setAjuste(null)} onEnviar={onConversar} />}
 
       <Card className="rounded-[22px] border-zinc-800/80 bg-zinc-900/70 p-4">
         <h3 className="mb-3 font-display font-bold text-white">Regras de ouro para perder gordura</h3>
