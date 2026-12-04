@@ -75,9 +75,32 @@ export function Progresso({ mapa, historico, setHistorico, onOpen }: Props) {
 
   if (historico.length === 0) {
     return (
-      <Empty icon={<BarChart3 className="h-10 w-10" />} title="Seu progresso aparece aqui">
-        Finalize seu primeiro treino na aba Treinos para ver estatísticas, recordes e o mapa dos músculos trabalhados.
-      </Empty>
+      <div className="space-y-4">
+        <Empty icon={<BarChart3 className="h-10 w-10" />} title="Seu progresso aparece aqui">
+          Finalize seu primeiro treino na aba Treinos para ver estatísticas, recordes e o mapa dos músculos trabalhados.
+        </Empty>
+        {/* prévia com dados de exemplo */}
+        <section aria-label="Exemplo de progresso" className="space-y-3 rounded-[22px] border border-zinc-800/80 bg-zinc-900/50 p-4">
+          <p className="text-[11px] font-semibold uppercase tracking-wider text-zinc-500">Exemplo depois de algumas semanas</p>
+          <div className="grid grid-cols-3 gap-2 text-center">
+            {[["12", "treinos"], ["−2,4 kg", "em 6 semanas"], ["3", "recordes"]].map(([v, l]) => (
+              <div key={l} className="rounded-2xl bg-zinc-950/60 py-2">
+                <p className="font-display text-base font-bold text-white">{v}</p>
+                <p className="text-[10px] font-semibold uppercase tracking-wide text-zinc-500">{l}</p>
+              </div>
+            ))}
+          </div>
+          <div>
+            <p className="mb-2 text-xs text-zinc-400">Treinos por semana</p>
+            <div className="flex h-16 items-end gap-1.5" aria-hidden>
+              {[1, 2, 2, 3, 2, 3, 4, 3].map((n, i) => (
+                <div key={i} className="flex-1 rounded-t-md bg-lime-400/70" style={{ height: `${(n / 4) * 100}%` }} />
+              ))}
+            </div>
+          </div>
+          <p className="text-xs text-zinc-500">O ritmo do peso usa a tendência de várias pesagens, não uma pesagem isolada.</p>
+        </section>
+      </div>
     );
   }
 

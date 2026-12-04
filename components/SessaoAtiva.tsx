@@ -120,7 +120,11 @@ function PainelTreino({ sessao, setSessao, mapa, feitas, total, onOpen }: { sess
           <Check className="h-5 w-5" /> Concluir série {serieAtual + 1} de {atual.series.length}
         </button>
       ) : (
-        <p className="mt-4 text-sm font-semibold text-lime-300">Todas as séries feitas. Toque em Finalizar!</p>
+        total === 0 ? (
+          <p className="mt-4 text-sm font-medium text-zinc-400">Adicione um exercício abaixo para começar.</p>
+        ) : (
+          <p className="mt-4 text-sm font-semibold text-lime-300">Todas as séries feitas. Toque em Finalizar!</p>
+        )
       )}
 
       {atual && (
@@ -174,11 +178,14 @@ export function SessaoAtiva({ mapa, exercicios, sessao, setSessao, historico, on
             <h1 className="truncate font-display text-xl font-bold leading-tight text-white ![text-wrap:nowrap]">{sessao.rotinaNome}</h1>
           </div>
           <button
-            onClick={onFinalizar}
-            disabled={feitas === 0}
-            className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full bg-lime-400 px-4 text-sm font-semibold text-zinc-950 transition hover:bg-lime-300 active:scale-95 disabled:bg-white/10 disabled:text-zinc-500"
+            onClick={feitas === 0 ? onCancelar : onFinalizar}
+            aria-label={feitas === 0 ? "Sair do treino sem salvar (nenhuma série feita)" : "Finalizar e salvar o treino"}
+            className={cn(
+              "inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full px-4 text-sm font-semibold transition active:scale-95",
+              feitas === 0 ? "border border-zinc-700 bg-white/5 text-zinc-200 hover:bg-white/10" : "bg-lime-400 text-zinc-950 hover:bg-lime-300",
+            )}
           >
-            <Flag className="h-4 w-4" /> Finalizar
+            {feitas === 0 ? <><X className="h-4 w-4" /> Sair</> : <><Flag className="h-4 w-4" /> Finalizar</>}
           </button>
         </div>
         <div className="mt-2.5 h-1.5 overflow-hidden rounded-full bg-zinc-800">

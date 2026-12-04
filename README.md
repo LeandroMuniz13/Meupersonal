@@ -44,7 +44,9 @@ Desenvolvido por Leandro Muniz.
 | **Personal** | Chat com a IA, que também executa ações no app (seção 4) |
 | **Perfil** | Dados da avaliação, cor do app, metas, restrições (alimentos, exercícios, observações) e backup |
 
-**Avaliação física (~3 min):** sexo, idade, peso, altura, objetivo, % de gordura (fotos de referência ou fita métrica), meta de gordura, local, dias por semana, experiência, testes (flexões, barras, agachamentos, prancha) e lesões. Gera nível, metas e um plano em 4 fases (8 a 52 semanas) com reavaliações a cada 4 semanas.
+**Avaliação física (~3 min):** sexo, idade, peso, altura, objetivo, % de gordura (fotos de referência ou fita métrica), meta de gordura, local, dias por semana, experiência, testes (flexões, barras, agachamentos, prancha) e lesões. Gera nível, metas e um plano em 4 fases (8 a 52 semanas) com reavaliações a cada 4 semanas. Duas formas: **completa** (14 etapas, ~3 min) ou **rápida** (7 etapas, ~1 min: dados, objetivo, gordura, meta, local, dias e lesões; experiência e testes assumem iniciante, com aviso). O andamento fica salvo para continuar depois. Cada dado pedido tem a explicação do porquê, inclusive o sexo biológico usado na fórmula.
+
+**Antes da avaliação:** Dieta e Progresso mostram uma prévia com valores de exemplo; em Treinos a avaliação é o destaque principal. Cards de treino mostram duração, intensidade (com legenda Leve/Moderado/Intenso), nº de exercícios e equipamento. O chat mostra 4 sugestões conforme a fase da pessoa e o resto em "Mais sugestões". Se a biblioteca não carregar, aparece "Tentar de novo".
 
 **Visual:** tema escuro com destaque verde-limão, cards com foto, abas em pílula, botões redondos. Componentes em `components/premium.tsx`.
 

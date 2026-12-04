@@ -32,6 +32,27 @@ const PRIMEIRA_PERGUNTA = 2;
 const PASSO_FOTO = n + PRIMEIRA_PERGUNTA;
 const PASSO_RESULTADO = PASSO_FOTO + 1;
 
+/** Avaliação rápida: só o essencial para calorias, plano e segurança; o resto assume "iniciante" */
+const RAPIDAS = new Set(["objetivo", "gordura", "metaGordura", "local", "dias", "lesoes"]);
+const PADRAO_RAPIDA: Partial<Respostas> = { experiencia: 0, flexoes: 1, barras: 0, agachamentos: 1, prancha: 1 };
+const RASCUNHO = "fitbio:avaliacao-rascunho";
+interface Rascunho { passo: number; resp: Partial<Respostas>; rapida: boolean }
+const lerRascunho = (): Rascunho | null => {
+  try {
+    const r = JSON.parse(localStorage.getItem(RASCUNHO) ?? "null") as Rascunho | null;
+    return r && r.passo > 0 ? r : null;
+  } catch {
+    return null;
+  }
+};
+const apagarRascunho = () => {
+  try {
+    localStorage.removeItem(RASCUNHO);
+  } catch {
+    // sem armazenamento: nada a apagar
+  }
+};
+
 const camposMedidas: { id: keyof Medidas; label: string; dica: string; so?: "F" }[] = [
   { id: "cintura", label: "Cintura", dica: "Na altura do umbigo, barriga relaxada" },
   { id: "pescoco", label: "Pescoço", dica: "Logo abaixo do pomo de adão" },
@@ -47,7 +68,28 @@ export function Onboarding({ open, perfilAtual, mapa, onClose, onConcluir }: Pro
   const [foto, setFoto] = useState<string | null>(null);
   const [erroFoto, setErroFoto] = useState("");
   const [aplicarSkills, setAplicarSkills] = useState(true);
+  const [rapida, setRapida] = useState(false);
+  const [rascunho, setRascunho] = useState<Rascunho | null>(null);
   const inputFoto = useRef<HTMLInputElement>(null);
+
+  // etapas que esta avaliação percorre (a rápida pula medidas, testes e foto)
+  const sequencia = useMemo(() => {
+    const todas = Array.from({ length: PASSO_RESULTADO }, (_, i) => i);
+    if (!rapida) return todas;
+    return todas.filter((i) => i === PASSO_DADOS || (i >= PRIMEIRA_PERGUNTA && i < PASSO_FOTO && RAPIDAS.has(perguntas[i - PRIMEIRA_PERGUNTA].id)));
+  }, [rapida]);
+  const proximo = (p: number) => sequencia.find((i) => i > p) ?? PASSO_RESULTADO;
+  const anterior = (p: number) => [...sequencia].reverse().find((i) => i < p) ?? -1;
+
+  // salva o andamento para continuar depois (dados ficam só no aparelho)
+  useEffect(() => {
+    if (!open || passo < 0) return;
+    try {
+      if (passo < PASSO_RESULTADO) localStorage.setItem(RASCUNHO, JSON.stringify({ passo, resp, rapida }));
+    } catch {
+      // sem armazenamento: segue sem rascunho
+    }
+  }, [open, passo, resp, rapida]);
 
   useEffect(() => {
     if (!open) return;
@@ -55,6 +97,8 @@ export function Onboarding({ open, perfilAtual, mapa, onClose, onConcluir }: Pro
     setFoto(null);
     setErroFoto("");
     setAplicarSkills(true);
+    setRapida(false);
+    setRascunho(lerRascunho());
     // reaproveita os dados do corpo da avaliação anterior
     setResp(
       perfilAtual
@@ -102,7 +146,7 @@ export function Onboarding({ open, perfilAtual, mapa, onClose, onConcluir }: Pro
     // se mudou a gordura atual, a meta antiga pode não valer mais
     if (pergunta.id === "gordura") delete novo.metaGordura;
     setResp(novo);
-    window.setTimeout(() => setPasso((p) => p + 1), 180);
+    window.setTimeout(() => setPasso((p) => proximo(p)), 180);
   }
 
   async function escolherFoto(arquivo?: File) {
@@ -127,15 +171,15 @@ export function Onboarding({ open, perfilAtual, mapa, onClose, onConcluir }: Pro
         {passo >= 0 && passo < PASSO_RESULTADO && (
           <div className="mb-5">
             <div className="mb-2 flex items-center justify-between text-xs text-zinc-500">
-              <button onClick={() => setPasso((p) => p - 1)} className="flex items-center gap-1 hover:text-zinc-300">
+              <button onClick={() => setPasso((p) => anterior(p))} className="flex items-center gap-1 hover:text-zinc-300">
                 <ArrowLeft className="h-3.5 w-3.5" /> Voltar
               </button>
               <span className="tabular-nums">
-                {passo + 1} de {PASSO_RESULTADO}
+                {rapida ? "Rápida · " : ""}{sequencia.indexOf(passo) + 1} de {sequencia.length}
               </span>
             </div>
             <div className="h-1.5 overflow-hidden rounded-full bg-zinc-800">
-              <div className="h-full rounded-full bg-lime-400 transition-all" style={{ width: `${((passo + 1) / PASSO_RESULTADO) * 100}%` }} />
+              <div className="h-full rounded-full bg-lime-400 transition-all" style={{ width: `${((sequencia.indexOf(passo) + 1) / sequencia.length) * 100}%` }} />
             </div>
           </div>
         )}
@@ -151,11 +195,37 @@ export function Onboarding({ open, perfilAtual, mapa, onClose, onConcluir }: Pro
               suas calorias, seu treino da semana e quanto tempo você leva para chegar no resultado.
             </p>
             <p className="mt-3 text-xs text-zinc-500">
-              Leva uns 3 minutos. Se tiver uma fita métrica, deixe por perto. No final você recebe o plano completo, que fica salvo na aba
-              Progresso.
+              Completa: {PASSO_RESULTADO} etapas curtas, quase todas de um toque (uns 3 minutos; fita métrica ajuda, mas é opcional). Rápida: 7 etapas, cerca de 1 minuto,
+              e dá para completar depois. O andamento fica salvo se você sair no meio.
             </p>
             <div className="mt-6 flex flex-col gap-2">
-              <Button size="lg" onClick={() => setPasso(PASSO_DADOS)}>Começar avaliação</Button>
+              {rascunho && (
+                <Button
+                  size="lg"
+                  onClick={() => {
+                    setResp(rascunho.resp);
+                    setRapida(rascunho.rapida);
+                    setPasso(Math.min(rascunho.passo, PASSO_FOTO));
+                  }}
+                >
+                  Continuar de onde parei
+                </Button>
+              )}
+              <Button size="lg" variant={rascunho ? "secondary" : undefined} onClick={() => { setRapida(false); setPasso(PASSO_DADOS); }}>
+                {rascunho ? "Começar de novo (completa)" : "Começar avaliação completa"}
+              </Button>
+              <Button
+                size="lg"
+                variant="secondary"
+                onClick={() => {
+                  setRapida(true);
+                  setAplicarSkills(false);
+                  setResp((r) => ({ ...PADRAO_RAPIDA, ...r }));
+                  setPasso(PASSO_DADOS);
+                }}
+              >
+                Avaliação rápida (1 min)
+              </Button>
               <Button variant="ghost" onClick={onClose}>{perfilAtual ? "Cancelar" : "Pular por enquanto"}</Button>
             </div>
           </div>
@@ -167,6 +237,10 @@ export function Onboarding({ open, perfilAtual, mapa, onClose, onConcluir }: Pro
               <h2 className="text-xl font-black text-white">Seus dados</h2>
               <p className="mt-1 text-sm text-zinc-400">Usados para calcular suas calorias e a projeção. Ficam só no seu aparelho.</p>
             </div>
+            <p className="-mb-1 text-xs text-zinc-500">
+              Sexo biológico: as fórmulas de gasto de energia usam valores diferentes para corpos masculinos e femininos. Se nenhuma opção
+              representa você, escolha a mais próxima do seu corpo; dá para ajustar as metas depois com o Personal.
+            </p>
             <div className="grid grid-cols-2 gap-2">
               {(["M", "F"] as const).map((s) => (
                 <button
@@ -186,7 +260,10 @@ export function Onboarding({ open, perfilAtual, mapa, onClose, onConcluir }: Pro
               <label htmlFor="ob-peso">Peso (kg)<input id="ob-peso" type="number" inputMode="decimal" step={0.1} value={resp.peso ?? ""} onChange={(e) => setResp({ ...resp, peso: Number(e.target.value) || undefined })} className={`${inp} mt-1`} placeholder="80" /></label>
               <label htmlFor="ob-altura">Altura (cm)<input id="ob-altura" type="number" inputMode="numeric" value={resp.altura ?? ""} onChange={(e) => setResp({ ...resp, altura: Number(e.target.value) || undefined })} className={`${inp} mt-1`} placeholder="175" /></label>
             </div>
-            <Button size="lg" className="w-full" disabled={!dadosOk} onClick={() => setPasso(PASSO_MEDIDAS)}>Continuar</Button>
+            <p className="text-xs text-zinc-500">
+              Idade, peso e altura entram na fórmula das calorias (Mifflin-St Jeor). Menores de 18 anos recebem só manutenção, sem dieta para perder ou ganhar peso.
+            </p>
+            <Button size="lg" className="w-full" disabled={!dadosOk} onClick={() => setPasso(proximo(PASSO_DADOS))}>Continuar</Button>
           </div>
         )}
 
@@ -257,7 +334,7 @@ export function Onboarding({ open, perfilAtual, mapa, onClose, onConcluir }: Pro
               })}
             </div>
             {pergunta.multi && (
-              <Button size="lg" className="mt-4 w-full" disabled={!resp.lesoes?.length} onClick={() => setPasso(PASSO_FOTO)}>
+              <Button size="lg" className="mt-4 w-full" disabled={!resp.lesoes?.length} onClick={() => setPasso(proximo(passo))}>
                 Continuar
               </Button>
             )}
@@ -296,6 +373,12 @@ export function Onboarding({ open, perfilAtual, mapa, onClose, onConcluir }: Pro
 
         {perfil && rec && metas && proj && (
           <div className="animate-fade-in space-y-5">
+            {rapida && (
+              <p className="rounded-2xl border border-amber-400/40 bg-amber-400/10 p-3 text-sm text-amber-100">
+                Avaliação rápida: experiência e testes de força foram considerados de iniciante. Quando quiser um plano mais fino, faça a
+                avaliação completa em Treinos → Refazer avaliação.
+              </p>
+            )}
             <div className={cn("rounded-3xl bg-gradient-to-br p-5 text-zinc-950", corNivel[perfil.nivel])}>
               <p className="text-xs font-bold uppercase tracking-widest text-zinc-900/70">Seu nível</p>
               <p className="text-3xl font-black">{perfil.nivel}</p>
@@ -352,16 +435,16 @@ export function Onboarding({ open, perfilAtual, mapa, onClose, onConcluir }: Pro
               </section>
             )}
 
-            <label htmlFor="aplicar-skills" className="flex cursor-pointer items-start gap-3 rounded-2xl border border-zinc-800 bg-zinc-900/60 p-3">
+            {!rapida && <label htmlFor="aplicar-skills" className="flex cursor-pointer items-start gap-3 rounded-2xl border border-zinc-800 bg-zinc-900/60 p-3">
               <input id="aplicar-skills" type="checkbox" checked={aplicarSkills} onChange={(e) => setAplicarSkills(e.target.checked)} className="mt-1 h-4 w-4 accent-lime-400" />
               <span className="text-sm text-zinc-300">Marcar nas Skills de calistenia os passos que você já domina, com base nos seus testes.</span>
-            </label>
+            </label>}
 
             <div className="flex gap-2">
-              <Button variant="ghost" onClick={() => setPasso(PASSO_FOTO)}>
+              <Button variant="ghost" onClick={() => setPasso(anterior(PASSO_RESULTADO))}>
                 <ArrowLeft className="h-4 w-4" /> Voltar
               </Button>
-              <Button size="lg" className="flex-1" onClick={() => onConcluir(perfil, aplicarSkills, foto)}>
+              <Button size="lg" className="flex-1" onClick={() => { apagarRascunho(); onConcluir(perfil, aplicarSkills, foto); }}>
                 Salvar avaliação e começar
               </Button>
             </div>

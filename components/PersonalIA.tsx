@@ -10,17 +10,25 @@ import { Bot, CalendarDays, Clock, Dumbbell, Loader2, Wand2, Send, Settings2, Sq
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Foto, MetaChip, PlayIcon, RoundAction } from "./premium";
 
-const atalhos = [
-  "Monte o treino de hoje para mim",
-  "Revise meus últimos treinos e diga o que ajustar",
-  "Replaneje meu plano com base no meu progresso",
-  "Não como camarão e não consigo fazer burpee: ajuste tudo",
-  "Abre a dieta e registra 2 copos de água",
-  "Cria um treino de peito com 4 exercícios e já começa",
-  "Tenho pouco tempo: faça um treino de 20 minutos",
-  "Estou com dor/desconforto, o que faço?",
-  "Como ajusto a dieta para perder gordura mais rápido?"
-];
+/** sugestões principais conforme a fase da pessoa; as demais ficam em "Mais sugestões" */
+function sugestoes(temPerfil: boolean, temTreinos: boolean) {
+  const principais = !temPerfil
+    ? ["Sou iniciante: por onde eu começo?", "Monte um treino leve de 20 minutos em casa", "Quero fazer a avaliação", "Abre a dieta e registra 2 copos de água"]
+    : !temTreinos
+      ? ["Monte o treino de hoje para mim", "Me explique como fazer meu primeiro treino", "Abre a dieta e registra 2 copos de água", "Como perder gordura de forma segura?"]
+      : ["Monte o treino de hoje para mim", "Revise meus últimos treinos e diga o que ajustar", "Replaneje meu plano com base no meu progresso", "Abre a dieta e registra 2 copos de água"];
+  const todas = [
+    "Monte o treino de hoje para mim",
+    "Revise meus últimos treinos e diga o que ajustar",
+    "Replaneje meu plano com base no meu progresso",
+    "Não como camarão e não consigo fazer burpee: ajuste tudo",
+    "Cria um treino de peito com 4 exercícios e já começa",
+    "Tenho pouco tempo: faça um treino de 20 minutos",
+    "Estou com dor/desconforto, o que faço?",
+    "Como perder gordura de forma segura?"
+  ];
+  return { principais, extras: todas.filter((t) => !principais.includes(t)) };
+}
 
 /** ferramentas que mudam dados (as outras só leem ou navegam) — se alguma rodou, a resposta pode ser desfeita */
 const MUTANTES = new Set([
@@ -41,6 +49,7 @@ export function PersonalIA({ contexto, acoes, pedido, ponto }: { contexto: Conte
   const [texto, setTexto] = useState("");
   const [gerando, setGerando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
+  const [maisSugestoes, setMaisSugestoes] = useState(false);
   /** foto do app antes da última resposta que mudou algo (para o botão Desfazer) */
   const [desfazer, setDesfazer] = useState<unknown>(null);
   const abortar = useRef<AbortController | null>(null);
@@ -219,11 +228,23 @@ export function PersonalIA({ contexto, acoes, pedido, ponto }: { contexto: Conte
               </p>
               <p className="text-xs font-semibold text-zinc-500">Sugestões</p>
               <div className="flex flex-wrap gap-2">
-                {atalhos.map((a) => (
-                  <button key={a} onClick={() => enviar(a)} className="rounded-full border border-zinc-800 bg-zinc-900/70 px-3.5 py-2 text-left text-xs font-medium text-zinc-300 transition hover:border-lime-400/60 hover:text-white">
-                    {a}
-                  </button>
-                ))}
+                {(() => {
+                  const { principais, extras } = sugestoes(!!contexto.perfil, contexto.historico.some((h) => h.fim));
+                  return (
+                    <>
+                      {[...principais, ...(maisSugestoes ? extras : [])].map((a) => (
+                        <button key={a} onClick={() => enviar(a)} className="rounded-full border border-zinc-800 bg-zinc-900/70 px-3.5 py-2 text-left text-xs font-medium text-zinc-300 transition hover:border-lime-400/60 hover:text-white">
+                          {a}
+                        </button>
+                      ))}
+                      {!maisSugestoes && (
+                        <button onClick={() => setMaisSugestoes(true)} className="rounded-full px-3.5 py-2 text-xs font-semibold text-lime-400 hover:text-lime-300">
+                          Mais sugestões ({extras.length})
+                        </button>
+                      )}
+                    </>
+                  );
+                })()}
               </div>
             </div>
           </div>
