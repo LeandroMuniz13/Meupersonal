@@ -636,6 +636,9 @@ export default function Home() {
             )}
           </>
         )}
+        {(aba === "inicio" || aba === "treinos" || aba === "dieta" || aba === "progresso") && (
+          <p className="pb-2 pt-8 text-center text-xs text-zinc-500">Desenvolvido por Leandro Muniz</p>
+        )}
       </main>
 
       <nav className="fixed bottom-0 left-0 right-0 z-40 grid grid-cols-6 border-t border-zinc-900 bg-[#09090b]/95 px-1 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl md:hidden">
