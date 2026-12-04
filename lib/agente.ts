@@ -5,6 +5,7 @@ import { calcularMetas, montarCardapio, prefPadrao, type Metas, type Preferencia
 import type { DiaDieta, Exercicio, MuscleKey, Perfil, Pesagem, RefeicaoPersonalizada, Rotina } from "./types";
 import { normalizar, uid } from "./utils";
 import { aplicarAjuste, type AjusteMetas, type ResumoProgresso, type Restricoes } from "./progresso";
+import { consumoHoje, detectarDesvio, puxaoLiberado, textoChamada, type TomPersonal } from "./feedback";
 
 /**
  * Ferramentas (function calling) que a IA usa para operar o app inteiro.
@@ -26,6 +27,10 @@ export interface EstadoApp {
   ajuste: AjusteMetas | null;
   progresso: ResumoProgresso;
   tema: "verde" | "vermelho";
+  /** tom das chamadas de atenção ("direto" = verdade na cara) */
+  tomPersonal?: TomPersonal;
+  /** ISO da última chamada de atenção (no máximo 1 a cada 18 h) */
+  ultimoPuxao?: string | null;
 }
 
 export interface Acoes {
@@ -50,6 +55,8 @@ export interface Acoes {
   ajustarMetas(a: AjusteMetas | null): void;
   atualizarPerfil(patch: Partial<Perfil>): void;
   definirTema(t: "verde" | "vermelho"): void;
+  /** grava que o Personal acabou de dar uma chamada de atenção */
+  marcarPuxao?(): void;
 }
 
 export interface ResultadoFerramenta {
@@ -302,6 +309,20 @@ function montarItens(entrada: unknown, s: EstadoApp, atuais: Rotina["itens"] = [
 
 /* ============ execução ============ */
 
+/** depois de registrar uma refeição: total do dia e, se houver desvio e estiver liberado, a chamada de atenção */
+function balancoDoDia(acoes: Acoes): string {
+  const e = acoes.estado();
+  const c = consumoHoje(e.dia, e.metas, e.pref);
+  if (!c || !e.metas) return "";
+  let txt = ` Total registrado hoje: ~${c.kcal} kcal de ${e.metas.kcal} e ${c.proteina} g de proteína de ${e.metas.proteina} g (${c.feitas} de ${c.total} refeições).`;
+  const d = detectarDesvio(c, e.metas, new Date().getHours(), e.progresso);
+  if (d && puxaoLiberado(e.ultimoPuxao)) {
+    txt += " " + textoChamada(d, e.tomPersonal ?? "direto", e.perfil);
+    acoes.marcarPuxao?.();
+  }
+  return txt;
+}
+
 export function executarFerramenta(nome: string, a: Record<string, unknown>, acoes: Acoes): ResultadoFerramenta {
   const s = acoes.estado();
   const ex = (v: unknown) => melhorExercicio(String(v ?? ""), s.exercicios);
@@ -446,7 +467,7 @@ export function executarFerramenta(nome: string, a: Record<string, unknown>, aco
       }
       const feita = bool(a.feita);
       acoes.marcarRefeicao(id, feita);
-      return { ok: true, resultado: `${NOME_REFEICAO[id]} ${feita ? "marcado como feito" : "desmarcado"}.`, resumo: `${feita ? "Marquei" : "Desmarquei"} ${NOME_REFEICAO[id]}` };
+      return { ok: true, resultado: `${NOME_REFEICAO[id]} ${feita ? "marcado como feito" : "desmarcado"}.${feita ? balancoDoDia(acoes) : ""}`, resumo: `${feita ? "Marquei" : "Desmarquei"} ${NOME_REFEICAO[id]}` };
     }
     case "definir_refeicao_do_dia": {
       const id = idRefeicao(a.refeicao);
@@ -470,9 +491,16 @@ export function executarFerramenta(nome: string, a: Record<string, unknown>, aco
       const titulo = String(a.titulo ?? "").trim().slice(0, 60) || itens.map((x) => x.nome).slice(0, 3).join(", ");
       const feita = a.feita === undefined ? undefined : bool(a.feita);
       acoes.definirRefeicaoDia(id, { titulo, itens: itens.map(({ nome, qtd, kcal }) => ({ nome, qtd, kcal })), kcal, proteina }, feita);
+      // refeição muito fora do recomendado: cobra sempre (sem o intervalo de 18 h da bronca do dia)
+      let foraDoPlano = "";
+      if (feita && s.metas) {
+        const prevista = montarCardapio(s.metas.kcal, s.pref ?? undefined).find((r) => r.id === id)?.opcoes[0]?.kcal ?? 0;
+        if (prevista && kcal > prevista * 1.6 && kcal - prevista >= 200)
+          foraDoPlano = ` REFEIÇÃO FORA DA RECOMENDAÇÃO: ${kcal} kcal contra ~${prevista} kcal previstas para ${NOME_REFEICAO[id]} (${Math.round((kcal / prevista) * 100)}%). Comente isso sem passar a mão na cabeça (regra CHAMADA DE ATENÇÃO), diga como compensar nas próximas refeições, e não repita frases já usadas na conversa.`;
+      }
       return {
         ok: true,
-        resultado: `${NOME_REFEICAO[id]} de hoje agora é "${titulo}" (${kcal} kcal, ${proteina} g de proteína)${feita ? " e foi marcada como feita" : ""}. Ela aparece na aba Dieta como a opção escolhida.`,
+        resultado: `${NOME_REFEICAO[id]} de hoje agora é "${titulo}" (${kcal} kcal, ${proteina} g de proteína)${feita ? " e foi marcada como feita" : ""}. Ela aparece na aba Dieta como a opção escolhida.${foraDoPlano}${feita ? balancoDoDia(acoes) : ""}`,
         resumo: `${feita ? "Registrei" : "Planejei"} ${NOME_REFEICAO[id]}: ${titulo}`
       };
     }
@@ -630,6 +658,10 @@ export function criarExecutor(obterAcoes: () => Acoes) {
       if (feita === false) feitas = feitas.filter((x) => x !== id);
       sombra.dia = { ...d, personalizadas: pers, variantes, feitas };
       obterAcoes().definirRefeicaoDia(id, r, feita);
+    },
+    marcarPuxao: () => {
+      sombra.ultimoPuxao = new Date().toISOString();
+      obterAcoes().marcarPuxao?.();
     },
     ajustarAgua: (delta) => {
       const d = estado().dia;
