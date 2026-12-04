@@ -10,7 +10,14 @@ import type { Acoes } from "@/lib/agente";
 import { ExerciseDetail } from "@/components/ExerciseDetail";
 import { Explorar } from "@/components/Explorar";
 import { CardNivel, TelaConquistas, ToastXP, useLiga } from "@/components/Gamificacao";
+import { ConviteDesafio, TelaDesafios, useDesafios } from "@/components/Desafios";
+import { CODIGO_DESAFIO, unidade } from "@/lib/desafios";
 import { Inicio, type AbaApp } from "@/components/Inicio";
+import { CardHoje, ModalCheckin } from "@/components/Hoje";
+import { RegistroRefeicao } from "@/components/RegistroRefeicao";
+import { metaDaSemana, precisaCheckin, resumoSemanaPassada, textoCheckinParaIA, type CheckIn, type DadosSemana, type MetaSemana } from "@/lib/checkin";
+import { dataLocal, semanaISO } from "@/lib/xp";
+import { duracaoRotina } from "@/lib/musculos";
 import { Onboarding } from "@/components/Onboarding";
 import { Progresso } from "@/components/Progresso";
 import { RestTimer } from "@/components/RestTimer";
@@ -21,7 +28,7 @@ import { TreinoDetalhe } from "@/components/TreinoDetalhe";
 import { Treinos } from "@/components/Treinos";
 import { carregarExercicios } from "@/lib/exercises";
 import { calcularXP } from "@/lib/xp";
-import { calcularMetas, idsRefeicoes, prefPadrao, projetar } from "@/lib/nutricao";
+import { calcularMetas, idsRefeicoes, montarCardapio, opcaoEscolhida, prefPadrao, projetar } from "@/lib/nutricao";
 import { aplicarAjuste, resumirProgresso, restricoesVazias, type AjusteMetas, type DiaResumo, type Restricoes } from "@/lib/progresso";
 import { pontoDePartidaSkills, recomendar } from "@/lib/perfil";
 import { modelos } from "@/lib/planos";
@@ -77,10 +84,13 @@ export default function Home() {
   const [planoAberto, setPlanoAberto] = useState<AvaliacaoSalva | null>(null);
   const [avaliacaoAberta, setAvaliacaoAberta] = useState(false);
   const [treinoAberto, setTreinoAberto] = useState<Rotina | null>(null);
-  const [pedidoIA, setPedidoIA] = useState<{ texto: string; n: number } | null>(null);
+  const [pedidoIA, setPedidoIA] = useState<{ texto: string; n: number; imagem?: string } | null>(null);
   const [musculoIA, setMusculoIA] = useState<{ m: MuscleKey; n: number } | null>(null);
   const fecharTreino = useCallback(() => setTreinoAberto(null), []);
   const [conquistasAbertas, setConquistasAbertas] = useState(false);
+  const [registroAberto, setRegistroAberto] = useState(false);
+  const [checkinAberto, setCheckinAberto] = useState(false);
+  const [checkins, setCheckins] = useStored<CheckIn[]>("fitbio:checkins", []);
   const fecharConquistas = useCallback(() => setConquistasAbertas(false), []);
 
   const [tentativa, setTentativa] = useState(0);
@@ -161,6 +171,62 @@ export default function Home() {
   );
   const dadosProntos = historicoPronto && dietaHistPronto && diaPronto && pesagensProntas && avaliacoesProntas && prefDietaPronta;
   const liga = useLiga(xp.semana.id, xp.semana.xp, dadosProntos);
+
+  // ---- Desafios com amigos (link ?desafio=CODIGO vindo do WhatsApp) ----
+  const desafios = useDesafios(xp, dadosProntos);
+  const [desafiosAbertos, setDesafiosAbertos] = useState(false);
+  const [convite, setConvite] = useState<string | null>(null);
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    const c = (url.searchParams.get("desafio") || "").toUpperCase();
+    if (url.searchParams.has("desafio")) {
+      url.searchParams.delete("desafio");
+      window.history.replaceState(null, "", url.pathname + url.search + url.hash);
+    }
+    if (CODIGO_DESAFIO.test(c)) setConvite(c);
+  }, []);
+  const resumoDesafios = useMemo(() => {
+    const ativos = desafios.lista.filter((d) => !d.encerrado);
+    const d = ativos[0];
+    const eu = d?.membros.find((m) => m.eu);
+    return {
+      ativos: ativos.length,
+      lider: d && eu ? `${d.nome}: você está em ${eu.posicao}º com ${unidade(d.metrica, eu.valor)}` : undefined,
+      onAbrir: () => {
+        setConquistasAbertas(false);
+        setDesafiosAbertos(true);
+      }
+    };
+  }, [desafios.lista]);
+
+  // ---- Card "Hoje", registro rápido e check-in semanal ----
+  const cardapioHoje = useMemo(() => (metas ? montarCardapio(metas.kcal, prefDieta ?? undefined) : []), [metas, prefDieta]);
+  const metaCopos = metas ? Math.round(metas.agua / 250) : 8;
+  const dadosSemana: DadosSemana = useMemo(
+    () => ({ historico, dietaHist, dia, totalRefeicoes, pesagens, metaCopos, treinosMeta: perfil?.dias ?? 3 }),
+    [historico, dietaHist, dia, totalRefeicoes, pesagens, metaCopos, perfil?.dias]
+  );
+  const metaSemana = useMemo(() => metaDaSemana(checkins, dadosSemana), [checkins, dadosSemana]);
+  const inicioUso = useMemo(() => [perfil?.data, ...avaliacoes.map((a) => a.perfil.data), ...historico.map((h) => h.inicio)].filter(Boolean).sort()[0] ?? null, [perfil?.data, avaliacoes, historico]);
+  const checkinPendente = dadosProntos && !!perfil && precisaCheckin(checkins, dadosSemana, inicioUso);
+  const resumoCheckin = useMemo(() => (checkinAberto ? resumoSemanaPassada(dadosSemana, checkins) : null), [checkinAberto, dadosSemana, checkins]);
+  const hojeBrt = dataLocal(new Date().toISOString());
+  const treinoFeitoHoje = historico.some((h) => h.fim && dataLocal(h.inicio) === hojeBrt && h.exercicios.some((e) => e.series.some((x) => x.feita)));
+  const diaSemana = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"][new Date().getDay()];
+  const treinoDoDia = rec?.agenda.find((a) => a.dia === diaSemana)?.rotina ?? null;
+  const treinoCard = treinoDoDia ?? rec?.agenda[0]?.rotina ?? null;
+  const proximaRefeicao = cardapioHoje.find((r) => !dia.feitas.includes(r.id)) ?? null;
+
+  function concluirCheckin(meta: MetaSemana | null, pedirAnalise: boolean) {
+    const resumo = resumoSemanaPassada(dadosSemana, checkins);
+    const semana = semanaISO(hojeBrt).id;
+    setCheckins((l) => [...l.filter((c) => c.semana !== semana), { semana, criado: new Date().toISOString(), resumo, meta }].slice(-26));
+    setCheckinAberto(false);
+    if (pedirAnalise) {
+      setPedidoIA({ texto: textoCheckinParaIA(resumo, meta), n: Date.now() });
+      setAba("personal");
+    }
+  }
 
   // Quem já tinha feito a avaliação antes do histórico existir ganha o registro dela
   useEffect(() => {
@@ -422,6 +488,27 @@ export default function Home() {
                 irPara={setAba}
                 progresso={progresso}
                 onReplanejar={replanejar}
+                pref={prefDieta}
+                cardHoje={
+                  perfil ? (
+                    <CardHoje
+                      treino={treinoCard ? { nome: treinoCard.nome, minutos: duracaoRotina(treinoCard), deHoje: !!treinoDoDia } : null}
+                      treinoFeito={treinoFeitoHoje}
+                      onTreino={() => treinoCard && iniciar(treinoCard)}
+                      agua={dia.agua}
+                      metaCopos={metaCopos}
+                      onAgua={() => setDia((d) => ({ ...d, agua: d.agua + 1 }))}
+                      refeicao={proximaRefeicao ? (() => { const op = opcaoEscolhida(proximaRefeicao, dia).op ?? proximaRefeicao.opcoes[0]; return { nome: proximaRefeicao.nome, titulo: op?.titulo ?? "", kcal: Math.round(op?.kcal ?? 0) }; })() : null}
+                      refeicoesFeitas={cardapioHoje.filter((r) => dia.feitas.includes(r.id)).length}
+                      refeicoesTotal={cardapioHoje.length}
+                      onMarcarRefeicao={() => proximaRefeicao && setDia((d) => (d.feitas.includes(proximaRefeicao.id) ? d : { ...d, feitas: [...d.feitas, proximaRefeicao.id] }))}
+                      onRegistrar={() => setRegistroAberto(true)}
+                      meta={metaSemana.checkin?.meta && metaSemana.progresso ? { texto: metaSemana.checkin.meta.texto, ...metaSemana.progresso } : null}
+                      checkinPendente={checkinPendente}
+                      onCheckin={() => setCheckinAberto(true)}
+                    />
+                  ) : null
+                }
                 cardNivel={<CardNivel xp={xp} liga={liga} onAbrir={() => setConquistasAbertas(true)} />}
                 backupAntigo={historico.length > 0 && (!ultimoBackup || Date.now() - new Date(ultimoBackup).getTime() > 14 * 24 * 3600 * 1000)}
               />
@@ -468,7 +555,7 @@ export default function Home() {
                 </div>
               ))}
 
-            {aba === "dieta" && <Dieta perfil={perfil} metas={metas} dia={dia} setDia={setDia} onAvaliar={() => setAvaliacaoAberta(true)} pref={prefEfetiva} setPref={salvarPrefDieta} />}
+            {aba === "dieta" && <Dieta perfil={perfil} metas={metas} dia={dia} setDia={setDia} onAvaliar={() => setAvaliacaoAberta(true)} pref={prefEfetiva} setPref={salvarPrefDieta} onRegistrar={() => setRegistroAberto(true)} />}
 
             {aba === "progresso" && (
               <div className="space-y-8">
@@ -512,7 +599,7 @@ export default function Home() {
 
             {/* sempre montado: a IA troca de aba durante a conversa e o chat não pode ser perdido */}
             <div hidden={aba !== "personal"}>
-              <PersonalIA contexto={{ perfil, metas, avaliacao: avaliacaoAtual, pref: prefEfetiva, historico, rotinas, exercicios, progresso, restricoes, ajuste }} acoes={acoesIA} pedido={pedidoIA} ponto={pontoIA} />
+              <PersonalIA contexto={{ perfil, metas, avaliacao: avaliacaoAtual, pref: prefEfetiva, historico, rotinas, exercicios, progresso, restricoes, ajuste, metaSemana: metaSemana.checkin?.meta && metaSemana.progresso ? `${metaSemana.checkin.meta.texto} (${metaSemana.progresso.atual}/${metaSemana.progresso.alvo} até agora)` : null }} acoes={acoesIA} pedido={pedidoIA} ponto={pontoIA} />
             </div>
 
             {aba === "perfil" && (
@@ -575,7 +662,28 @@ export default function Home() {
         lesoes={perfil?.lesoes ?? []}
       />
 
-      <TelaConquistas open={conquistasAbertas} onClose={fecharConquistas} xp={xp} liga={liga} />
+      <RegistroRefeicao
+        open={registroAberto}
+        onClose={() => setRegistroAberto(false)}
+        refeicoes={cardapioHoje.map((r) => ({ id: r.id, nome: r.nome, feita: dia.feitas.includes(r.id) }))}
+        onEnviar={(texto, imagem) => {
+          setRegistroAberto(false);
+          setPedidoIA({ texto, n: Date.now(), imagem });
+          setAba("personal");
+        }}
+      />
+      <ModalCheckin open={checkinAberto} onClose={() => setCheckinAberto(false)} resumo={resumoCheckin} onConcluir={concluirCheckin} />
+      <TelaConquistas open={conquistasAbertas} onClose={fecharConquistas} xp={xp} liga={liga} desafios={resumoDesafios} />
+      <TelaDesafios open={desafiosAbertos} onClose={() => setDesafiosAbertos(false)} desafios={desafios} />
+      <ConviteDesafio
+        codigo={convite}
+        desafios={desafios}
+        onClose={() => setConvite(null)}
+        onEntrou={() => {
+          setConvite(null);
+          setDesafiosAbertos(true);
+        }}
+      />
       <ToastXP total={xp.total} nivel={xp.nivel} pronto={dadosProntos} />
 
       <PlanoSheet avaliacao={planoAberto} onClose={() => setPlanoAberto(null)} />

@@ -9,7 +9,7 @@ import { normalizarApelido, novoIdLiga, sairLiga, syncLiga, validarApelido } fro
 import { useStored } from "@/lib/store";
 import { cn } from "@/lib/utils";
 import { DIVISOES, type Conquista, type LigaLocal, type RespostaLiga, type ResumoXP } from "@/lib/xp-tipos";
-import { ArrowDown, ArrowUp, ChevronRight, Droplets, Dumbbell, Flame, Loader2, Medal, RefreshCw, Salad, Scale, Target, Trophy, Zap } from "lucide-react";
+import { ArrowDown, ArrowUp, ChevronRight, Droplets, Dumbbell, Flame, Loader2, Medal, RefreshCw, Salad, Scale, Target, Trophy, Users, Zap } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { Modal } from "./ui";
 
@@ -212,7 +212,19 @@ function Secao({ titulo, children, direita }: { titulo: string; children: ReactN
 
 const cartao = "rounded-[22px] border border-zinc-800/80 bg-zinc-900/70";
 
-export function TelaConquistas({ open, onClose, xp, liga }: { open: boolean; onClose: () => void; xp: ResumoXP; liga: EstadoLiga }) {
+export function TelaConquistas({
+  open,
+  onClose,
+  xp,
+  liga,
+  desafios
+}: {
+  open: boolean;
+  onClose: () => void;
+  xp: ResumoXP;
+  liga: EstadoLiga;
+  desafios?: { ativos: number; lider?: string; onAbrir: () => void };
+}) {
   const pct = xp.xpParaProximo ? Math.min(100, Math.round((xp.xpNoNivel / xp.xpParaProximo) * 100)) : 0;
   const hoje = hojeBrasilia();
   const ultimos7 = Array.from({ length: 7 }, (_, i) => somaDias(hoje, i - 6));
@@ -284,6 +296,20 @@ export function TelaConquistas({ open, onClose, xp, liga }: { open: boolean; onC
             {!xp.sequencia.ativoHoje && xp.sequencia.atual > 0 && <p className="text-xs font-medium text-amber-300">Faça qualquer coisa hoje (treino, refeição, água) para manter a sequência.</p>}
           </div>
         </Secao>
+
+        {/* Desafios com amigos */}
+        {desafios && (
+          <Secao titulo="Desafios com amigos">
+            <button onClick={desafios.onAbrir} className={cn(cartao, "flex w-full items-center gap-3 p-4 text-left transition hover:border-lime-400/60")}>
+              <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-[#25D366]/15 text-[#25D366]"><Users className="h-5 w-5" /></span>
+              <span className="min-w-0 flex-1">
+                <span className="block font-semibold text-white">{desafios.ativos ? `${desafios.ativos} ${desafios.ativos === 1 ? "desafio ativo" : "desafios ativos"}` : "Desafie seus amigos"}</span>
+                <span className="block truncate text-xs text-zinc-400">{desafios.lider ? desafios.lider : "Crie um desafio e mande o link no WhatsApp"}</span>
+              </span>
+              <ChevronRight className="h-5 w-5 text-zinc-500" />
+            </button>
+          </Secao>
+        )}
 
         {/* Liga */}
         <Secao titulo="Liga semanal">

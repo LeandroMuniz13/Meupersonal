@@ -19,7 +19,10 @@ const MODELOS = new Set([
   "hashia-premium",
   "anthropic/claude-opus-5.5"
 ]);
-const MAX_CORPO = 150_000; // bytes
+const MAX_CORPO = 150_000; // bytes (conversa só com texto)
+const MAX_CORPO_FOTO = 600_000; // bytes (pedido com 1 foto de refeição, já reduzida no app)
+const MAX_FOTO = 450_000; // caracteres do data URL da foto
+const FOTO_URL = /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/;
 // Ferramentas que o app conhece: o Worker só repassa estas (impede usar o Personal como IA genérica)
 const NOMES_FERRAMENTAS = new Set([
   "ver_estado", "navegar", "buscar_exercicios", "filtrar_exercicios_por_musculo", "abrir_exercicio", "salvar_rotina",
@@ -52,6 +55,7 @@ function sanitizar(corpo) {
   const { messages, tools } = corpo;
   if (!Array.isArray(messages) || messages.length < 1 || messages.length > MAX_MENSAGENS) return { ok: false, motivo: "Pedido sem mensagens válidas." };
   const msgs = [];
+  let totalFotos = 0;
   for (let i = 0; i < messages.length; i++) {
     const m = messages[i];
     if (!m || typeof m !== "object") return { ok: false, motivo: "Mensagem inválida." };
@@ -59,8 +63,25 @@ function sanitizar(corpo) {
       if (i !== 0 || !ehTexto(m.content, 60_000)) return { ok: false, motivo: "Mensagem de sistema fora do lugar." };
       msgs.push({ role: "system", content: m.content });
     } else if (m.role === "user") {
-      if (!ehTexto(m.content, 8_000)) return { ok: false, motivo: "Mensagem inválida (só texto)." };
-      msgs.push({ role: "user", content: m.content });
+      if (typeof m.content === "string") {
+        if (!ehTexto(m.content, 8_000)) return { ok: false, motivo: "Mensagem grande demais." };
+        msgs.push({ role: "user", content: m.content });
+      } else if (Array.isArray(m.content) && m.content.length <= 3) {
+        // só a ÚLTIMA mensagem da pessoa pode trazer foto (1 foto de refeição, data URL já reduzida no app)
+        const partes = [];
+        let fotos = 0;
+        for (const p of m.content) {
+          if (p?.type === "text" && ehTexto(p.text, 8_000)) partes.push({ type: "text", text: p.text });
+          else if (p?.type === "image_url" && typeof p.image_url?.url === "string" && p.image_url.url.length <= MAX_FOTO && FOTO_URL.test(p.image_url.url)) {
+            fotos++;
+            partes.push({ type: "image_url", image_url: { url: p.image_url.url } });
+          } else return { ok: false, motivo: "Mensagem inválida." };
+        }
+        const ultimaDaPessoa = !messages.slice(i + 1).some((x) => x?.role === "user");
+        if (fotos > 1 || (fotos && !ultimaDaPessoa) || !partes.some((p) => p.type === "text")) return { ok: false, motivo: "Mande uma foto por vez, junto com o texto." };
+        totalFotos += fotos;
+        msgs.push({ role: "user", content: partes });
+      } else return { ok: false, motivo: "Mensagem inválida." };
     } else if (m.role === "assistant") {
       const conteudo = m.content == null ? null : m.content;
       if (conteudo !== null && !ehTexto(conteudo, 20_000)) return { ok: false, motivo: "Resposta inválida no histórico." };
@@ -96,7 +117,7 @@ function sanitizar(corpo) {
     }
     if (new TextEncoder().encode(JSON.stringify(ferramentas)).length > MAX_TOOLS_BYTES) return { ok: false, motivo: "Ferramentas grandes demais." };
   }
-  return { ok: true, msgs, ferramentas, max: Math.min(Math.max(Number(corpo.max_tokens) || 2000, 1), 3000), modelo: corpo.model };
+  return { ok: true, msgs, ferramentas, fotos: totalFotos, max: Math.min(Math.max(Number(corpo.max_tokens) || 2000, 1), 3000), modelo: corpo.model };
 }
 
 /** chave de limite por "rede": IPv6 agrupado pelo prefixo /64 (cada casa recebe um /64 inteiro); IPv4 inteiro */
@@ -142,15 +163,15 @@ export class Cota extends DurableObject {
     this.sql.exec("CREATE TABLE IF NOT EXISTS uso (dia TEXT, chave TEXT, n INTEGER, PRIMARY KEY (dia, chave))");
   }
   /** soma 1 chamada para o IP e para o total do dia, se ainda couber; devolve o motivo se não couber */
-  consumir(ip, limiteIp, limiteGlobal) {
+  consumir(ip, limiteIp, limiteGlobal, chaveGlobal = "*") {
     const dia = new Date(Date.now() - 3 * 3600000).toISOString().slice(0, 10); // dia no horário de Brasília
     this.sql.exec("DELETE FROM uso WHERE dia < ?", dia);
     const ler = (k) => this.sql.exec("SELECT n FROM uso WHERE dia = ? AND chave = ?", dia, k).toArray()[0]?.n ?? 0;
-    const global = ler("*");
+    const global = ler(chaveGlobal);
     const doIp = ler(ip);
     if (global >= limiteGlobal) return { ok: false, motivo: "global", global, doIp };
     if (doIp >= limiteIp) return { ok: false, motivo: "ip", global, doIp };
-    for (const k of ["*", ip]) this.sql.exec("INSERT INTO uso (dia, chave, n) VALUES (?, ?, 1) ON CONFLICT (dia, chave) DO UPDATE SET n = n + 1", dia, k);
+    for (const k of [chaveGlobal, ip]) this.sql.exec("INSERT INTO uso (dia, chave, n) VALUES (?, ?, 1) ON CONFLICT (dia, chave) DO UPDATE SET n = n + 1", dia, k);
     return { ok: true, global: global + 1, doIp: doIp + 1 };
   }
 }
@@ -239,7 +260,9 @@ export class Liga extends DurableObject {
     this.sql.exec(`CREATE TABLE IF NOT EXISTS jogadores (id TEXT PRIMARY KEY, apelido TEXT NOT NULL, divisao INTEGER NOT NULL DEFAULT 0, criado INTEGER NOT NULL);
       CREATE TABLE IF NOT EXISTS pontos (semana TEXT NOT NULL, id TEXT NOT NULL, xp INTEGER NOT NULL, atualizado INTEGER NOT NULL, PRIMARY KEY (semana, id));
       CREATE TABLE IF NOT EXISTS estado (chave TEXT PRIMARY KEY, valor TEXT);
-      CREATE TABLE IF NOT EXISTS novos (dia TEXT NOT NULL, rede TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (dia, rede))`);
+      CREATE TABLE IF NOT EXISTS novos (dia TEXT NOT NULL, rede TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (dia, rede));
+      CREATE TABLE IF NOT EXISTS desafios (codigo TEXT PRIMARY KEY, nome TEXT NOT NULL, metrica TEXT NOT NULL, inicio TEXT NOT NULL, fim TEXT NOT NULL, criador TEXT NOT NULL, criado INTEGER NOT NULL);
+      CREATE TABLE IF NOT EXISTS membros (codigo TEXT NOT NULL, id TEXT NOT NULL, apelido TEXT NOT NULL, valor INTEGER NOT NULL DEFAULT 0, atualizado INTEGER NOT NULL, entrou INTEGER NOT NULL, PRIMARY KEY (codigo, id))`);
   }
 
   /** processa todas as semanas pendentes até a semana atual (promoções/rebaixamentos) e limpa pontos antigos */
@@ -256,6 +279,10 @@ export class Liga extends DurableObject {
       this.sql.exec("DELETE FROM pontos WHERE semana < ?", corte);
       // jogador sem nenhum ponto nas últimas 8 semanas some da liga (não acumula cadastro abandonado)
       this.sql.exec("DELETE FROM jogadores WHERE criado < ? AND id NOT IN (SELECT id FROM pontos)", agora - 8 * 7 * DIA_MS);
+      // desafios encerrados há mais de 30 dias somem com os participantes
+      const limite = new Date(agora - BRT_MS - 30 * DIA_MS).toISOString().slice(0, 10);
+      this.sql.exec("DELETE FROM membros WHERE codigo IN (SELECT codigo FROM desafios WHERE fim < ?)", limite);
+      this.sql.exec("DELETE FROM desafios WHERE fim < ?", limite);
       this.sql.exec("INSERT INTO estado (chave, valor) VALUES ('ultima', ?) ON CONFLICT (chave) DO UPDATE SET valor = excluded.valor", atual.id);
     });
     return atual;
@@ -336,7 +363,92 @@ export class Liga extends DurableObject {
     return { semana, divisao, posicao, total, ...cortes(total, divisao), terminaEm: terminaEmDe(atual.inicio), ranking };
   }
 
+  // ---------- Desafios entre amigos (código de 6 letras, link no WhatsApp) ----------
+  /** controla quantas vezes uma rede fez algo hoje (tabela novos, chave com prefixo) */
+  contarRede(chave, limite, agora) {
+    const dia = new Date(agora - BRT_MS).toISOString().slice(0, 10);
+    this.sql.exec("DELETE FROM novos WHERE dia < ?", dia);
+    const n = this.sql.exec("SELECT n FROM novos WHERE dia = ? AND rede = ?", dia, chave).toArray()[0]?.n ?? 0;
+    if (n >= limite) return false;
+    this.sql.exec("INSERT INTO novos (dia, rede, n) VALUES (?, ?, 1) ON CONFLICT (dia, rede) DO UPDATE SET n = n + 1", dia, chave);
+    return true;
+  }
+
+  estadoDesafio(codigo, id, agora) {
+    const d = this.sql.exec("SELECT * FROM desafios WHERE codigo = ?", codigo).toArray()[0];
+    if (!d) return null;
+    const hoje = new Date(agora - BRT_MS).toISOString().slice(0, 10);
+    const membros = this.sql
+      .exec("SELECT id, apelido, valor FROM membros WHERE codigo = ? ORDER BY valor DESC, atualizado ASC, entrou ASC LIMIT 60", codigo)
+      .toArray()
+      .map((m, i) => ({ apelido: m.apelido, valor: m.valor, posicao: i + 1, eu: m.id === id }));
+    return {
+      codigo: d.codigo, nome: d.nome, metrica: d.metrica, inicio: d.inicio, fim: d.fim,
+      encerrado: hoje > d.fim, comecou: hoje >= d.inicio, criador: d.criador === id, membros
+    };
+  }
+
+  listaDesafios(id, agora) {
+    const cods = this.sql.exec("SELECT m.codigo FROM membros m JOIN desafios d ON d.codigo = m.codigo WHERE m.id = ? ORDER BY d.fim DESC LIMIT 12", id).toArray();
+    return cods.map((c) => this.estadoDesafio(c.codigo, id, agora)).filter(Boolean);
+  }
+
+  desafioCriar(id, apelido, nome, metrica, dias, agora, rede) {
+    const ativos = this.sql.exec("SELECT COUNT(*) AS n FROM desafios WHERE criador = ? AND fim >= ?", id, new Date(agora - BRT_MS).toISOString().slice(0, 10)).toArray()[0].n;
+    if (ativos >= 5) return { erro: "Você já tem 5 desafios em andamento. Espere um terminar para criar outro." };
+    if (!this.contarRede("d:" + rede, 10, agora)) return { erro: "Muitos desafios criados a partir desta rede hoje. Tente amanhã." };
+    const ALFA = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+    let codigo = "";
+    for (let t = 0; t < 10; t++) {
+      const b = crypto.getRandomValues(new Uint8Array(6));
+      codigo = [...b].map((x) => ALFA[x % ALFA.length]).join("");
+      if (!this.sql.exec("SELECT 1 FROM desafios WHERE codigo = ?", codigo).toArray().length) break;
+    }
+    const inicio = new Date(agora - BRT_MS).toISOString().slice(0, 10);
+    const fim = new Date(Date.parse(inicio + "T00:00:00Z") + (dias - 1) * DIA_MS).toISOString().slice(0, 10);
+    this.sql.exec("INSERT INTO desafios (codigo, nome, metrica, inicio, fim, criador, criado) VALUES (?, ?, ?, ?, ?, ?, ?)", codigo, nome, metrica, inicio, fim, id, agora);
+    this.sql.exec("INSERT INTO membros (codigo, id, apelido, valor, atualizado, entrou) VALUES (?, ?, ?, 0, ?, ?)", codigo, id, apelido, agora, agora);
+    return { desafio: this.estadoDesafio(codigo, id, agora) };
+  }
+
+  desafioEntrar(codigo, id, apelido, agora) {
+    const d = this.sql.exec("SELECT fim FROM desafios WHERE codigo = ?", codigo).toArray()[0];
+    if (!d) return { erro: "Desafio não encontrado. Confira o link ou o código." };
+    if (new Date(agora - BRT_MS).toISOString().slice(0, 10) > d.fim) return { erro: "Esse desafio já terminou." };
+    const ja = this.sql.exec("SELECT 1 FROM membros WHERE codigo = ? AND id = ?", codigo, id).toArray().length > 0;
+    if (!ja) {
+      const n = this.sql.exec("SELECT COUNT(*) AS n FROM membros WHERE codigo = ?", codigo).toArray()[0].n;
+      if (n >= 50) return { erro: "Esse desafio já está cheio (50 pessoas)." };
+      const meus = this.sql.exec("SELECT COUNT(*) AS n FROM membros m JOIN desafios d ON d.codigo = m.codigo WHERE m.id = ? AND d.fim >= ?", id, new Date(agora - BRT_MS).toISOString().slice(0, 10)).toArray()[0].n;
+      if (meus >= 10) return { erro: "Você já está em 10 desafios ao mesmo tempo." };
+      this.sql.exec("INSERT INTO membros (codigo, id, apelido, valor, atualizado, entrou) VALUES (?, ?, ?, 0, ?, ?)", codigo, id, apelido, agora, agora);
+    } else this.sql.exec("UPDATE membros SET apelido = ? WHERE codigo = ? AND id = ?", apelido, codigo, id);
+    return { desafio: this.estadoDesafio(codigo, id, agora) };
+  }
+
+  /** atualiza o placar de cada desafio (só sobe; limitado ao possível pelos dias já corridos) e devolve a lista */
+  desafioSync(id, apelido, valores, agora) {
+    const hoje = new Date(agora - BRT_MS).toISOString().slice(0, 10);
+    for (const { codigo, valor } of valores) {
+      const d = this.sql.exec("SELECT d.inicio, d.fim, d.metrica FROM desafios d JOIN membros m ON m.codigo = d.codigo AND m.id = ? WHERE d.codigo = ?", id, codigo).toArray()[0];
+      if (!d || hoje > d.fim || hoje < d.inicio) continue;
+      const dias = Math.floor((Date.parse(hoje) - Date.parse(d.inicio)) / DIA_MS) + 1;
+      const teto = d.metrica === "xp" ? 600 * dias : d.metrica === "treinos" ? 2 * dias : dias;
+      const v = Math.min(teto, valor);
+      this.sql.exec("UPDATE membros SET apelido = ?, valor = ?, atualizado = ? WHERE codigo = ? AND id = ? AND valor < ?", apelido, v, agora, codigo, id, v);
+    }
+    return { desafios: this.listaDesafios(id, agora) };
+  }
+
+  desafioSair(codigo, id, agora) {
+    this.sql.exec("DELETE FROM membros WHERE codigo = ? AND id = ?", codigo, id);
+    // desafio sem ninguém some
+    if (!this.sql.exec("SELECT 1 FROM membros WHERE codigo = ?", codigo).toArray().length) this.sql.exec("DELETE FROM desafios WHERE codigo = ?", codigo);
+    return { desafios: this.listaDesafios(id, agora) };
+  }
+
   sair(id) {
+    this.sql.exec("DELETE FROM membros WHERE id = ?", id);
     this.sql.exec("DELETE FROM pontos WHERE id = ?", id);
     this.sql.exec("DELETE FROM jogadores WHERE id = ?", id);
     return { ok: true };
@@ -365,6 +477,7 @@ async function rotaLiga(req, env) {
   const id = c.id.toLowerCase();
   const liga = env.LIGA.get(env.LIGA.idFromName("global"));
   if (c.acao === "sair") return json(req, await liga.sair(id));
+  if (typeof c.acao === "string" && c.acao.startsWith("desafio-")) return rotaDesafio(req, env, c, id, liga, rede);
   if (c.acao !== "sync") return erro(req, 400, "Ação desconhecida.");
   const apelido = limparApelido(c.apelido);
   if ([...apelido].length < 2) return erro(req, 400, "Apelido muito curto: use pelo menos 2 letras ou números.");
@@ -386,6 +499,54 @@ async function rotaLiga(req, env) {
   return json(req, r);
 }
 
+const METRICAS = new Set(["treinos", "dias-ativos", "xp"]);
+const CODIGO = /^[ABCDEFGHJKMNPQRSTUVWXYZ23456789]{6}$/;
+
+/** valida apelido (mesma regra da liga) e devolve o texto limpo ou uma Response de erro */
+function apelidoOuErro(req, bruto) {
+  const apelido = limparApelido(bruto);
+  if ([...apelido].length < 2) return { r: erro(req, 400, "Apelido muito curto: use pelo menos 2 letras ou números.") };
+  if ([...apelido].length > 20) return { r: erro(req, 400, "Apelido muito longo: use no máximo 20 caracteres.") };
+  if (apelidoOfensivo(apelido)) return { r: erro(req, 400, "Escolha outro apelido: esse não é permitido.") };
+  return { apelido };
+}
+
+async function rotaDesafio(req, env, c, id, liga, rede) {
+  const agora = agoraMs(env);
+  const responder = (r) => (r.erro ? erro(req, r.erro.includes("não encontrado") ? 404 : 400, r.erro) : json(req, r));
+  if (c.acao === "desafio-lista") return json(req, { desafios: await liga.listaDesafios(id, agora) });
+  const codigo = typeof c.codigo === "string" ? c.codigo.toUpperCase().trim() : "";
+  if (c.acao === "desafio-sair") {
+    if (!CODIGO.test(codigo)) return erro(req, 400, "Código de desafio inválido.");
+    return json(req, await liga.desafioSair(codigo, id, agora));
+  }
+  const a = apelidoOuErro(req, c.apelido);
+  if (a.r) return a.r;
+  if (c.acao === "desafio-criar") {
+    const nome = limparApelido(c.nome).slice(0, 30);
+    if ([...nome].length < 3) return erro(req, 400, "Dê um nome ao desafio (3 a 30 letras).");
+    if (apelidoOfensivo(nome)) return erro(req, 400, "Escolha outro nome para o desafio.");
+    if (!METRICAS.has(c.metrica)) return erro(req, 400, "Tipo de desafio inválido.");
+    if (![7, 14, 21, 30].includes(c.dias)) return erro(req, 400, "Duração inválida (7, 14, 21 ou 30 dias).");
+    return responder(await liga.desafioCriar(id, a.apelido, nome, c.metrica, c.dias, agora, await hashRede(rede)));
+  }
+  if (c.acao === "desafio-entrar") {
+    if (!CODIGO.test(codigo)) return erro(req, 400, "Código de desafio inválido.");
+    return responder(await liga.desafioEntrar(codigo, id, a.apelido, agora));
+  }
+  if (c.acao === "desafio-sync") {
+    if (!Array.isArray(c.valores) || c.valores.length > 12) return erro(req, 400, "Pedido inválido.");
+    const valores = [];
+    for (const v of c.valores) {
+      const cod = typeof v?.codigo === "string" ? v.codigo.toUpperCase() : "";
+      if (!CODIGO.test(cod) || !Number.isInteger(v.valor) || v.valor < 0 || v.valor > 20000) return erro(req, 400, "Placar inválido.");
+      valores.push({ codigo: cod, valor: v.valor });
+    }
+    return json(req, await liga.desafioSync(id, a.apelido, valores, agora));
+  }
+  return erro(req, 400, "Ação desconhecida.");
+}
+
 export default {
   async fetch(req, env) {
     ENV_ATUAL = env;
@@ -404,8 +565,10 @@ export default {
     }
 
     // 1º valida tudo (tamanho, JSON, formato do app); só depois gasta cota — pedido inválido não derruba ninguém
-    const texto = await lerCorpo(req, MAX_CORPO);
+    const texto = await lerCorpo(req, MAX_CORPO_FOTO);
     if (texto === null) return erro(req, 413, "Conversa grande demais. Limpe o chat e tente de novo.");
+    const grande = new TextEncoder().encode(texto).length > MAX_CORPO;
+    if (grande && !texto.includes('"image_url"')) return erro(req, 413, "Conversa grande demais. Limpe o chat e tente de novo.");
     let corpo;
     try {
       corpo = JSON.parse(texto);
@@ -414,12 +577,18 @@ export default {
     }
     const s = sanitizar(corpo);
     if (!s.ok) return erro(req, 400, s.motivo);
+    if (!s.fotos && grande) return erro(req, 413, "Conversa grande demais. Limpe o chat e tente de novo.");
 
     if (env.COTA) {
       const cota = env.COTA.get(env.COTA.idFromName("global"));
       const r = await cota.consumir(rede, Number(env.COTA_IP_DIA) || 150, Number(env.COTA_GLOBAL_DIA) || 1500);
       if (!r.ok)
         return erro(req, 429, r.motivo === "ip" ? "Você chegou ao limite de mensagens do Personal por hoje. Amanhã ele volta!" : "O Personal atingiu o limite de uso de hoje. Tente de novo amanhã.");
+      // fotos têm cota própria (custam mais que texto)
+      if (s.fotos) {
+        const f = await cota.consumir("foto:" + rede, Number(env.COTA_FOTO_DIA) || 20, Number(env.COTA_FOTO_GLOBAL_DIA) || 300, "foto*");
+        if (!f.ok) return erro(req, 429, "Limite de fotos de hoje atingido. Descreva a refeição em texto que eu registro do mesmo jeito.");
+      }
     }
 
     const padrao = env.HASHIA_MODEL || "claude-sonnet-5-5";

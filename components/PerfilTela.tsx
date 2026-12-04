@@ -36,11 +36,11 @@ const rotuloObjetivo: Record<string, string> = {
 };
 
 // ---- Backup: o que sai e o que pode entrar ----
-const FORA_DO_BACKUP = new Set(["fitbio:ia", "fitbio:ia-chat", "fitbio:liga", "fitbio:liga-cache"]);
+const FORA_DO_BACKUP = new Set(["fitbio:ia", "fitbio:ia-chat", "fitbio:liga", "fitbio:liga-cache", "fitbio:desafios-eu", "fitbio:desafios-cache"]);
 type Forma = "lista" | "objeto" | "objeto?" | "bool" | "texto" | "texto?";
 const FORMAS: Record<string, Forma> = {
   "fitbio:rotinas": "lista", "fitbio:historico": "lista", "fitbio:favoritos": "lista", "fitbio:pesos": "lista",
-  "fitbio:fotos": "lista", "fitbio:dieta-hist": "lista", "fitbio:avaliacoes": "lista",
+  "fitbio:fotos": "lista", "fitbio:dieta-hist": "lista", "fitbio:avaliacoes": "lista", "fitbio:checkins": "lista",
   "fitbio:skills": "objeto", "fitbio:dieta-dia": "objeto", "fitbio:restricoes": "objeto",
   "fitbio:perfil": "objeto?", "fitbio:sessao": "objeto?", "fitbio:dieta-pref": "objeto?", "fitbio:ajuste": "objeto?", "fitbio:avaliacao-rascunho": "objeto?",
   "fitbio:avaliacao-pulada": "bool", "fitbio:avaliacoes-migrado": "bool",

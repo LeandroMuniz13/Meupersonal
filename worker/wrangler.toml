@@ -7,6 +7,8 @@ HASHIA_MODEL = "claude-sonnet-5-5"
 # Cota diária (cada mensagem usa ~1 a 4 chamadas, porque a IA usa ferramentas em vários passos)
 COTA_IP_DIA = "150"       # chamadas por pessoa (IP) por dia ≈ 40–60 mensagens
 COTA_GLOBAL_DIA = "1500"  # teto do app inteiro por dia: protege o saldo da HashIA
+COTA_FOTO_DIA = "20"          # fotos de refeição por pessoa (rede) por dia
+COTA_FOTO_GLOBAL_DIA = "300"  # fotos do app inteiro por dia
 
 # Limite por minuto por IP (gratuito)
 [[ratelimits]]
