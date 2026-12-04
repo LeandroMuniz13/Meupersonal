@@ -19,9 +19,18 @@ simple = { limit = 12, period = 60 }
 name = "COTA"
 class_name = "Cota"
 
+# Liga semanal da gamificação (Durable Object com SQLite, instância única "global")
+[[durable_objects.bindings]]
+name = "LIGA"
+class_name = "Liga"
+
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["Cota"]
+
+[[migrations]]
+tag = "v2"
+new_sqlite_classes = ["Liga"]
 
 # Segredos (não ficam no arquivo):
 #   npx wrangler secret put HASHIA_KEY   → a chave hsk_ da HashIA
