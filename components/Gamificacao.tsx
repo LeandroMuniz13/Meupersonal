@@ -8,7 +8,7 @@
 import { normalizarApelido, novoIdLiga, sairLiga, syncLiga, validarApelido } from "@/lib/liga";
 import { useStored } from "@/lib/store";
 import { cn } from "@/lib/utils";
-import { DIVISOES, type Conquista, type LigaLocal, type RespostaLiga, type ResumoXP } from "@/lib/xp-tipos";
+import { NOME_LIGA, type Conquista, type LigaLocal, type RespostaLiga, type ResumoXP } from "@/lib/xp-tipos";
 import { ArrowDown, ArrowUp, ChevronRight, Droplets, Dumbbell, Flame, Loader2, Medal, RefreshCw, Salad, Scale, Target, Trophy, Users, Zap } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { Modal } from "./ui";
@@ -160,12 +160,12 @@ export function CardNivel({ xp, liga, onAbrir }: { xp: ResumoXP; liga: EstadoLig
           {ligaAtual ? (
             <span className="inline-flex min-w-0 items-center gap-1 font-semibold text-zinc-200">
               <Trophy className="h-3.5 w-3.5 shrink-0 text-lime-400" />
-              <span className="truncate">{DIVISOES[ligaAtual.divisao] ?? "Liga"} · {ligaAtual.posicao}º</span>
+              <span className="truncate">{ligaAtual.nome ?? NOME_LIGA} · {ligaAtual.posicao}º</span>
             </span>
           ) : liga.local ? (
-            <span className="inline-flex items-center gap-1 font-semibold text-zinc-300"><Trophy className="h-3.5 w-3.5 text-lime-400" /> Liga</span>
+            <span className="inline-flex items-center gap-1 font-semibold text-zinc-300"><Trophy className="h-3.5 w-3.5 text-lime-400" /> {NOME_LIGA}</span>
           ) : xp.total > 0 ? (
-            <span className="inline-flex items-center gap-1 font-semibold text-lime-300"><Trophy className="h-3.5 w-3.5" /> Entrar na liga</span>
+            <span className="inline-flex items-center gap-1 font-semibold text-lime-300"><Trophy className="h-3.5 w-3.5" /> Entrar na {NOME_LIGA}</span>
           ) : (
             <span className="text-zinc-400">Treine ou registre uma refeição para ganhar XP</span>
           )}
@@ -314,7 +314,7 @@ export function TelaConquistas({
         )}
 
         {/* Liga */}
-        <Secao titulo="Liga semanal">
+        <Secao titulo={`Liga ${NOME_LIGA}`}>
           <LigaSecao xp={xp} liga={liga} />
         </Secao>
 
@@ -400,7 +400,7 @@ function LigaSecao({ xp, liga }: { xp: ResumoXP; liga: EstadoLiga }) {
     };
     return (
       <div className={cn(cartao, "space-y-3 p-4")}>
-        <p className="text-sm text-zinc-300">Dispute com outras pessoas pelo XP da semana: os melhores sobem de divisão, de Bronze a Diamante.</p>
+        <p className="text-sm text-zinc-300">Todo mundo do app joga na mesma liga, a <b className="text-white">{NOME_LIGA}</b>: ranking pelo XP da semana, que zera toda segunda. Não precisa criar nada, é só escolher o apelido.</p>
         <p className="text-xs text-zinc-400">É opcional. Só o apelido e o XP da semana vão para o servidor — nada de treino, dieta ou peso.</p>
         <form
           className="flex gap-2"
@@ -452,14 +452,14 @@ function LigaSecao({ xp, liga }: { xp: ResumoXP; liga: EstadoLiga }) {
     );
   }
 
-  const nomeDiv = DIVISOES[r.divisao] ?? "Liga";
+  const nomeLiga = r.nome ?? NOME_LIGA;
   const limiteQueda = r.total - r.descem;
   return (
     <div className="space-y-3">
       <div className={cn(cartao, "flex items-center gap-3 p-4")}>
         <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-lime-400/15 text-lime-400"><Trophy className="h-6 w-6" /></span>
         <div className="min-w-0 flex-1">
-          <p className="font-display text-lg font-bold leading-tight text-white">Divisão {nomeDiv}</p>
+          <p className="font-display text-lg font-bold leading-tight text-white">{nomeLiga}</p>
           <p className="text-xs text-zinc-400">
             {antiga ? "Ranking da semana passada" : `${r.posicao}º de ${r.total} · ${terminaEmTexto(r.terminaEm)}`}
           </p>

@@ -47,6 +47,8 @@ export interface ResumoXP {
 
 // ---- Liga (servidor) ----
 export const DIVISOES = ["Bronze", "Prata", "Ouro", "Safira", "Diamante"] as const;
+/** liga única do app: todo mundo no mesmo ranking */
+export const NOME_LIGA = "Cafofo Xp";
 
 export interface LigaLocal {
   id: string; // uuid aleatório gerado no aparelho (segredo do jogador)
@@ -54,6 +56,7 @@ export interface LigaLocal {
 }
 
 export interface RespostaLiga {
+  nome?: string; // nome da liga (liga única "Cafofo Xp")
   semana: string;
   divisao: number; // 0..4
   posicao: number; // 1 = primeiro

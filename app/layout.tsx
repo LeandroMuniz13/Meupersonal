@@ -1,4 +1,5 @@
 import { PwaRegister } from "@/components/PwaRegister";
+import { SCRIPT_RESET } from "@/lib/reset";
 import type { Metadata, Viewport } from "next";
 import "@fontsource-variable/inter/wght.css";
 import "@fontsource/sora/latin-600.css";
@@ -30,6 +31,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="pt-BR" suppressHydrationWarning>
       <head>
+        {/* reset geral (lib/reset.ts) antes de qualquer leitura do localStorage */}
+        <script dangerouslySetInnerHTML={{ __html: SCRIPT_RESET }} />
         <script dangerouslySetInnerHTML={{ __html: `try{var t=JSON.parse(localStorage.getItem("fitbio:tema")||"null");if(t==="vermelho")document.documentElement.dataset.tema=t}catch(e){}` }} />
       </head>
       <body>
