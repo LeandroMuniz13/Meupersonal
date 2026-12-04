@@ -26,6 +26,7 @@ import { aplicarAjuste, resumirProgresso, restricoesVazias, type AjusteMetas, ty
 import { pontoDePartidaSkills, recomendar } from "@/lib/perfil";
 import { modelos } from "@/lib/planos";
 import { useStored } from "@/lib/store";
+import type { TomPersonal } from "@/lib/feedback";
 import { timer } from "@/lib/timer";
 import { criarAvaliacao } from "@/lib/plano";
 import type { PreferenciasDieta } from "@/lib/nutricao";
@@ -69,6 +70,8 @@ export default function Home() {
   const [dietaHist, setDietaHist, dietaHistPronto] = useStored<DiaResumo[]>("fitbio:dieta-hist", []);
   const [ultimoBackup, setUltimoBackup] = useStored<string>("fitbio:backup", "");
   const [tema, setTema] = useStored<"verde" | "vermelho">("fitbio:tema", "verde");
+  const [tomPersonal, setTomPersonal] = useStored<TomPersonal>("fitbio:tom-personal", "direto");
+  const [ultimoPuxao, setUltimoPuxao] = useStored<string | null>("fitbio:ultimo-puxao", null);
   const [avaliacoes, setAvaliacoes, avaliacoesProntas] = useStored<AvaliacaoSalva[]>("fitbio:avaliacoes", []);
   const [migrado, setMigrado, migradoPronto] = useStored<boolean>("fitbio:avaliacoes-migrado", false);
   const [planoAberto, setPlanoAberto] = useState<AvaliacaoSalva | null>(null);
@@ -227,14 +230,14 @@ export default function Home() {
   }
 
   // Estado sempre atual para a IA (vários passos de ferramentas no mesmo turno)
-  const snap = { exercicios, rotinas, favoritos, dia, prefDieta: prefEfetiva, metas, perfil, pesagens, sessao, avaliacaoAtual, historico, restricoes, ajuste, progresso, tema };
+  const snap = { exercicios, rotinas, favoritos, dia, prefDieta: prefEfetiva, metas, perfil, pesagens, sessao, avaliacaoAtual, historico, restricoes, ajuste, progresso, tema, tomPersonal, ultimoPuxao };
   const vivo = useRef(snap);
   vivo.current = snap;
 
   const acoesIA: Acoes = {
     estado: () => {
       const v = vivo.current;
-      return { exercicios: v.exercicios, rotinas: v.rotinas, favoritos: v.favoritos, dia: v.dia, pref: v.prefDieta, metas: v.metas, perfil: v.perfil, pesagens: v.pesagens, sessaoAtiva: !!v.sessao, restricoes: v.restricoes, ajuste: v.ajuste, progresso: v.progresso, tema: v.tema };
+      return { exercicios: v.exercicios, rotinas: v.rotinas, favoritos: v.favoritos, dia: v.dia, pref: v.prefDieta, metas: v.metas, perfil: v.perfil, pesagens: v.pesagens, sessaoAtiva: !!v.sessao, restricoes: v.restricoes, ajuste: v.ajuste, progresso: v.progresso, tema: v.tema, tomPersonal: v.tomPersonal, ultimoPuxao: v.ultimoPuxao };
     },
     navegar: (a) => setAba(a),
     filtrarMusculo: (m) => {
@@ -290,7 +293,12 @@ export default function Home() {
     },
     ajustarMetas: (a) => setAjuste(a),
     atualizarPerfil: (patch) => setPerfil((p) => (p ? { ...p, ...patch } : p)),
-    definirTema: (t) => setTema(t)
+    definirTema: (t) => setTema(t),
+    marcarPuxao: () => {
+      const agora = new Date().toISOString();
+      vivo.current = { ...vivo.current, ultimoPuxao: agora };
+      setUltimoPuxao(agora);
+    }
   };
 
   // "Desfazer" do Personal: foto do que a IA pode mudar, tirada antes de cada resposta
@@ -495,6 +503,8 @@ export default function Home() {
                 exercicios={exercicios}
                 tema={tema}
                 setTema={setTema}
+                tomPersonal={tomPersonal}
+                setTomPersonal={setTomPersonal}
                 onBackup={() => setUltimoBackup(new Date().toISOString())}
                 onAvaliar={() => setAvaliacaoAberta(true)}
                 onVerPlano={setPlanoAberto}

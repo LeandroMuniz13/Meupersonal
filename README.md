@@ -98,7 +98,7 @@ Entradas validadas: idade 14–90, peso 35–250 kg, altura 130–220 cm. Todos 
 - **21 ferramentas:** `ver_estado`, `navegar`, `buscar_exercicios`, `filtrar_exercicios_por_musculo`, `abrir_exercicio`, `salvar_rotina`, `editar_rotina`, `excluir_rotina` (só após confirmação), `iniciar_treino`, `definir_dieta`, `marcar_refeicao`, `definir_refeicao_do_dia`, `registrar_agua`, `registrar_peso`, `favoritar_exercicio`, `abrir_avaliacao`, `abrir_plano`, `definir_restricoes`, `ajustar_metas` (±500 kcal, −40 a +60 g de proteína), `atualizar_perfil`, `definir_tema`.
 - **`definir_refeicao_do_dia`:** a IA monta uma refeição de hoje (até 6 itens com kcal e proteína estimados). Serve para registrar o que a pessoa comeu fora do plano e para replanejar uma refeição. Aparece na Dieta como "Montada pelo seu Personal".
 - **Regra do provedor:** a API recusa ("Failed to parse the function call arguments") chamadas com argumentos vazios `{}`. Por isso toda ferramenta tem pelo menos um campo obrigatório (as sem dados próprios usam `motivo`; `ver_estado` usa `secao`). Se o erro aparecer, o app tenta de novo uma vez; se falhar, mostra uma mensagem em português.
-- **Testes:** `npx tsx scripts/teste-agente.mts` (59 verificações com IA simulada, incluindo as salvaguardas e textos maliciosos). Testado também com a IA real no site e num navegador real (Desfazer e confirmação de apagar).
+- **Testes:** `npx tsx scripts/teste-agente.mts` (77 verificações com IA simulada, incluindo as salvaguardas e textos maliciosos). Testado também com a IA real no site e num navegador real (Desfazer e confirmação de apagar).
 
 ---
 
@@ -122,6 +122,12 @@ O XP é **recalculado a partir dos registros** (treinos, refeições, água, pes
   - Divisões: Bronze, Prata, Ouro, Safira e Diamante. Na virada da semana (seg–dom, horário de Brasília), os 20% do topo sobem e os 20% do fim descem, assim como quem fez 0 XP.
   - O servidor guarda só um id aleatório, o apelido, a divisão e o XP da semana. Ele recusa mais de 2.500 XP por semana e nunca diminui o XP já gravado.
 - **Testes:** `npx tsx scripts/teste-xp.mts` (3.068 verificações). O servidor da liga foi testado com `wrangler dev`, incluindo as viradas de semana com promoção e rebaixamento.
+
+### Chamada de atenção ("verdade na cara")
+- Ao registrar uma refeição, o Personal recebe o **total do dia**. O app (`lib/feedback.ts`) libera uma cobrança quando o dia passa de 115% da meta, quando a pessoa comeu menos de 55% da meta até as 19h (só se estiver registrando), quando a proteína está abaixo de 50% até a noite, ou quando a dieta foi seguida menos de 50% na semana. Essa cobrança do dia sai no máximo uma vez a cada 18 h.
+- Uma **refeição muito acima do previsto** (mais de 160% e pelo menos 200 kcal a mais) é cobrada sempre. O mesmo vale para pedidos totalmente fora da recomendação, como pular refeições, dieta da moda ou ficar abaixo de 1.200/1.500 kcal.
+- Quando a pessoa **questiona**, o Personal mantém a posição com os números e só muda se ela trouxer um fato novo.
+- Tom configurável no Perfil: **Sem filtro** (padrão: direto, irônico, ataca o hábito e a desculpa) ou **Gentil**. Menores de 18 anos sempre recebem a versão gentil. Ofender o corpo ou a aparência, usar palavrão e humilhar são proibidos em qualquer tom.
 
 ## 5. Segurança e privacidade
 

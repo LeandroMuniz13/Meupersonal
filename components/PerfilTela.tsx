@@ -20,6 +20,8 @@ interface Props {
   exercicios: Exercicio[];
   tema: "verde" | "vermelho";
   setTema: (t: "verde" | "vermelho") => void;
+  tomPersonal?: "direto" | "leve";
+  setTomPersonal?: (t: "direto" | "leve") => void;
   onBackup?: () => void;
   onAvaliar: () => void;
   onVerPlano: (a: AvaliacaoSalva) => void;
@@ -33,7 +35,7 @@ const rotuloObjetivo: Record<string, string> = {
   saude: "Saúde e condicionamento"
 };
 
-export function PerfilTela({ perfil, metas, ajuste, setAjuste, avaliacao, restricoes, setRestricoes, exercicios, tema, setTema, onBackup, onAvaliar, onVerPlano }: Props) {
+export function PerfilTela({ perfil, metas, ajuste, setAjuste, avaliacao, restricoes, setRestricoes, exercicios, tema, setTema, tomPersonal = "direto", setTomPersonal, onBackup, onAvaliar, onVerPlano }: Props) {
   const [novoAlimento, setNovoAlimento] = useState("");
   const [busca, setBusca] = useState("");
   const mapa = useMemo(() => new Map(exercicios.map((e) => [e.id, e])), [exercicios]);
@@ -126,6 +128,31 @@ export function PerfilTela({ perfil, metas, ajuste, setAjuste, avaliacao, restri
           ))}
         </div>
       </Card>
+
+      {setTomPersonal && (
+        <Card className="space-y-3 p-5">
+          <div>
+            <h3 className="font-black text-white">Jeito do Personal</h3>
+            <p className="mt-1 text-sm text-zinc-400">Como ele te cobra quando a dieta ou o treino saem do plano.</p>
+          </div>
+          <div className="grid grid-cols-2 gap-2">
+            {([
+              ["direto", "Sem filtro", "Fala a verdade na cara"],
+              ["leve", "Gentil", "Alerta firme, sem ironia"],
+            ] as const).map(([t, nome, desc]) => (
+              <button
+                key={t}
+                onClick={() => setTomPersonal(t)}
+                aria-pressed={tomPersonal === t}
+                className={cn("min-w-0 rounded-2xl border p-3 text-left transition", tomPersonal === t ? "border-lime-400 bg-lime-400/10" : "border-zinc-800 hover:border-zinc-600")}
+              >
+                <span className="block text-sm font-bold text-zinc-100">{nome}</span>
+                <span className="mt-0.5 block text-xs text-zinc-400">{desc}</span>
+              </button>
+            ))}
+          </div>
+        </Card>
+      )}
 
       {metas && (
         <Card className="space-y-3 p-5">
