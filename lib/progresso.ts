@@ -1,4 +1,4 @@
-import { distribuirMacros, type Metas } from "./nutricao";
+import { calcularMetas, distribuirMacros, type Metas } from "./nutricao";
 import type { Perfil, Pesagem, Sessao } from "./types";
 import { inicioSemana } from "./utils";
 
@@ -90,7 +90,22 @@ export function resumirProgresso(perfil: Perfil | null, pesagens: Pesagem[], his
   });
   const treinosPlanejados = perfil?.dias ?? 3;
 
-  const recentes = [...dieta].sort((a, b) => b.data.localeCompare(a.data)).slice(0, 14);
+  // dias sem nenhum registro também contam (0 refeições), para a aderência não ficar inflada
+  const ordenado = [...dieta].sort((a, b) => b.data.localeCompare(a.data));
+  const recentes: DiaResumo[] = [];
+  if (ordenado.length) {
+    const porData = new Map(ordenado.map((d) => [d.data, d]));
+    const primeiro = ordenado[ordenado.length - 1].data;
+    const totalPadrao = ordenado[0].total || 5;
+    const cursor = new Date(ordenado[0].data + "T12:00:00");
+    for (let i = 0; i < 14; i++) {
+      const data = cursor.toLocaleDateString("sv-SE");
+      if (data < primeiro) break;
+      const d = porData.get(data);
+      recentes.push(d ? { ...d, feitas: Math.min(d.feitas, d.total) } : { data, feitas: 0, total: totalPadrao, agua: 0 });
+      cursor.setDate(cursor.getDate() - 1);
+    }
+  }
   const total = recentes.reduce((s, d) => s + d.total, 0);
   const aderenciaDieta = total ? Math.round((recentes.reduce((s, d) => s + d.feitas, 0) / total) * 100) : null;
 
@@ -99,8 +114,10 @@ export function resumirProgresso(perfil: Perfil | null, pesagens: Pesagem[], his
   if (perfil && ritmoSemanal !== null && !dadosSuficientes) {
     leitura = `Ritmo inicial de ${ritmoSemanal.toLocaleString("pt-BR")} kg/semana, mas ainda é cedo para mudar calorias: pese-se 2–3 vezes por semana, no mesmo horário, por pelo menos 2 semanas.`;
   } else if (perfil && ritmoSemanal !== null) {
-    const perder = perfil.objetivo === "emagrecer" || perfil.gordura > perfil.metaGordura;
-    const ganhar = perfil.objetivo === "hipertrofia" && !perder;
+    // o alvo segue a estratégia das metas (déficit, superávit ou manutenção), não só o objetivo declarado
+    const ajustePct = calcularMetas(perfil).ajustePct;
+    const perder = ajustePct < 0;
+    const ganhar = ajustePct > 0;
     const alvo = perder ? -0.5 : ganhar ? 0.25 : 0; // kg/semana desejado
     const r = ritmoSemanal;
     if (perder) {
@@ -121,8 +138,11 @@ export function resumirProgresso(perfil: Perfil | null, pesagens: Pesagem[], his
   if ((situacao === "parado" || situacao === "contrario" || situacao === "devagar") && aderenciaDieta !== null && aderenciaDieta < 70) {
     leitura = `Peso fora do planejado, mas a dieta foi seguida só ${aderenciaDieta}% das vezes: antes de mexer nas calorias, vale simplificar o cardápio e seguir o plano atual por mais 2 semanas.`;
   }
-  const media = treinosPorSemana.slice(-3).reduce((s, n) => s + n, 0) / 3;
-  if (perfil && media < treinosPlanejados - 1 && historico.length) leitura += ` Treinou em média ${media.toFixed(1)}×/semana (meta ${treinosPlanejados}×): ajustar a rotina para menos dias ou treinos mais curtos.`;
+  // frequência só é cobrada com 3 semanas COMPLETAS de uso (a semana atual ainda está em andamento)
+  const inicios = [perfil?.data, ...historico.map((h) => h.inicio)].filter(Boolean).map((d) => new Date(d as string).getTime()).filter(Number.isFinite);
+  const diasDeUso = inicios.length ? (Date.now() - Math.min(...inicios)) / 86400000 : 0;
+  const media = treinosPorSemana.slice(0, 3).reduce((s, n) => s + n, 0) / 3;
+  if (perfil && diasDeUso >= 28 && media < treinosPlanejados - 1 && historico.length) leitura += ` Treinou em média ${media.toLocaleString("pt-BR", { maximumFractionDigits: 1 })}×/semana (meta ${treinosPlanejados}×): ajustar a rotina para menos dias ou treinos mais curtos.`;
   if (aderenciaDieta !== null && aderenciaDieta < 70 && !leitura.includes("seguida só")) leitura += ` Aderência à dieta em ${aderenciaDieta}%: simplificar o cardápio ou reduzir o número de refeições.`;
 
   return { pesoInicial, pesoAtual, ritmoSemanal, semanasMedidas, treinosPorSemana, treinosPlanejados, aderenciaDieta, diasDieta: recentes.length, situacao, leitura };

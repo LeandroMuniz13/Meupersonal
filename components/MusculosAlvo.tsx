@@ -23,7 +23,7 @@ export function MusculosAlvo({ musculos, className }: { musculos: MusculosTreino
                   ativo ? "border-lime-400/70 text-white" : "border-zinc-700 text-zinc-400"
                 )}
               >
-                <span className={cn("grid h-5 w-5 place-items-center rounded-full", ativo ? "bg-lime-400 text-zinc-950" : "border border-zinc-600 text-zinc-500")}>
+                <span className={cn("grid h-5 w-5 place-items-center rounded-full", ativo ? "bg-lime-400 text-zinc-950" : "border border-zinc-600 text-zinc-400")}>
                   <Check className="h-3 w-3" strokeWidth={3} />
                 </span>
                 {g.label}
@@ -31,7 +31,7 @@ export function MusculosAlvo({ musculos, className }: { musculos: MusculosTreino
             );
           })}
         </div>
-        <div className="mt-4 flex gap-4 text-[11px] text-zinc-500">
+        <div className="mt-4 flex gap-4 text-[11px] text-zinc-400">
           <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-lime-400" /> Foco principal</span>
           <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-lime-400/40" /> Ajuda no movimento</span>
         </div>

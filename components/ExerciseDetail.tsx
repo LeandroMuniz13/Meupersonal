@@ -98,7 +98,7 @@ function Conteudo({ ex, todos, onOpen, favorito, onToggleFav, rotinas, onAddToRo
           </div>
         }
       />
-      {ex.traduzido && <p className="-mt-1 px-1 text-xs text-zinc-500">Nome original: {ex.nomeOriginal}</p>}
+      {ex.traduzido && <p className="-mt-1 px-1 text-xs text-zinc-400">Nome original: {ex.nomeOriginal}</p>}
 
       {alertas.map((a) => (
         <div key={a} className="flex gap-2 rounded-[22px] border border-amber-600/50 bg-amber-500/10 p-3 text-sm text-amber-100">
@@ -133,7 +133,7 @@ function Conteudo({ ex, todos, onOpen, favorito, onToggleFav, rotinas, onAddToRo
             ))}
             <option value="nova">➕ Nova rotina com este exercício</option>
           </select>
-          <ChevronDown className="pointer-events-none absolute right-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" />
+          <ChevronDown className="pointer-events-none absolute right-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400" />
         </label>
         {aviso && <span className="text-xs font-semibold text-lime-300">✓ {aviso}</span>}
       </div>
@@ -149,7 +149,7 @@ function Conteudo({ ex, todos, onOpen, favorito, onToggleFav, rotinas, onAddToRo
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <h3 className="font-display text-base font-bold text-white">Passo a passo</h3>
           {ex.instrucoesPt && (
-            <button onClick={() => setVerOriginal((v) => !v)} className="text-xs font-semibold text-zinc-500 underline-offset-2 hover:text-zinc-300 hover:underline">
+            <button onClick={() => setVerOriginal((v) => !v)} className="text-xs font-semibold text-zinc-400 underline-offset-2 hover:text-zinc-300 hover:underline">
               {verOriginal ? "Ver em português" : "Ver original (inglês)"}
             </button>
           )}
@@ -166,7 +166,7 @@ function Conteudo({ ex, todos, onOpen, favorito, onToggleFav, rotinas, onAddToRo
             )
           )}
         </div>
-        <p className="mb-3 text-xs text-zinc-500">Toque em cada passo para marcar como entendido.</p>
+        <p className="mb-3 text-xs text-zinc-400">Toque em cada passo para marcar como entendido.</p>
         <ol className="space-y-1">
           {instrucoes.map((passo, i) => {
             const ok = feitos.includes(i);
@@ -179,7 +179,7 @@ function Conteudo({ ex, todos, onOpen, favorito, onToggleFav, rotinas, onAddToRo
                 <span className={cn("grid h-7 w-7 shrink-0 place-items-center rounded-full text-xs font-bold", ok ? "bg-lime-400 text-zinc-950" : "bg-lime-400 text-zinc-950 shadow-[0_0_16px_-6px] shadow-lime-400/70")}>
                   {ok ? <Check className="h-4 w-4" /> : i + 1}
                 </span>
-                <span className={cn("pt-0.5 text-sm leading-6", ok ? "text-zinc-500 line-through decoration-zinc-600" : "text-zinc-200")}>{passo}</span>
+                <span className={cn("pt-0.5 text-sm leading-6", ok ? "text-zinc-400 line-through decoration-zinc-600" : "text-zinc-200")}>{passo}</span>
               </li>
             );
           })}
@@ -207,8 +207,8 @@ function Conteudo({ ex, todos, onOpen, favorito, onToggleFav, rotinas, onAddToRo
           <h3 className="mb-3 font-display text-base font-bold text-white">Ficha técnica</h3>
           <div className="flex flex-wrap gap-2">
             <span className={metaChip}>{modalidadeLabels[ex.modalidade]}</span>
-            <span className={metaChip}><BarChart3 className="h-3.5 w-3.5 text-zinc-500" />{ex.nivel}</span>
-            <span className={metaChip}><Dumbbell className="h-3.5 w-3.5 text-zinc-500" />{ex.equipamento}</span>
+            <span className={metaChip}><BarChart3 className="h-3.5 w-3.5 text-zinc-400" />{ex.nivel}</span>
+            <span className={metaChip}><Dumbbell className="h-3.5 w-3.5 text-zinc-400" />{ex.equipamento}</span>
             <span className={metaChip}>{ex.categoria}</span>
             {ex.mecanica !== "—" && <span className={metaChip}>{ex.mecanica}</span>}
             {ex.forca && <span className={metaChip}>{forceLabels[ex.forca] ?? ex.forca}</span>}
@@ -250,7 +250,7 @@ function Conteudo({ ex, todos, onOpen, favorito, onToggleFav, rotinas, onAddToRo
             ["Mais difícil", variacoes.progressoes]
           ] as const).map(([titulo, lista]) => (
             <div key={titulo}>
-              <p className="mb-2 px-1 text-xs font-semibold uppercase tracking-wider text-zinc-500">{titulo}</p>
+              <p className="mb-2 px-1 text-xs font-semibold uppercase tracking-wider text-zinc-400">{titulo}</p>
               <div className="space-y-2">
                 {lista.length ? lista.map((v) => (
                   <button key={v.id} onClick={() => onOpen(v.id)} className="group flex w-full items-stretch overflow-hidden rounded-[18px] border border-zinc-800/80 bg-zinc-900/70 text-left transition hover:border-zinc-700">
@@ -259,12 +259,12 @@ function Conteudo({ ex, todos, onOpen, favorito, onToggleFav, rotinas, onAddToRo
                     <span className="flex min-w-0 flex-1 items-center gap-2 p-3">
                       <span className="min-w-0 flex-1">
                         <span className="line-clamp-1 text-sm font-semibold text-white">{v.nome}</span>
-                        <span className="text-[11px] text-zinc-500">{v.nivel} · {v.equipamento}</span>
+                        <span className="text-[11px] text-zinc-400">{v.nivel} · {v.equipamento}</span>
                       </span>
-                      <ChevronRight className="h-4 w-4 shrink-0 text-zinc-500 group-hover:text-white" />
+                      <ChevronRight className="h-4 w-4 shrink-0 text-zinc-400 group-hover:text-white" />
                     </span>
                   </button>
-                )) : <p className="px-1 text-xs text-zinc-600">Nada encontrado.</p>}
+                )) : <p className="px-1 text-xs text-zinc-500">Nada encontrado.</p>}
               </div>
             </div>
           ))}

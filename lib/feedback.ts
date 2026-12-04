@@ -1,6 +1,6 @@
 // "Verdade na cara": detecta quando o dia (ou a semana) saiu muito do plano e libera UMA chamada de atenção
 // do Personal, no máximo a cada 18 h, para não virar sermão repetitivo.
-import { montarCardapio, type Metas, type PreferenciasDieta } from "./nutricao";
+import { montarCardapio, opcaoEscolhida, type Metas, type PreferenciasDieta } from "./nutricao";
 import type { ResumoProgresso } from "./progresso";
 import type { DiaDieta, Perfil } from "./types";
 
@@ -23,10 +23,7 @@ export function consumoHoje(dia: DiaDieta, metas: Metas | null, pref: Preferenci
   let feitas = 0;
   for (const r of cardapio) {
     if (!dia.feitas.includes(r.id)) continue;
-    const pers = dia.personalizadas?.[r.id];
-    const v = dia.variantes[r.id] ?? 0;
-    const op = pers ? (v === 0 ? pers : r.opcoes[v - 1]) : r.opcoes[v];
-    const escolhida = op ?? pers ?? r.opcoes[0];
+    const escolhida = opcaoEscolhida(r, dia).op;
     if (!escolhida) continue;
     kcal += escolhida.kcal;
     proteina += escolhida.proteina;

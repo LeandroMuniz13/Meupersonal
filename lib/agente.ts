@@ -1,7 +1,7 @@
 import type { AbaApp } from "@/components/Inicio";
 import { buscarExercicio } from "./exercises";
 import { allMuscles, muscleLabels } from "./i18n";
-import { calcularMetas, montarCardapio, prefPadrao, type Metas, type PreferenciasDieta } from "./nutricao";
+import { calcularMetas, idsRefeicoes, montarCardapio, opcaoEscolhida, prefPadrao, type Metas, type PreferenciasDieta } from "./nutricao";
 import type { DiaDieta, Exercicio, MuscleKey, Perfil, Pesagem, RefeicaoPersonalizada, Rotina } from "./types";
 import { normalizar, uid } from "./utils";
 import { aplicarAjuste, type AjusteMetas, type ResumoProgresso, type Restricoes } from "./progresso";
@@ -57,6 +57,8 @@ export interface Acoes {
   definirTema(t: "verde" | "vermelho"): void;
   /** grava que o Personal acabou de dar uma chamada de atenção */
   marcarPuxao?(): void;
+  /** pede confirmação à pessoa para algo sensível; sem implementação = aceito */
+  confirmar?(mensagem: string): boolean;
 }
 
 export interface ResultadoFerramenta {
@@ -282,7 +284,7 @@ function idRefeicao(v: unknown): string | null {
 function montarItens(entrada: unknown, s: EstadoApp, atuais: Rotina["itens"] = []) {
   const itens = [...atuais];
   const faltaram: string[] = [];
-  for (const bruto of Array.isArray(entrada) ? entrada : []) {
+  for (const bruto of Array.isArray(entrada) ? entrada.slice(0, 20) : []) {
     const i = (typeof bruto === "string" ? { exercicio: bruto } : bruto ?? {}) as Record<string, unknown>;
     const e = melhorExercicio(String(i.exercicio ?? i.nome ?? ""), s.exercicios);
     if (!e) {
@@ -298,7 +300,7 @@ function montarItens(entrada: unknown, s: EstadoApp, atuais: Rotina["itens"] = [
     const novo = {
       exId: e.id,
       series: num(i.series, antigo?.series ?? 3, 1, 8),
-      reps: String(i.reps || antigo?.reps || "8-12"),
+      reps: String(i.reps || antigo?.reps || "8-12").slice(0, 20),
       descanso: num(i.descanso, antigo?.descanso ?? 90, 15, 300)
     };
     if (pos >= 0) itens[pos] = novo;
@@ -340,9 +342,8 @@ export function executarFerramenta(nome: string, a: Record<string, unknown>, aco
           dieta: {
             preferencias: s.pref,
             refeicoes_hoje: cardapio.map((r) => {
-              const pers = s.dia.personalizadas?.[r.id];
-              const op = pers ?? r.opcoes[s.dia.variantes[r.id] ?? 0] ?? r.opcoes[0];
-              return { id: r.id, nome: r.nome, feita: s.dia.feitas.includes(r.id), escolhida: op ? `${op.titulo} (${op.kcal} kcal, ${op.proteina} g prot.)` : null, personalizada: !!pers };
+              const { op, pers } = opcaoEscolhida(r, s.dia);
+              return { id: r.id, nome: r.nome, feita: s.dia.feitas.includes(r.id), escolhida: op ? `${op.titulo} (${op.kcal} kcal, ${op.proteina} g prot.)` : null, personalizada: pers };
             }),
             copos_agua: s.dia.agua,
             meta_agua_copos: s.metas ? Math.round(s.metas.agua / 250) : null
@@ -389,12 +390,14 @@ export function executarFerramenta(nome: string, a: Record<string, unknown>, aco
       return { ok: true, resultado: `Detalhe de ${e.nome} aberto.`, resumo: `Abri ${e.nome}` };
     }
     case "salvar_rotina": {
-      const nomeRotina = String(a.nome ?? "").trim();
+      const nomeRotina = String(a.nome ?? "").trim().slice(0, 60);
       if (!nomeRotina || !Array.isArray(a.exercicios) || !a.exercicios.length) return falha("Informe nome e ao menos um exercício.");
       const { itens, faltaram } = montarItens(a.exercicios, s);
       if (!itens.length) return falha(`Nenhum exercício reconhecido (${faltaram.join(", ")}). Use buscar_exercicios.`);
       const atual = s.rotinas.find((r) => !r.modelo && normalizar(r.nome) === normalizar(nomeRotina));
-      acoes.salvarRotina({ id: atual?.id ?? uid(), nome: nomeRotina, descricao: a.descricao ? String(a.descricao) : atual?.descricao, itens });
+      if (atual && acoes.confirmar?.(`O Personal quer substituir a sua rotina “${atual.nome}” por uma nova versão (${itens.length} exercícios). Confirma?`) === false)
+        return falha(`A pessoa NÃO confirmou: a rotina "${atual.nome}" continua como estava. Sugira salvar com outro nome.`);
+      acoes.salvarRotina({ id: atual?.id ?? uid(), nome: nomeRotina, descricao: a.descricao ? String(a.descricao).slice(0, 300) : atual?.descricao, itens });
       return {
         ok: true,
         resultado: `Rotina "${nomeRotina}" ${atual ? "atualizada" : "criada"} com ${itens.length} exercícios: ${itens.map((i) => `${nomeEx(i.exId)} ${i.series}x${i.reps}`).join(", ")}.${faltaram.length ? ` Não reconheci: ${faltaram.join(", ")}.` : ""}`,
@@ -454,7 +457,7 @@ export function executarFerramenta(nome: string, a: Record<string, unknown>, aco
       acoes.definirDieta({ tipo, evita: [...new Set(evita)], refeicoes, whey, naoComo });
       return {
         ok: true,
-        resultado: `Dieta atualizada e cardápio remontado: ${tipo}, ${refeicoes} refeições, evita grupos ${evita.join(", ") || "nenhum"}, não come ${naoComo.join(", ") || "nada"}, whey ${whey ? "sim" : "não"}. Refeições marcadas hoje foram zeradas.`,
+        resultado: `Dieta atualizada e cardápio remontado: ${tipo}, ${refeicoes} refeições, evita grupos ${evita.join(", ") || "nenhum"}, não come ${naoComo.join(", ") || "nada"}, whey ${whey ? "sim" : "não"}. Refeições já marcadas hoje continuam valendo (as que saíram do cardápio deixam de contar); trocas de opção voltaram para a primeira.`,
         resumo: "Atualizei a dieta"
       };
     }
@@ -558,6 +561,10 @@ export function executarFerramenta(nome: string, a: Record<string, unknown>, aco
                 observacoes: atual.observacoes
               }
             : { alimentos: unicos([...atual.alimentos, ...alim]), exercicios: [...new Set([...atual.exercicios, ...ids])], observacoes: obs };
+      // tirar um alimento da lista (pode ser alergia) só com confirmação da própria pessoa
+      const saem = atual.alimentos.filter((x) => !novo.alimentos.some((y) => normalizar(y) === normalizar(x)));
+      if (saem.length && acoes.confirmar?.(`O Personal quer tirar das suas restrições: ${saem.join(", ")}. Se for alergia ou intolerância, cancele. Confirma?`) === false)
+        return falha(`A pessoa NÃO confirmou: ${saem.join(", ")} continua(m) nas restrições. Não tente remover de novo sem ela pedir.`);
       acoes.definirRestricoes(novo);
       const emRotinas = s.rotinas.filter((r) => !r.modelo && r.itens.some((i) => novo.exercicios.includes(i.exId))).map((r) => r.nome);
       return {
@@ -622,6 +629,7 @@ export function criarExecutor(obterAcoes: () => Acoes) {
       sombra.rotinas = l.some((x) => x.id === r.id) ? l.map((x) => (x.id === r.id ? r : x)) : [...l, r];
       obterAcoes().salvarRotina(r);
     },
+    confirmar: (m) => obterAcoes().confirmar?.(m) ?? true,
     excluirRotina: (id) => {
       const ok = obterAcoes().excluirRotina(id);
       if (ok !== false) sombra.rotinas = estado().rotinas.filter((x) => x.id !== id);
@@ -634,7 +642,14 @@ export function criarExecutor(obterAcoes: () => Acoes) {
     definirDieta: (p) => {
       sombra.pref = p;
       // trocar preferências não apaga o que já foi feito hoje (refeições marcadas, montadas e água)
-      sombra.dia = { ...estado().dia, variantes: {} };
+      const validas = idsRefeicoes(p.refeicoes);
+      const d0 = estado().dia;
+      sombra.dia = {
+        ...d0,
+        variantes: {},
+        feitas: d0.feitas.filter((id) => validas.includes(id)),
+        personalizadas: Object.fromEntries(Object.entries(d0.personalizadas ?? {}).filter(([id]) => validas.includes(id)))
+      };
       obterAcoes().definirDieta(p);
     },
     marcarRefeicao: (id, feita) => {
@@ -669,7 +684,7 @@ export function criarExecutor(obterAcoes: () => Acoes) {
       obterAcoes().ajustarAgua(delta);
     },
     registrarPeso: (peso, cintura) => {
-      sombra.pesagens = [...estado().pesagens, { data: new Date().toLocaleDateString("sv-SE"), peso, cintura }];
+      sombra.pesagens = [...estado().pesagens, { data: new Date().toISOString(), peso, cintura }];
       obterAcoes().registrarPeso(peso, cintura);
     },
     favoritar: (id, valor) => {

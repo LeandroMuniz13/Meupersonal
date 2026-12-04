@@ -1,4 +1,4 @@
-import type { Perfil } from "./types";
+import type { DiaDieta, Perfil } from "./types";
 import { normalizar } from "./utils";
 
 /* ============ Calorias e macros ============ */
@@ -362,6 +362,23 @@ const DIVISAO: Record<3 | 4 | 5, Record<string, number>> = {
   4: { cafe: 0.27, almoco: 0.33, lanche2: 0.15, jantar: 0.25 },
   5: { cafe: 0.25, lanche1: 0.1, almoco: 0.3, lanche2: 0.15, jantar: 0.2 }
 };
+
+/**
+ * Opção que a pessoa está vendo/comendo numa refeição: a montada pelo Personal entra como opção 0
+ * da lista e o índice escolhido é limitado ao tamanho da lista. Usada pela tela, pelo consumo e pela IA.
+ */
+export function opcaoEscolhida(r: RefeicaoCardapio, dia: Pick<DiaDieta, "variantes" | "personalizadas">) {
+  const pers = dia.personalizadas?.[r.id];
+  const lista = pers ? [{ ...pers }, ...r.opcoes] : r.opcoes;
+  const v = Math.max(0, Math.min(dia.variantes[r.id] ?? 0, lista.length - 1));
+  return { lista, v, op: lista[v] as (typeof lista)[number] | undefined, pers: !!pers && v === 0 };
+}
+
+/** ids das refeições do cardápio para um nº de refeições (3, 4 ou 5) */
+export function idsRefeicoes(n: number | undefined): string[] {
+  const k = (n === 3 || n === 4 ? n : 5) as 3 | 4 | 5;
+  return Object.keys(DIVISAO[k]);
+}
 
 export function montarCardapio(kcalDia: number, pref: PreferenciasDieta = prefPadrao): RefeicaoCardapio[] {
   const bloq = bloqueados(pref);

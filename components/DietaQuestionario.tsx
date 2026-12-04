@@ -113,7 +113,7 @@ export function DietaQuestionario({
               ))}
             </div>
           )}
-          <p className="text-xs text-zinc-500">
+          <p className="text-xs text-zinc-400">
             Só bloqueia o que você escrever: &quot;queijo&quot; tira o queijo e mantém leite e iogurte. Para tirar todos os laticínios, marque &quot;Leite e derivados&quot;. Pode deixar em branco se come de tudo.
           </p>
         </div>

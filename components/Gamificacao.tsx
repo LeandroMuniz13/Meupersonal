@@ -147,14 +147,14 @@ export function CardNivel({ xp, liga, onAbrir }: { xp: ResumoXP; liga: EstadoLig
       <span className="min-w-0 flex-1 space-y-1.5">
         <span className="flex items-baseline justify-between gap-2">
           <span className="font-display text-base font-bold leading-none text-white">Nível {xp.nivel}</span>
-          <span className={cn("shrink-0 text-xs font-semibold tabular-nums", xp.hoje > 0 ? "text-lime-300" : "text-zinc-500")}>+{fmt(xp.hoje)} XP hoje</span>
+          <span className={cn("shrink-0 text-xs font-semibold tabular-nums", xp.hoje > 0 ? "text-lime-300" : "text-zinc-400")}>+{fmt(xp.hoje)} XP hoje</span>
         </span>
         <span className="block h-1.5 overflow-hidden rounded-full bg-zinc-800" role="progressbar" aria-valuenow={xp.xpNoNivel} aria-valuemax={xp.xpParaProximo}>
           <span className="block h-full rounded-full bg-lime-400 transition-[width] duration-500" style={{ width: `${pct}%` }} />
         </span>
         <span className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-zinc-400">
           <span className="tabular-nums">{fmt(xp.xpNoNivel)}/{fmt(xp.xpParaProximo)} XP</span>
-          <span className={cn("inline-flex items-center gap-1 font-semibold", seq.atual > 0 ? "text-amber-300" : "text-zinc-500")}>
+          <span className={cn("inline-flex items-center gap-1 font-semibold", seq.atual > 0 ? "text-amber-300" : "text-zinc-400")}>
             <Flame className="h-3.5 w-3.5" /> {seq.atual} {seq.atual === 1 ? "dia" : "dias"}
           </span>
           {ligaAtual ? (
@@ -170,7 +170,7 @@ export function CardNivel({ xp, liga, onAbrir }: { xp: ResumoXP; liga: EstadoLig
         </span>
         {!seq.ativoHoje && seq.atual > 0 && <span className="block text-[11px] font-medium text-amber-300/90">Faça algo hoje para manter a sequência</span>}
       </span>
-      <ChevronRight className="h-5 w-5 shrink-0 text-zinc-500 transition group-hover:text-white" />
+      <ChevronRight className="h-5 w-5 shrink-0 text-zinc-400 transition group-hover:text-white" />
     </button>
   );
 }
@@ -238,7 +238,7 @@ export function TelaConquistas({ open, onClose, xp, liga }: { open: boolean; onC
             <div className="h-2 overflow-hidden rounded-full bg-zinc-800">
               <div className="h-full rounded-full bg-lime-400" style={{ width: `${pct}%` }} />
             </div>
-            <p className="text-[11px] tabular-nums text-zinc-500">{fmt(xp.xpNoNivel)}/{fmt(xp.xpParaProximo)} XP neste nível · +{fmt(xp.hoje)} hoje</p>
+            <p className="text-[11px] tabular-nums text-zinc-400">{fmt(xp.xpNoNivel)}/{fmt(xp.xpParaProximo)} XP neste nível · +{fmt(xp.hoje)} hoje</p>
           </div>
         </section>
 
@@ -247,7 +247,7 @@ export function TelaConquistas({ open, onClose, xp, liga }: { open: boolean; onC
           <div className={cn(cartao, "space-y-4 p-4")}>
             <div className="grid grid-cols-2 gap-3">
               <div className="flex min-w-0 items-center gap-3">
-                <span className={cn("grid h-11 w-11 shrink-0 place-items-center rounded-full", xp.sequencia.atual > 0 ? "bg-amber-400/15 text-amber-300" : "bg-zinc-800 text-zinc-500")}><Flame className="h-5 w-5" /></span>
+                <span className={cn("grid h-11 w-11 shrink-0 place-items-center rounded-full", xp.sequencia.atual > 0 ? "bg-amber-400/15 text-amber-300" : "bg-zinc-800 text-zinc-400")}><Flame className="h-5 w-5" /></span>
                 <div className="min-w-0">
                   <p className="font-display text-xl font-bold tabular-nums leading-none text-white">{xp.sequencia.atual}</p>
                   <p className="text-xs text-zinc-400">{xp.sequencia.atual === 1 ? "dia seguido" : "dias seguidos"}</p>
@@ -267,12 +267,12 @@ export function TelaConquistas({ open, onClose, xp, liga }: { open: boolean; onC
                 const eHoje = d === hoje;
                 return (
                   <div key={d} className="flex min-w-0 flex-col items-center gap-1">
-                    <span className={cn("text-[11px] font-semibold", eHoje ? "text-white" : "text-zinc-500")}>{eHoje ? "hoje" : SEMANA_CURTA[diaSemana(d)]}</span>
+                    <span className={cn("text-[11px] font-semibold", eHoje ? "text-white" : "text-zinc-400")}>{eHoje ? "hoje" : SEMANA_CURTA[diaSemana(d)]}</span>
                     <span
                       title={`${dataCurta(d)}: ${v} XP`}
                       className={cn(
                         "grid h-9 w-full place-items-center rounded-xl border",
-                        v > 0 ? "border-lime-400 bg-lime-400 text-zinc-950" : eHoje ? "border-dashed border-zinc-600 text-zinc-500" : "border-zinc-800 bg-zinc-950/60 text-zinc-700"
+                        v > 0 ? "border-lime-400 bg-lime-400 text-zinc-950" : eHoje ? "border-dashed border-zinc-600 text-zinc-400" : "border-zinc-800 bg-zinc-950/60 text-zinc-700"
                       )}
                     >
                       {v > 0 ? <Flame className="h-4 w-4" /> : <span className="h-1.5 w-1.5 rounded-full bg-current" />}
@@ -298,7 +298,7 @@ export function TelaConquistas({ open, onClose, xp, liga }: { open: boolean; onC
               const p = c.progresso ? Math.min(100, Math.round((c.progresso.atual / Math.max(1, c.progresso.meta)) * 100)) : 0;
               return (
                 <div key={c.id} className={cn("flex min-w-0 flex-col gap-2 rounded-[22px] border p-3", c.ganha ? "border-lime-400/60 bg-lime-400/10" : "border-zinc-800/80 bg-zinc-900/50")}>
-                  <span className={cn("grid h-10 w-10 place-items-center rounded-full", c.ganha ? "bg-lime-400 text-zinc-950" : "bg-zinc-800 text-zinc-500")}><Ic className="h-5 w-5" /></span>
+                  <span className={cn("grid h-10 w-10 place-items-center rounded-full", c.ganha ? "bg-lime-400 text-zinc-950" : "bg-zinc-800 text-zinc-400")}><Ic className="h-5 w-5" /></span>
                   <div className="min-w-0">
                     <p className={cn("font-display text-sm font-bold leading-snug [overflow-wrap:anywhere]", c.ganha ? "text-white" : "text-zinc-300")}>{c.nome}</p>
                     <p className="mt-0.5 text-[11px] leading-snug text-zinc-400 [overflow-wrap:anywhere]">{c.desc}</p>
@@ -309,10 +309,10 @@ export function TelaConquistas({ open, onClose, xp, liga }: { open: boolean; onC
                     ) : c.progresso ? (
                       <div className="space-y-1">
                         <div className="h-1.5 overflow-hidden rounded-full bg-zinc-800"><div className="h-full rounded-full bg-zinc-500" style={{ width: `${p}%` }} /></div>
-                        <p className="text-[11px] tabular-nums text-zinc-500">{fmt(Math.min(c.progresso.atual, c.progresso.meta))}/{fmt(c.progresso.meta)}</p>
+                        <p className="text-[11px] tabular-nums text-zinc-400">{fmt(Math.min(c.progresso.atual, c.progresso.meta))}/{fmt(c.progresso.meta)}</p>
                       </div>
                     ) : (
-                      <p className="text-[11px] text-zinc-600">Bloqueada</p>
+                      <p className="text-[11px] text-zinc-500">Bloqueada</p>
                     )}
                   </div>
                 </div>
@@ -329,7 +329,7 @@ export function TelaConquistas({ open, onClose, xp, liga }: { open: boolean; onC
             <ul className={cn(cartao, "divide-y divide-zinc-800/80")}>
               {xp.eventos.slice(0, 15).map((e, i) => (
                 <li key={`${e.data}-${e.tipo}-${i}`} className="flex items-center gap-3 px-4 py-2.5">
-                  <span className="w-[4.5rem] shrink-0 text-xs tabular-nums text-zinc-500">{dataCurta(e.data)}</span>
+                  <span className="w-[4.5rem] shrink-0 text-xs tabular-nums text-zinc-400">{dataCurta(e.data)}</span>
                   <span className="min-w-0 flex-1 truncate text-sm text-zinc-200">{e.desc}</span>
                   <span className="shrink-0 text-sm font-bold tabular-nums text-lime-300">+{fmt(e.xp)}</span>
                 </li>
@@ -348,7 +348,7 @@ export function TelaConquistas({ open, onClose, xp, liga }: { open: boolean; onC
               </div>
             ))}
           </div>
-          <p className="text-[11px] text-zinc-500">O XP é calculado a partir dos seus registros: desmarcar algo tira o XP correspondente.</p>
+          <p className="text-[11px] text-zinc-400">O XP é calculado a partir dos seus registros: desmarcar algo tira o XP correspondente.</p>
         </Secao>
       </div>
     </Modal>
@@ -373,7 +373,7 @@ function LigaSecao({ xp, liga }: { xp: ResumoXP; liga: EstadoLiga }) {
     return (
       <div className={cn(cartao, "space-y-3 p-4")}>
         <p className="text-sm text-zinc-300">Dispute com outras pessoas pelo XP da semana: os melhores sobem de divisão, de Bronze a Diamante.</p>
-        <p className="text-xs text-zinc-500">É opcional. Só o apelido e o XP da semana vão para o servidor — nada de treino, dieta ou peso.</p>
+        <p className="text-xs text-zinc-400">É opcional. Só o apelido e o XP da semana vão para o servidor — nada de treino, dieta ou peso.</p>
         <form
           className="flex gap-2"
           onSubmit={(e) => {
@@ -408,7 +408,7 @@ function LigaSecao({ xp, liga }: { xp: ResumoXP; liga: EstadoLiga }) {
         {liga.status === "erro" ? (
           <>
             <p className="text-sm text-zinc-300">Não consegui carregar o ranking.</p>
-            {liga.erro && <p className="text-xs text-zinc-500">{liga.erro}</p>}
+            {liga.erro && <p className="text-xs text-zinc-400">{liga.erro}</p>}
             <button onClick={() => void liga.atualizar()} className="inline-flex items-center gap-2 rounded-full bg-lime-400 px-5 py-2.5 text-sm font-bold text-zinc-950 transition hover:bg-lime-300">
               <RefreshCw className="h-4 w-4" /> Tentar de novo
             </button>
@@ -475,7 +475,7 @@ function LigaSecao({ xp, liga }: { xp: ResumoXP; liga: EstadoLiga }) {
                 j.eu && "bg-lime-400/15 ring-1 ring-inset ring-lime-400/60"
               )}
             >
-              <span className={cn("w-7 shrink-0 text-right font-display font-bold tabular-nums", j.eu ? "text-lime-300" : sobe ? "text-emerald-400" : desce ? "text-red-300" : "text-zinc-500")}>{j.posicao}</span>
+              <span className={cn("w-7 shrink-0 text-right font-display font-bold tabular-nums", j.eu ? "text-lime-300" : sobe ? "text-emerald-400" : desce ? "text-red-300" : "text-zinc-400")}>{j.posicao}</span>
               <span className="grid w-4 shrink-0 place-items-center">
                 {sobe ? <ArrowUp className="h-4 w-4 text-emerald-400" aria-label="zona de subida" /> : desce ? <ArrowDown className="h-4 w-4 text-red-400" aria-label="zona de queda" /> : null}
               </span>
@@ -488,7 +488,7 @@ function LigaSecao({ xp, liga }: { xp: ResumoXP; liga: EstadoLiga }) {
           );
         })}
       </ol>
-      <div className="flex items-center justify-between gap-3 px-1 text-[11px] text-zinc-500">
+      <div className="flex items-center justify-between gap-3 px-1 text-[11px] text-zinc-400">
         <span className="min-w-0 truncate">Jogando como <b className="text-zinc-300">{liga.local.apelido}</b></span>
         <SairLiga liga={liga} />
       </div>
@@ -502,7 +502,7 @@ function SairLiga({ liga }: { liga: EstadoLiga }) {
       onClick={() => {
         if (confirm("Sair da liga? Seu apelido e seu XP serão apagados do servidor.")) void liga.sair();
       }}
-      className="shrink-0 text-[11px] font-medium text-zinc-500 underline-offset-2 hover:text-zinc-300 hover:underline"
+      className="shrink-0 text-[11px] font-medium text-zinc-400 underline-offset-2 hover:text-zinc-300 hover:underline"
     >
       Sair da liga
     </button>

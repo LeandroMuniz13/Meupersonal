@@ -265,7 +265,7 @@ export function Treinos({ mapa, exercicios, rotinas, setRotinas, historico, onIn
         <div>
           <h2 className="text-xl font-bold text-white">Biblioteca de treinos</h2>
           <p className="mt-0.5 text-sm text-zinc-400">Programas prontos para os seus objetivos. Use como estão ou personalize.</p>
-          <p className="mt-1.5 text-xs text-zinc-500">
+          <p className="mt-1.5 text-xs text-zinc-400">
             Intensidade: <b className="font-semibold text-zinc-400">Leve</b> = exercícios simples e descanso longo, bom para começar ·{" "}
             <b className="font-semibold text-zinc-400">Moderado</b> = mais séries ou exercícios intermediários ·{" "}
             <b className="font-semibold text-zinc-400">Intenso</b> = exercícios avançados, muito volume ou pouco descanso.
@@ -351,7 +351,7 @@ function EditorRotina({
                   <Button size="icon" variant="ghost" onClick={() => mover(idx, 1)} aria-label="Descer"><ArrowDown className="h-4 w-4" /></Button>
                   <Button size="icon" variant="ghost" onClick={() => setR({ ...r, itens: r.itens.filter((_, i) => i !== idx) })} aria-label="Remover"><Trash2 className="h-4 w-4" /></Button>
                 </div>
-                <div className="grid grid-cols-3 gap-2 text-[11px] text-zinc-500">
+                <div className="grid grid-cols-3 gap-2 text-[11px] text-zinc-400">
                   <label>Séries<input type="number" min={1} max={10} value={it.series} onChange={(e) => upd({ series: Math.max(1, Number(e.target.value) || 1) })} className={`${inp} mt-0.5 w-full`} /></label>
                   <label>Reps<input value={it.reps} onChange={(e) => upd({ reps: e.target.value })} className={`${inp} mt-0.5 w-full`} placeholder="8-12" /></label>
                   <label>Descanso (s)<input type="number" min={0} step={15} value={it.descanso} onChange={(e) => upd({ descanso: Math.max(0, Number(e.target.value) || 0) })} className={`${inp} mt-0.5 w-full`} /></label>
@@ -359,7 +359,7 @@ function EditorRotina({
               </div>
             );
           })}
-          {r.itens.length === 0 && <p className="py-4 text-center text-sm text-zinc-500">Nenhum exercício ainda.</p>}
+          {r.itens.length === 0 && <p className="py-4 text-center text-sm text-zinc-400">Nenhum exercício ainda.</p>}
         </div>
 
         <Button variant="secondary" className="w-full" onClick={() => setPicker(true)}>

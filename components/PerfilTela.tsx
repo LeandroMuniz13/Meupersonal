@@ -35,6 +35,45 @@ const rotuloObjetivo: Record<string, string> = {
   saude: "Saúde e condicionamento"
 };
 
+// ---- Backup: o que sai e o que pode entrar ----
+const FORA_DO_BACKUP = new Set(["fitbio:ia", "fitbio:ia-chat", "fitbio:liga", "fitbio:liga-cache"]);
+type Forma = "lista" | "objeto" | "objeto?" | "bool" | "texto" | "texto?";
+const FORMAS: Record<string, Forma> = {
+  "fitbio:rotinas": "lista", "fitbio:historico": "lista", "fitbio:favoritos": "lista", "fitbio:pesos": "lista",
+  "fitbio:fotos": "lista", "fitbio:dieta-hist": "lista", "fitbio:avaliacoes": "lista",
+  "fitbio:skills": "objeto", "fitbio:dieta-dia": "objeto", "fitbio:restricoes": "objeto",
+  "fitbio:perfil": "objeto?", "fitbio:sessao": "objeto?", "fitbio:dieta-pref": "objeto?", "fitbio:ajuste": "objeto?", "fitbio:avaliacao-rascunho": "objeto?",
+  "fitbio:avaliacao-pulada": "bool", "fitbio:avaliacoes-migrado": "bool",
+  "fitbio:backup": "texto", "fitbio:tema": "texto", "fitbio:tom-personal": "texto", "fitbio:ultimo-puxao": "texto?"
+};
+const ENUMS: Record<string, string[]> = { "fitbio:tema": ["verde", "vermelho"], "fitbio:tom-personal": ["direto", "leve"] };
+
+/** Só aceita chaves conhecidas, com o tipo certo; ignora o resto. Devolve null se nada servir. */
+export function validarBackup(d: unknown): Record<string, string> | null {
+  if (!d || typeof d !== "object" || Array.isArray(d)) return null;
+  const saida: Record<string, string> = {};
+  for (const [k, bruto] of Object.entries(d as Record<string, unknown>)) {
+    const forma = FORMAS[k];
+    if (!forma || typeof bruto !== "string" || bruto.length > 20_000_000) continue;
+    let v: unknown;
+    try {
+      v = JSON.parse(bruto);
+    } catch {
+      continue;
+    }
+    const ok =
+      forma === "lista" ? Array.isArray(v) && v.every((x) => x !== null && typeof x !== "undefined") :
+      forma === "objeto" ? !!v && typeof v === "object" && !Array.isArray(v) :
+      forma === "objeto?" ? v === null || (typeof v === "object" && !Array.isArray(v)) :
+      forma === "bool" ? typeof v === "boolean" :
+      forma === "texto" ? typeof v === "string" && v.length <= 200 && (!ENUMS[k] || ENUMS[k].includes(v)) :
+      v === null || (typeof v === "string" && v.length <= 200);
+    if (ok) saida[k] = bruto;
+  }
+  // precisa ser um backup do app (tem a marca de data) e ter algum dado além dela
+  return saida["fitbio:backup"] && Object.keys(saida).length > 1 ? saida : null;
+}
+
 export function PerfilTela({ perfil, metas, ajuste, setAjuste, avaliacao, restricoes, setRestricoes, exercicios, tema, setTema, tomPersonal = "direto", setTomPersonal, onBackup, onAvaliar, onVerPlano }: Props) {
   const [novoAlimento, setNovoAlimento] = useState("");
   const [busca, setBusca] = useState("");
@@ -56,7 +95,8 @@ export function PerfilTela({ perfil, metas, ajuste, setAjuste, avaliacao, restri
     const dados: Record<string, string> = { "fitbio:backup": JSON.stringify(new Date().toISOString()) };
     for (let i = 0; i < localStorage.length; i++) {
       const k = localStorage.key(i);
-      if (k?.startsWith("fitbio:")) dados[k] = localStorage.getItem(k) ?? "";
+      // o id da liga funciona como senha e a conversa com a IA não vai para o backup
+      if (k?.startsWith("fitbio:") && !FORA_DO_BACKUP.has(k)) dados[k] = localStorage.getItem(k) ?? "";
     }
     const a = document.createElement("a");
     a.href = URL.createObjectURL(new Blob([JSON.stringify(dados)], { type: "application/json" }));
@@ -67,15 +107,25 @@ export function PerfilTela({ perfil, metas, ajuste, setAjuste, avaliacao, restri
 
   function importar(f: File | undefined) {
     if (!f) return;
+    if (f.size > 30_000_000) return alert("Arquivo grande demais para ser um backup do Meu Personal.");
     f.text().then((t) => {
+      let d: Record<string, unknown>;
       try {
-        const d = JSON.parse(t) as Record<string, string>;
-        if (!confirm("Importar este backup substitui os dados atuais deste aparelho. Continuar?")) return;
-        for (const [k, v] of Object.entries(d)) if (k.startsWith("fitbio:") && k !== "fitbio:ia") localStorage.setItem(k, v);
-        location.reload();
+        d = JSON.parse(t);
       } catch {
-        alert("Arquivo de backup inválido.");
+        return alert("Arquivo de backup inválido.");
       }
+      const validos = validarBackup(d);
+      if (!validos) return alert("Este arquivo não parece um backup do Meu Personal.");
+      const n = Object.keys(validos).length - 1;
+      const ignorados = Object.keys(d).filter((k) => k.startsWith("fitbio:") && !validos[k] && !FORA_DO_BACKUP.has(k)).length;
+      if (!confirm(`Importar este backup (${n} tipos de dados${ignorados ? `; ${ignorados} item(ns) inválido(s) serão ignorados` : ""}) substitui os dados atuais deste aparelho. Continuar?`)) return;
+      // substitui de verdade: limpa o que é do app (menos configuração da IA e identidade na liga) e grava o backup
+      Object.keys(localStorage)
+        .filter((k) => k.startsWith("fitbio:") && !FORA_DO_BACKUP.has(k))
+        .forEach((k) => localStorage.removeItem(k));
+      for (const [k, v] of Object.entries(validos)) localStorage.setItem(k, v);
+      location.reload();
     });
   }
 
@@ -182,7 +232,7 @@ export function PerfilTela({ perfil, metas, ajuste, setAjuste, avaliacao, restri
               </Button>
             </div>
           ) : (
-            <p className="text-xs text-zinc-500">Peça ao Personal para replanejar: ele ajusta calorias, dieta e treinos conforme seu peso, treinos e refeições.</p>
+            <p className="text-xs text-zinc-400">Peça ao Personal para replanejar: ele ajusta calorias, dieta e treinos conforme seu peso, treinos e refeições.</p>
           )}
         </Card>
       )}
@@ -190,7 +240,7 @@ export function PerfilTela({ perfil, metas, ajuste, setAjuste, avaliacao, restri
       <Card className="space-y-4 p-5">
         <div>
           <h3 className="font-black text-white">O que eu não como / não faço</h3>
-          <p className="text-xs text-zinc-500">O cardápio e o Personal passam a respeitar isso. Você também pode só avisar no chat.</p>
+          <p className="text-xs text-zinc-400">O cardápio e o Personal passam a respeitar isso. Você também pode só avisar no chat.</p>
         </div>
 
         <div className="space-y-2">
@@ -204,7 +254,7 @@ export function PerfilTela({ perfil, metas, ajuste, setAjuste, avaliacao, restri
                 </button>
               </span>
             ))}
-            {!restricoes.alimentos.length && <span className="text-xs text-zinc-600">Nenhum ainda</span>}
+            {!restricoes.alimentos.length && <span className="text-xs text-zinc-500">Nenhum ainda</span>}
           </div>
           <form
             onSubmit={(e) => {
@@ -231,7 +281,7 @@ export function PerfilTela({ perfil, metas, ajuste, setAjuste, avaliacao, restri
                 </button>
               </span>
             ))}
-            {!restricoes.exercicios.length && <span className="text-xs text-zinc-600">Nenhum ainda</span>}
+            {!restricoes.exercicios.length && <span className="text-xs text-zinc-500">Nenhum ainda</span>}
           </div>
           <input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar exercício para evitar (ex.: burpee, agachamento)" className={cn(campo, "w-full flex-none")} />
           {achados.length > 0 && (
@@ -267,7 +317,7 @@ export function PerfilTela({ perfil, metas, ajuste, setAjuste, avaliacao, restri
 
       <Card className="space-y-3 p-5">
         <h3 className="font-black text-white">Meus dados</h3>
-        <p className="text-xs text-zinc-500">Tudo fica salvo só neste aparelho. Faça backup para não perder ao trocar de celular.</p>
+        <p className="text-xs text-zinc-400">Tudo fica salvo só neste aparelho. Faça backup para não perder ao trocar de celular.</p>
         <div className="flex flex-wrap gap-2">
           <Button variant="secondary" size="sm" onClick={exportar}>
             <Download className="h-4 w-4" /> Exportar backup
@@ -282,7 +332,7 @@ export function PerfilTela({ perfil, metas, ajuste, setAjuste, avaliacao, restri
         </div>
       </Card>
 
-      <p className="pb-2 pt-1 text-center text-xs text-zinc-500">Desenvolvido por Leandro Muniz</p>
+      <p className="pb-2 pt-1 text-center text-xs text-zinc-400">Desenvolvido por Leandro Muniz</p>
     </div>
   );
 }

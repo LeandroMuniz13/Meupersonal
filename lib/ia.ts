@@ -77,13 +77,15 @@ function resumoSessoes(historico: Sessao[], nomes: Map<string, string>) {
   return ult
     .map((s) => {
       const data = new Date(s.inicio).toLocaleDateString("pt-BR");
+      // só séries realmente feitas (o treino salvo guarda também as planejadas que ficaram para trás)
       const exs = s.exercicios
-        .filter((e) => e.series.length)
-        .map((e) => {
-          const melhor = e.series.reduce((m, x) => (x.carga * x.reps > m.carga * m.reps ? x : m), e.series[0]);
-          return `${nomes.get(e.exId) ?? e.exId} ${e.series.length}x (melhor: ${melhor.reps} reps${melhor.carga ? ` com ${melhor.carga} kg` : ""})`;
+        .map((e) => ({ e, feitas: e.series.filter((x) => x.feita) }))
+        .filter(({ feitas }) => feitas.length)
+        .map(({ e, feitas }) => {
+          const melhor = feitas.reduce((m, x) => (x.carga * x.reps > m.carga * m.reps ? x : m), feitas[0]);
+          return `${nomes.get(e.exId) ?? e.exId} ${feitas.length}x (melhor: ${melhor.reps} reps${melhor.carga ? ` com ${melhor.carga} kg` : ""})`;
         });
-      return `- ${data} · ${s.rotinaNome}: ${exs.join("; ") || "sem séries registradas"}`;
+      return `- ${data} · ${dado(s.rotinaNome)}: ${exs.join("; ") || "sem séries registradas"}`;
     })
     .join("\n");
 }
@@ -126,13 +128,13 @@ export function montarSistema(c: ContextoIA): string {
     const p = c.perfil;
     l.push(
       "## Perfil",
-      `${p.sexo === "M" ? "Homem" : "Mulher"}, ${p.idade} anos, ${kg(p.peso)} kg, ${p.altura} cm, ~${p.gordura}% de gordura (meta ${p.metaGordura}%). Objetivo: ${p.objetivo}.`,
-      `Nível ${p.nivel} (${p.pontos} pontos). Treina ${p.dias} dias/semana, local: ${p.local}. Testes: ${p.flexoes} flexões, ${p.barras} barras, ${p.agachamentos} agachamentos, prancha ${p.prancha}s.`,
+      `${p.sexo === "M" ? "Homem" : "Mulher"}, ${p.idade} anos, ${kg(p.peso)} kg, ${p.altura} cm, ~${p.gordura}% de gordura (meta ${p.metaGordura}%). Objetivo: ${dado(String(p.objetivo), 20)}.`,
+      `Nível ${p.nivel} (${p.pontos} pontos). Treina ${p.dias} dias/semana, local: ${dado(String(p.local), 20)}. Testes: ${p.flexoes} flexões, ${p.barras} barras, ${p.agachamentos} agachamentos, prancha ${p.prancha}s.`,
       `Lesões/limitações: ${p.lesoes.length ? p.lesoes.map((x) => dado(x)).join(", ") : "nenhuma informada"}.`,
       ""
     );
     if (p.medidas) {
-      const m = Object.entries(p.medidas).filter(([, v]) => v).map(([k, v]) => `${k} ${v} cm`);
+      const m = Object.entries(p.medidas).filter(([, v]) => v).map(([k, v]) => `${dado(k, 20)} ${Number(v) || 0} cm`);
       if (m.length) l.push(`Medidas: ${m.join(", ")}.`, "");
     }
   } else {
@@ -143,7 +145,7 @@ export function montarSistema(c: ContextoIA): string {
     l.push("## Metas nutricionais", `${c.metas.kcal} kcal/dia, proteína ${c.metas.proteina} g, carboidrato ${c.metas.carbo} g, gordura ${c.metas.gordura} g, água ${(c.metas.agua / 1000).toLocaleString("pt-BR")} L. ${c.metas.estrategia}`, "");
   }
   if (c.pref) {
-    l.push("## Preferências da dieta", `Tipo: ${c.pref.tipo}. Evita: ${c.pref.evita.join(", ") || "nada"}. ${c.pref.refeicoes} refeições/dia. Whey: ${c.pref.whey ? "sim" : "não"}.`, "");
+    l.push("## Preferências da dieta", `Tipo: ${dado(String(c.pref.tipo), 20)}. Evita: ${c.pref.evita.map((x) => dado(String(x), 20)).join(", ") || "nada"}. ${c.pref.refeicoes} refeições/dia. Whey: ${c.pref.whey ? "sim" : "não"}.`, "");
   }
   if (c.restricoes && (c.restricoes.alimentos.length || c.restricoes.exercicios.length || c.restricoes.observacoes)) {
     const ex = c.restricoes.exercicios.map((id) => nomes.get(id) ?? id);
@@ -156,7 +158,7 @@ export function montarSistema(c: ContextoIA): string {
       `Peso: ${p.pesoInicial ?? "?"} → ${p.pesoAtual ?? "?"} kg${p.ritmoSemanal !== null ? `, ritmo ${p.ritmoSemanal} kg/semana em ${p.semanasMedidas} semanas` : " (poucas pesagens)"}.`,
       `Treinos nas últimas 4 semanas: ${p.treinosPorSemana.join(", ")} (meta ${p.treinosPlanejados}/semana). Aderência à dieta: ${p.aderenciaDieta === null ? "sem registros" : `${p.aderenciaDieta}% em ${p.diasDieta} dias`}.`,
       `Leitura automática: ${p.leitura}`,
-      c.ajuste ? `Ajuste de metas ativo: ${c.ajuste.kcal >= 0 ? "+" : ""}${c.ajuste.kcal} kcal, ${c.ajuste.proteina >= 0 ? "+" : ""}${c.ajuste.proteina} g proteína (${c.ajuste.motivo}, ${c.ajuste.data}).` : "Nenhum ajuste de metas ativo.",
+      c.ajuste ? `Ajuste de metas ativo: ${c.ajuste.kcal >= 0 ? "+" : ""}${c.ajuste.kcal} kcal, ${c.ajuste.proteina >= 0 ? "+" : ""}${c.ajuste.proteina} g proteína (${dado(String(c.ajuste.motivo), 80)}, ${String(c.ajuste.data).slice(0, 10)}).` : "Nenhum ajuste de metas ativo.",
       ""
     );
   }

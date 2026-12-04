@@ -1,6 +1,6 @@
 "use client";
 
-import { dicasDieta, montarCardapio, type Metas, type PreferenciasDieta } from "@/lib/nutricao";
+import { dicasDieta, montarCardapio, opcaoEscolhida, type Metas, type PreferenciasDieta } from "@/lib/nutricao";
 import type { DiaDieta, Perfil } from "@/lib/types";
 import { fotoApp, fotoPrato } from "@/lib/fotosApp";
 import { cn } from "@/lib/utils";
@@ -41,16 +41,16 @@ export function Dieta({ perfil, metas, dia, setDia, onAvaliar, pref, setPref }: 
       </button>
       {/* prévia do que a pessoa recebe (valores de exemplo) */}
       <section aria-label="Exemplo de plano" className="space-y-3 rounded-[22px] border border-zinc-800/80 bg-zinc-900/50 p-4">
-        <p className="text-[11px] font-semibold uppercase tracking-wider text-zinc-500">Exemplo do que você recebe</p>
+        <p className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">Exemplo do que você recebe</p>
         <div className="flex items-end justify-between gap-2">
           <p className="font-display text-2xl font-bold tabular-nums text-white">2.240 <span className="text-sm font-semibold text-zinc-400">kcal por dia</span></p>
-          <p className="text-xs text-zinc-500">homem, 90 kg, quer secar</p>
+          <p className="text-xs text-zinc-400">homem, 90 kg, quer secar</p>
         </div>
         <div className="grid grid-cols-3 gap-2 text-center">
           {[["176 g", "Proteína", "text-lime-300"], ["244 g", "Carbo", "text-amber-300"], ["62 g", "Gordura", "text-sky-300"]].map(([v, l, c]) => (
             <div key={l} className="rounded-2xl bg-zinc-950/60 py-2">
               <p className={cn("font-display text-base font-bold", c)}>{v}</p>
-              <p className="text-[10px] font-semibold uppercase tracking-wide text-zinc-500">{l}</p>
+              <p className="text-[10px] font-semibold uppercase tracking-wide text-zinc-400">{l}</p>
             </div>
           ))}
         </div>
@@ -78,15 +78,10 @@ export function Dieta({ perfil, metas, dia, setDia, onAvaliar, pref, setPref }: 
   }
 
   const copos = Math.round(metas.agua / 250);
-  // a refeição montada pelo Personal (IA) entra como opção 0 da lista
-  const opcoesDe = (r: (typeof cardapio)[number]) => {
-    const pers = dia.personalizadas?.[r.id];
-    return pers ? [{ ...pers, livre: pers.livre }, ...r.opcoes] : r.opcoes;
-  };
+  // a refeição montada pelo Personal (IA) entra como opção 0 da lista (regra única em opcaoEscolhida)
   const opcaoAtual = (r: (typeof cardapio)[number]) => {
-    const lista = opcoesDe(r);
-    const v = Math.min(dia.variantes[r.id] ?? 0, lista.length - 1);
-    return { lista, v, op: lista[v], pers: !!dia.personalizadas?.[r.id] && v === 0 };
+    const { lista, v, op, pers } = opcaoEscolhida(r, dia);
+    return { lista, v, op: op ?? r.opcoes[0], pers };
   };
   const consumidas = cardapio
     .filter((r) => dia.feitas.includes(r.id))
@@ -192,7 +187,7 @@ export function Dieta({ perfil, metas, dia, setDia, onAvaliar, pref, setPref }: 
                     aria-pressed={feita}
                     className={cn(
                       "grid h-10 w-10 shrink-0 place-items-center rounded-full border-2 transition active:scale-95",
-                      feita ? "border-lime-400 bg-lime-400 text-zinc-950 shadow-[0_0_24px_-6px] shadow-lime-400/60" : "border-zinc-700 text-zinc-600 hover:border-zinc-500"
+                      feita ? "border-lime-400 bg-lime-400 text-zinc-950 shadow-[0_0_24px_-6px] shadow-lime-400/60" : "border-zinc-700 text-zinc-500 hover:border-zinc-500"
                     )}
                   >
                     <Check className="h-5 w-5" strokeWidth={3} />

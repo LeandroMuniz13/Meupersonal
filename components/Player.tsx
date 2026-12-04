@@ -58,7 +58,7 @@ export function Player({ ex, rodape, topo }: { ex: Exercicio; rodape?: ReactNode
                 />
               ))
             ) : (
-              <div className="grid h-full place-items-center bg-zinc-900 text-center text-sm text-zinc-500">
+              <div className="grid h-full place-items-center bg-zinc-900 text-center text-sm text-zinc-400">
                 <div>
                   <ImageOff className="mx-auto mb-2 h-8 w-8" />
                   Imagem indisponível — veja o vídeo.

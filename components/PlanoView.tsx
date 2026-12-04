@@ -100,7 +100,7 @@ export function PlanoView({ plano, mostrarAndamento = true }: { plano: PlanoComp
                     >
                       {(atual || feita) && <Check className="h-3.5 w-3.5" strokeWidth={3} />}
                     </span>
-                    <ChevronDown className="h-4 w-4 shrink-0 text-zinc-500 transition group-open:rotate-180" />
+                    <ChevronDown className="h-4 w-4 shrink-0 text-zinc-400 transition group-open:rotate-180" />
                   </summary>
                   <div className="space-y-3 border-t border-zinc-800/80 p-4 text-sm">
                     <p className="text-zinc-300">{f.foco}</p>

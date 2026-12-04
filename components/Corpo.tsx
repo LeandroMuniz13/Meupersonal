@@ -18,7 +18,8 @@ interface Props {
 }
 
 const SEMANA_MS = 7 * 86400000;
-const fmt = (iso: string) => new Date(iso).toLocaleDateString("pt-BR", { day: "2-digit", month: "short", year: "2-digit" });
+// datas só com dia (AAAA-MM-DD, registros antigos) são lidas no meio do dia local para não voltar um dia
+const fmt = (iso: string) => new Date(iso.length === 10 ? iso + "T12:00:00" : iso).toLocaleDateString("pt-BR", { day: "2-digit", month: "short", year: "2-digit" });
 
 export function Corpo({ perfil, proj, pesagens, setPesagens, fotos, setFotos }: Props) {
   const [peso, setPeso] = useState("");
@@ -107,7 +108,7 @@ export function Corpo({ perfil, proj, pesagens, setPesagens, fotos, setFotos }: 
           </div>
           <div className="text-right">
             <p className="text-2xl font-black tabular-nums text-white">{perdido > 0 ? `−${perdido}` : perdido < 0 ? `+${-perdido}` : "0"} kg</p>
-            <p className="text-xs text-zinc-500">desde a avaliação</p>
+            <p className="text-xs text-zinc-400">desde a avaliação</p>
           </div>
         </div>
 
@@ -116,7 +117,7 @@ export function Corpo({ perfil, proj, pesagens, setPesagens, fotos, setFotos }: 
             <div className="h-2.5 overflow-hidden rounded-full bg-zinc-800">
               <div className="h-full rounded-full bg-lime-400" style={{ width: `${progressoPct}%` }} />
             </div>
-            <p className="mt-1 text-xs text-zinc-500">{Math.round(progressoPct)}% do caminho até a meta</p>
+            <p className="mt-1 text-xs text-zinc-400">{Math.round(progressoPct)}% do caminho até a meta</p>
           </>
         )}
         {situacao && <p className={cn("mt-2 text-sm font-semibold", situacao.cor)}>{situacao.txt}</p>}
@@ -152,7 +153,7 @@ export function Corpo({ perfil, proj, pesagens, setPesagens, fotos, setFotos }: 
             <circle key={i} cx={x(p.semana)} cy={y(p.peso)} r="3" className="fill-zinc-100" />
           ))}
         </svg>
-        <div className="mt-1 flex gap-4 text-[11px] text-zinc-500">
+        <div className="mt-1 flex gap-4 text-[11px] text-zinc-400">
           <span className="flex items-center gap-1"><span className="h-0.5 w-4 bg-zinc-100" /> Seu peso real</span>
           <span className="flex items-center gap-1"><span className="h-0.5 w-4 border-t-2 border-dashed border-lime-400/60" /> Projeção</span>
         </div>
@@ -162,7 +163,7 @@ export function Corpo({ perfil, proj, pesagens, setPesagens, fotos, setFotos }: 
             <div className="flex gap-2">
               {proj.marcos.map((m) => (
                 <div key={m.semana} className="min-w-[92px] rounded-2xl border border-zinc-800 bg-zinc-950/60 p-2.5 text-center">
-                  <p className="text-[11px] font-bold uppercase tracking-wider text-zinc-500">Semana {m.semana}</p>
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-zinc-400">Semana {m.semana}</p>
                   <p className="text-lg font-black tabular-nums text-white">{m.peso} kg</p>
                   <p className="text-[11px] text-lime-300">~{m.gordura}% gordura</p>
                 </div>
@@ -175,24 +176,24 @@ export function Corpo({ perfil, proj, pesagens, setPesagens, fotos, setFotos }: 
       <Card className="p-5">
         <h3 className="mb-3 flex items-center gap-2 font-bold text-zinc-100"><Scale className="h-4 w-4 text-lime-300" /> Registrar peso</h3>
         <div className="grid grid-cols-2 gap-2 sm:flex">
-          <input id="peso-novo" value={peso} onChange={(e) => setPeso(e.target.value)} inputMode="decimal" placeholder={`Peso (kg) · último ${ultimo}`} className="col-span-2 h-11 min-w-0 flex-1 rounded-2xl border border-zinc-800 bg-zinc-950 px-4 text-sm outline-none focus:ring-4 focus:ring-lime-400/30" />
-          <input id="cintura-nova" value={cintura} onChange={(e) => setCintura(e.target.value)} inputMode="decimal" placeholder="Cintura (cm)" className="h-11 min-w-0 rounded-2xl sm:w-44 border border-zinc-800 bg-zinc-950 px-4 text-sm outline-none focus:ring-4 focus:ring-lime-400/30" />
+          <input id="peso-novo" aria-label="Peso em kg" enterKeyHint="done" onKeyDown={(e) => e.key === "Enter" && registrarPeso()} value={peso} onChange={(e) => setPeso(e.target.value)} inputMode="decimal" placeholder={`Peso (kg) · último ${ultimo}`} className="col-span-2 h-11 min-w-0 flex-1 rounded-2xl border border-zinc-800 bg-zinc-950 px-4 text-sm outline-none focus:ring-4 focus:ring-lime-400/30" />
+          <input id="cintura-nova" aria-label="Cintura em cm (opcional)" enterKeyHint="done" onKeyDown={(e) => e.key === "Enter" && registrarPeso()} value={cintura} onChange={(e) => setCintura(e.target.value)} inputMode="decimal" placeholder="Cintura (cm)" className="h-11 min-w-0 rounded-2xl sm:w-44 border border-zinc-800 bg-zinc-950 px-4 text-sm outline-none focus:ring-4 focus:ring-lime-400/30" />
           <Button className="h-11" onClick={registrarPeso}>Salvar</Button>
         </div>
         {ordenadas.length > 0 && (
           <ul className="mt-3 space-y-1 text-sm">
-            {[...ordenadas].reverse().slice(0, 6).map((p) => (
-              <li key={p.data} className="flex items-center justify-between gap-2 rounded-xl bg-zinc-950/60 px-3 py-1.5 text-zinc-300">
+            {[...ordenadas].reverse().slice(0, 6).map((p, i) => (
+              <li key={`${p.data}-${i}`} className="flex items-center justify-between gap-2 rounded-xl bg-zinc-950/60 px-3 py-1.5 text-zinc-300">
                 <span>{fmt(p.data)}</span>
-                <span className="tabular-nums">{p.peso} kg{p.cintura ? ` · ${p.cintura} cm` : ""}</span>
-                <button aria-label="Apagar pesagem" onClick={() => setPesagens((l) => l.filter((x) => x.data !== p.data))} className="text-zinc-600 hover:text-red-400">
+                <span className="tabular-nums">{p.peso.toLocaleString("pt-BR")} kg{p.cintura ? ` · ${p.cintura} cm` : ""}</span>
+                <button aria-label={`Apagar pesagem de ${fmt(p.data)}`} onClick={() => { if (!confirm(`Apagar a pesagem de ${fmt(p.data)} (${p.peso} kg)?`)) return; setPesagens((l) => { const i = l.indexOf(p); return i >= 0 ? [...l.slice(0, i), ...l.slice(i + 1)] : l; }); }} className="-my-1.5 grid h-11 w-11 place-items-center rounded-xl text-zinc-400 hover:bg-red-500/10 hover:text-red-400">
                   <Trash2 className="h-3.5 w-3.5" />
                 </button>
               </li>
             ))}
           </ul>
         )}
-        <p className="mt-2 text-xs text-zinc-500">Pese-se em jejum, 1–2 vezes por semana. O gráfico e a previsão se ajustam ao que você registra.</p>
+        <p className="mt-2 text-xs text-zinc-400">Pese-se em jejum, 1–2 vezes por semana. O gráfico e a previsão se ajustam ao que você registra.</p>
       </Card>
 
       <Card className="p-5">
@@ -233,7 +234,7 @@ export function Corpo({ perfil, proj, pesagens, setPesagens, fotos, setFotos }: 
 
         {fotosOrd.length > 0 && (
           <>
-            <p className="mb-2 text-xs text-zinc-500">Toque em duas fotos para comparar.</p>
+            <p className="mb-2 text-xs text-zinc-400">Toque em duas fotos para comparar.</p>
             <div className="grid grid-cols-4 gap-2 sm:grid-cols-6">
               {fotosOrd.map((f) => {
                 const sel = parComparacao?.includes(f.id);
@@ -270,14 +271,14 @@ export function Corpo({ perfil, proj, pesagens, setPesagens, fotos, setFotos }: 
             </div>
           </>
         )}
-        <p className="mt-3 flex gap-2 text-xs text-zinc-500">
+        <p className="mt-3 flex gap-2 text-xs text-zinc-400">
           <Target className="h-3.5 w-3.5 shrink-0" />
           As fotos ficam salvas só neste aparelho. A comparação é visual: o app não analisa a imagem automaticamente.
         </p>
       </Card>
 
-      <p className="flex items-center gap-2 text-xs text-zinc-500">
-        <TrendingDown className="h-3.5 w-3.5" /> A projeção assume que você preserva a massa magra ({proj.massaMagra} kg) e segue o déficit
+      <p className="flex items-center gap-2 text-xs text-zinc-400">
+        <TrendingDown className="h-3.5 w-3.5" /> A projeção assume que você preserva a massa magra ({proj.massaMagra.toLocaleString("pt-BR")} kg) e segue o déficit
         calórico da aba Dieta.
       </p>
     </div>
