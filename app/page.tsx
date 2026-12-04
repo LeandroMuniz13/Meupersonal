@@ -76,11 +76,15 @@ export default function Home() {
   const [musculoIA, setMusculoIA] = useState<{ m: MuscleKey; n: number } | null>(null);
   const fecharTreino = useCallback(() => setTreinoAberto(null), []);
 
+  const [tentativa, setTentativa] = useState(0);
   useEffect(() => {
-    carregarExercicios().then((d) => {
-      setExercicios(d);
-      setCarregando(false);
-    });
+    setCarregando(true);
+    carregarExercicios()
+      .then((d) => setExercicios(d))
+      .catch(() => setExercicios([])) // sem internet no primeiro acesso: mostra "tentar de novo"
+      .finally(() => setCarregando(false));
+  }, [tentativa]);
+  useEffect(() => {
     const h = window.location.hash.slice(1) as AbaApp;
     if (abas.some((a) => a.id === h) || h === "exercicios") setAbaState(h);
   }, []);
@@ -341,10 +345,16 @@ export default function Home() {
         {carregando ? (
           <div className="flex flex-col items-center justify-center py-32 text-zinc-500">
             <Loader2 className="mb-3 h-8 w-8 animate-spin text-lime-400" />
-            Carregando…
+            Carregando a biblioteca de exercícios…
+            <span className="mt-1 text-xs text-zinc-600">Na primeira vez pode levar alguns segundos; depois funciona até sem internet.</span>
           </div>
         ) : exercicios.length === 0 ? (
-          <div className="py-32 text-center text-zinc-400">Não foi possível carregar os exercícios. Verifique sua conexão e recarregue.</div>
+          <div className="flex flex-col items-center gap-4 py-32 text-center text-zinc-400">
+            Não consegui carregar os exercícios. Confira a internet e tente de novo.
+            <button onClick={() => setTentativa((n) => n + 1)} className="rounded-full bg-lime-400 px-5 py-2.5 text-sm font-semibold text-zinc-950 hover:bg-lime-300">
+              Tentar de novo
+            </button>
+          </div>
         ) : (
           <>
             {aba === "inicio" && (

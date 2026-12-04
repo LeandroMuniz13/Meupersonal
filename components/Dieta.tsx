@@ -26,6 +26,7 @@ export function Dieta({ perfil, metas, dia, setDia, onAvaliar, pref, setPref }: 
 
   if (!perfil || !metas) {
     return (
+      <div className="space-y-4">
       <button onClick={onAvaliar} className="relative isolate flex min-h-[380px] w-full flex-col items-start justify-end gap-3 overflow-hidden rounded-[28px] border border-zinc-800/70 p-6 text-left">
         <Foto src={fotoApp("dieta_hero", 1000)} alt="" className="absolute inset-0 -z-10" />
         <span className="absolute inset-0 -z-10 bg-gradient-to-t from-zinc-950 via-zinc-950/70 to-zinc-950/10" />
@@ -38,6 +39,27 @@ export function Dieta({ perfil, metas, dia, setDia, onAvaliar, pref, setPref }: 
           <Sparkles className="h-4 w-4" /> Fazer avaliação
         </span>
       </button>
+      {/* prévia do que a pessoa recebe (valores de exemplo) */}
+      <section aria-label="Exemplo de plano" className="space-y-3 rounded-[22px] border border-zinc-800/80 bg-zinc-900/50 p-4">
+        <p className="text-[11px] font-semibold uppercase tracking-wider text-zinc-500">Exemplo do que você recebe</p>
+        <div className="flex items-end justify-between gap-2">
+          <p className="font-display text-2xl font-bold tabular-nums text-white">2.240 <span className="text-sm font-semibold text-zinc-400">kcal por dia</span></p>
+          <p className="text-xs text-zinc-500">homem, 90 kg, quer secar</p>
+        </div>
+        <div className="grid grid-cols-3 gap-2 text-center">
+          {[["176 g", "Proteína", "text-lime-300"], ["244 g", "Carbo", "text-amber-300"], ["62 g", "Gordura", "text-sky-300"]].map(([v, l, c]) => (
+            <div key={l} className="rounded-2xl bg-zinc-950/60 py-2">
+              <p className={cn("font-display text-base font-bold", c)}>{v}</p>
+              <p className="text-[10px] font-semibold uppercase tracking-wide text-zinc-500">{l}</p>
+            </div>
+          ))}
+        </div>
+        <div className="rounded-2xl bg-zinc-950/60 p-3 text-sm">
+          <p className="font-semibold text-zinc-200">Almoço · ~650 kcal</p>
+          <p className="text-xs text-zinc-400">Arroz, feijão, frango grelhado, legumes e azeite. Cada refeição tem opções para trocar.</p>
+        </div>
+      </section>
+      </div>
     );
   }
 
@@ -109,7 +131,7 @@ export function Dieta({ perfil, metas, dia, setDia, onAvaliar, pref, setPref }: 
         </div>
         <p className="flex gap-2 text-xs text-zinc-400">
           <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-          Você gasta cerca de {metas.gasto.toLocaleString("pt-BR")} kcal por dia. {metas.estrategia}
+          Você gasta cerca de {metas.gasto.toLocaleString("pt-BR")} kcal por dia. {metas.estrategia} Todos os valores são estimativas: o que confirma se estão certos é a média semanal do seu peso, e o Personal ajusta a partir dela. Em caso de doença, gestação ou uso de medicamentos, valide com um profissional.
         </p>
         <button onClick={() => setEditando(true)} className="inline-flex items-center gap-1.5 rounded-full border border-zinc-800 px-3.5 py-1.5 text-xs font-semibold text-zinc-300 transition hover:border-zinc-600 hover:text-white">
           <SlidersHorizontal className="h-3.5 w-3.5 text-lime-400" /> Mudar preferências da dieta

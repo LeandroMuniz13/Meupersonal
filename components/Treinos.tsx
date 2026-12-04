@@ -50,6 +50,15 @@ export function Treinos({ mapa, exercicios, rotinas, setRotinas, historico, onIn
     setEditando({ ...r, id: uid(), nome: r.modelo ? r.nome : `${r.nome} (cópia)`, modelo: false, itens: r.itens.map((i) => ({ ...i })) });
   }
 
+  /** equipamento que a rotina pede, curto para caber no card */
+  const equipDe = (r: Rotina) => {
+    const curto: Record<string, string> = { other: "barra/paralela", dumbbell: "halteres", barbell: "barra", machine: "máquina", cable: "polia", kettlebells: "kettlebell", bands: "elástico", "e-z curl bar": "barra W" };
+    const l = [...new Set(r.itens.map((i) => mapa.get(i.exId)?.equipamentoKey).filter(Boolean) as string[])].filter((k) => k !== "body only" && k !== "none");
+    if (!l.length) return "sem equipamento";
+    const nomes = l.map((k) => curto[k] ?? k);
+    return nomes.length > 1 ? `${nomes[0]} +${nomes.length - 1}` : nomes[0];
+  };
+
   const RotinaCard = ({ r, recomendado }: { r: Rotina; recomendado?: boolean }) => {
     const quando = ultimaVez(r);
     const mus = musculosDaRotina(r, mapa);
@@ -66,6 +75,7 @@ export function Treinos({ mapa, exercicios, rotinas, setRotinas, historico, onIn
             {recomendado && <span className="rounded-full bg-lime-400 px-2 py-0.5 text-[11px] font-bold text-zinc-950">Recomendado</span>}
             <MetaChip icon={<Clock />}>{duracaoRotina(r)} min</MetaChip>
             <MetaChip icon={<BarChart3 />}>{intensidadeRotina(r, mapa)}</MetaChip>
+            <MetaChip icon={<Dumbbell />}>{r.itens.length} exerc. · {equipDe(r)}</MetaChip>
             {quando && <MetaChip icon={<History />}>{quando}</MetaChip>}
           </>
         }
@@ -204,8 +214,8 @@ export function Treinos({ mapa, exercicios, rotinas, setRotinas, historico, onIn
       ) : (
         <PhotoRowCard
           foto={fotoApp("onboarding", 400)}
-          titulo="Descubra seu nível e receba um plano"
-          subtitulo="9 perguntas rápidas sobre objetivo, rotina e testes de força."
+          titulo="Comece aqui: descubra seu nível"
+          subtitulo="Avaliação rápida (1 min) ou completa (3 min)."
           onClick={onAvaliar}
           direita={<SetaRedonda tom="lime" />}
         />
@@ -214,12 +224,16 @@ export function Treinos({ mapa, exercicios, rotinas, setRotinas, historico, onIn
       <div className="grid grid-cols-2 gap-3">
         <button
           onClick={() => onIniciar(null)}
-          className="flex flex-col gap-3 rounded-[22px] border border-lime-400 bg-lime-400 p-4 text-left text-zinc-950 shadow-[0_10px_30px_-12px] shadow-lime-400/70 transition active:scale-[0.98]"
+          className={cn(
+            "flex flex-col gap-3 rounded-[22px] border p-4 text-left transition active:scale-[0.98]",
+            // sem avaliação, o destaque principal é a avaliação (acima); treino livre vira opção secundária
+            perfil ? "border-lime-400 bg-lime-400 text-zinc-950 shadow-[0_10px_30px_-12px] shadow-lime-400/70" : "border-zinc-800/80 bg-zinc-900/70 text-white hover:border-zinc-700"
+          )}
         >
-          <Zap className="h-6 w-6" />
+          <Zap className={cn("h-6 w-6", !perfil && "text-lime-400")} />
           <span>
             <span className="block font-display font-bold">Treino livre</span>
-            <span className="text-xs text-zinc-950/70">Comece agora e adicione exercícios no caminho.</span>
+            <span className={cn("text-xs", perfil ? "text-zinc-950/70" : "text-zinc-400")}>Comece agora e adicione exercícios no caminho.</span>
           </span>
         </button>
         <button
@@ -251,6 +265,11 @@ export function Treinos({ mapa, exercicios, rotinas, setRotinas, historico, onIn
         <div>
           <h2 className="text-xl font-bold text-white">Biblioteca de treinos</h2>
           <p className="mt-0.5 text-sm text-zinc-400">Programas prontos para os seus objetivos. Use como estão ou personalize.</p>
+          <p className="mt-1.5 text-xs text-zinc-500">
+            Intensidade: <b className="font-semibold text-zinc-400">Leve</b> = exercícios simples e descanso longo, bom para começar ·{" "}
+            <b className="font-semibold text-zinc-400">Moderado</b> = mais séries ou exercícios intermediários ·{" "}
+            <b className="font-semibold text-zinc-400">Intenso</b> = exercícios avançados, muito volume ou pouco descanso.
+          </p>
         </div>
         <PillTabs opcoes={[...filtros]} valor={filtroMod} onChange={setFiltroMod} />
         <div className="grid gap-3 md:grid-cols-2">
