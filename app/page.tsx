@@ -9,6 +9,7 @@ import { PersonalIA } from "@/components/PersonalIA";
 import type { Acoes } from "@/lib/agente";
 import { ExerciseDetail } from "@/components/ExerciseDetail";
 import { Explorar } from "@/components/Explorar";
+import { CardNivel, TelaConquistas, ToastXP, useLiga } from "@/components/Gamificacao";
 import { Inicio, type AbaApp } from "@/components/Inicio";
 import { Onboarding } from "@/components/Onboarding";
 import { Progresso } from "@/components/Progresso";
@@ -19,6 +20,7 @@ import { Skills } from "@/components/Skills";
 import { TreinoDetalhe } from "@/components/TreinoDetalhe";
 import { Treinos } from "@/components/Treinos";
 import { carregarExercicios } from "@/lib/exercises";
+import { calcularXP } from "@/lib/xp";
 import { calcularMetas, prefPadrao, projetar } from "@/lib/nutricao";
 import { aplicarAjuste, resumirProgresso, restricoesVazias, type AjusteMetas, type DiaResumo, type Restricoes } from "@/lib/progresso";
 import { pontoDePartidaSkills, recomendar } from "@/lib/perfil";
@@ -29,7 +31,7 @@ import { criarAvaliacao } from "@/lib/plano";
 import type { PreferenciasDieta } from "@/lib/nutricao";
 import type { AvaliacaoSalva, DiaDieta, Exercicio, FotoEvolucao, MuscleKey, Perfil, Pesagem, Rotina, Sessao } from "@/lib/types";
 import { cn, fmtDuracao, uid } from "@/lib/utils";
-import { Bot, ChartLine, Dumbbell, House, Loader2, Salad, Search, Sparkles, UserRound } from "lucide-react";
+import { Bot, ChartLine, ChevronRight, Dumbbell, House, Loader2, Salad, Search, Sparkles, Trophy, UserRound } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 const abas: { id: AbaApp; label: string; icon: typeof Search }[] = [
@@ -52,19 +54,19 @@ export default function Home() {
   const [detalheId, setDetalheId] = useState<string | null>(null);
 
   const [rotinas, setRotinas] = useStored<Rotina[]>("fitbio:rotinas", []);
-  const [historico, setHistorico] = useStored<Sessao[]>("fitbio:historico", []);
+  const [historico, setHistorico, historicoPronto] = useStored<Sessao[]>("fitbio:historico", []);
   const [sessao, setSessao] = useStored<Sessao | null>("fitbio:sessao", null);
   const [favoritos, setFavoritos] = useStored<string[]>("fitbio:favoritos", []);
   const [skillsProg, setSkillsProg] = useStored<Record<string, number>>("fitbio:skills", {});
   const [perfil, setPerfil, perfilPronto] = useStored<Perfil | null>("fitbio:perfil", null);
   const [avaliacaoPulada, setAvaliacaoPulada, puladaPronta] = useStored<boolean>("fitbio:avaliacao-pulada", false);
-  const [pesagens, setPesagens] = useStored<Pesagem[]>("fitbio:pesos", []);
+  const [pesagens, setPesagens, pesagensProntas] = useStored<Pesagem[]>("fitbio:pesos", []);
   const [fotos, setFotos] = useStored<FotoEvolucao[]>("fitbio:fotos", []);
   const [dia, setDia, diaPronto] = useStored<DiaDieta>("fitbio:dieta-dia", diaVazio());
-  const [prefDieta, setPrefDieta] = useStored<PreferenciasDieta | null>("fitbio:dieta-pref", null);
+  const [prefDieta, setPrefDieta, prefDietaPronta] = useStored<PreferenciasDieta | null>("fitbio:dieta-pref", null);
   const [restricoes, setRestricoes] = useStored<Restricoes>("fitbio:restricoes", restricoesVazias);
   const [ajuste, setAjuste] = useStored<AjusteMetas | null>("fitbio:ajuste", null);
-  const [dietaHist, setDietaHist] = useStored<DiaResumo[]>("fitbio:dieta-hist", []);
+  const [dietaHist, setDietaHist, dietaHistPronto] = useStored<DiaResumo[]>("fitbio:dieta-hist", []);
   const [ultimoBackup, setUltimoBackup] = useStored<string>("fitbio:backup", "");
   const [tema, setTema] = useStored<"verde" | "vermelho">("fitbio:tema", "verde");
   const [avaliacoes, setAvaliacoes, avaliacoesProntas] = useStored<AvaliacaoSalva[]>("fitbio:avaliacoes", []);
@@ -75,6 +77,8 @@ export default function Home() {
   const [pedidoIA, setPedidoIA] = useState<{ texto: string; n: number } | null>(null);
   const [musculoIA, setMusculoIA] = useState<{ m: MuscleKey; n: number } | null>(null);
   const fecharTreino = useCallback(() => setTreinoAberto(null), []);
+  const [conquistasAbertas, setConquistasAbertas] = useState(false);
+  const fecharConquistas = useCallback(() => setConquistasAbertas(false), []);
 
   const [tentativa, setTentativa] = useState(0);
   useEffect(() => {
@@ -127,6 +131,16 @@ export default function Home() {
   const prefEfetiva = useMemo(() => (prefDieta ? { ...prefDieta, naoComo: restricoes.alimentos } : null), [prefDieta, restricoes.alimentos]);
   const progresso = useMemo(() => resumirProgresso(perfil, pesagens, historico, dietaHist), [perfil, pesagens, historico, dietaHist]);
   const proj = useMemo(() => (perfil && metasBase ? projetar(perfil, metasBase) : null), [perfil, metasBase]);
+
+  // Gamificação: XP sempre recalculado a partir dos registros
+  const totalRefeicoes = prefDieta?.refeicoes ?? 5;
+  const datasAvaliacoes = useMemo(() => avaliacoes.map((a) => ({ data: a.perfil.data })), [avaliacoes]);
+  const xp = useMemo(
+    () => calcularXP({ historico, dietaHist, dia, totalRefeicoes, pesagens, avaliacoes: datasAvaliacoes }),
+    [historico, dietaHist, dia, totalRefeicoes, pesagens, datasAvaliacoes]
+  );
+  const dadosProntos = historicoPronto && dietaHistPronto && diaPronto && pesagensProntas && avaliacoesProntas && prefDietaPronta;
+  const liga = useLiga(xp.semana.id, xp.semana.xp, dadosProntos);
 
   // Quem já tinha feito a avaliação antes do histórico existir ganha o registro dela
   useEffect(() => {
@@ -376,6 +390,7 @@ export default function Home() {
                 irPara={setAba}
                 progresso={progresso}
                 onReplanejar={replanejar}
+                cardNivel={<CardNivel xp={xp} liga={liga} onAbrir={() => setConquistasAbertas(true)} />}
                 backupAntigo={historico.length > 0 && (!ultimoBackup || Date.now() - new Date(ultimoBackup).getTime() > 14 * 24 * 3600 * 1000)}
               />
             )}
@@ -425,6 +440,14 @@ export default function Home() {
 
             {aba === "progresso" && (
               <div className="space-y-8">
+                <button onClick={() => setConquistasAbertas(true)} className="flex w-full items-center gap-3 rounded-[22px] border border-zinc-800/80 bg-zinc-900/70 p-3.5 text-left transition hover:border-lime-400/50">
+                  <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-lime-400/15 text-lime-400"><Trophy className="h-5 w-5" /></span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block font-display font-bold text-white">Nível e conquistas</span>
+                    <span className="block truncate text-xs text-zinc-400">Nível {xp.nivel} · {xp.total.toLocaleString("pt-BR")} XP · {xp.conquistas.filter((c) => c.ganha).length}/{xp.conquistas.length} conquistas</span>
+                  </span>
+                  <ChevronRight className="h-5 w-5 shrink-0 text-zinc-500" />
+                </button>
                 {perfil && (
                   <section className="rounded-3xl border border-lime-400/30 bg-lime-400/10 p-4">
                     <p className="text-[11px] font-bold uppercase tracking-wider text-lime-300">Leitura do Personal</p>
@@ -517,6 +540,9 @@ export default function Home() {
         onAddToSessao={addToSessao}
         lesoes={perfil?.lesoes ?? []}
       />
+
+      <TelaConquistas open={conquistasAbertas} onClose={fecharConquistas} xp={xp} liga={liga} />
+      <ToastXP total={xp.total} nivel={xp.nivel} pronto={dadosProntos} />
 
       <PlanoSheet avaliacao={planoAberto} onClose={() => setPlanoAberto(null)} />
 

@@ -102,6 +102,27 @@ Entradas validadas: idade 14–90, peso 35–250 kg, altura 130–220 cm. Todos 
 
 ---
 
+## 4b. XP, níveis, sequência e liga (`lib/xp.ts`, `lib/liga.ts`, `components/Gamificacao.tsx`)
+
+O XP é **recalculado a partir dos registros** (treinos, refeições, água, pesagens, avaliações). Não existe um contador guardado, então marcar e desmarcar não gera pontos.
+
+| Ação | XP |
+|---|---|
+| Treino concluído (≥ 1 série) | 30 + 2 por série (máx. 110; 2 treinos por dia) |
+| Refeição do plano marcada | 10 cada |
+| Dieta completa no dia | +20 |
+| Água | 2 por copo (até 10) · meta de 8 copos +10 |
+| Pesagem | 15 (1 por dia) |
+| Avaliação | 50 (1 a cada 7 dias) |
+| Sequência de dias | 5 × dias seguidos (máx. 35 por dia) |
+
+- **Níveis:** para chegar ao nível n são precisos 50 × (n−1) × n XP (N2 = 100, N3 = 300, N4 = 600…).
+- **Conquistas:** 12 conquistas, entre elas primeiro treino, 10 e 50 treinos, sequências de 3, 7 e 30 dias, dieta completa 7 dias, hidratado 7 dias, 10 toneladas de volume e nível 10.
+- **Liga semanal:** é opcional e usa só apelido. Roda no mesmo Worker do Personal (`POST /liga`, Durable Object `Liga` em SQLite, plano grátis).
+  - Divisões: Bronze, Prata, Ouro, Safira e Diamante. Na virada da semana (seg–dom, horário de Brasília), os 20% do topo sobem e os 20% do fim descem, assim como quem fez 0 XP.
+  - O servidor guarda só um id aleatório, o apelido, a divisão e o XP da semana. Ele recusa mais de 2.500 XP por semana e nunca diminui o XP já gravado.
+- **Testes:** `npx tsx scripts/teste-xp.mts` (3.068 verificações). O servidor da liga foi testado com `wrangler dev`, incluindo as viradas de semana com promoção e rebaixamento.
+
 ## 5. Segurança e privacidade
 
 - Nenhuma chave ou senha em arquivo do repositório. Segredos só no Worker.

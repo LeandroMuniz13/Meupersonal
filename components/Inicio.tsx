@@ -9,7 +9,7 @@ import { fotoApp, fotoTreino } from "@/lib/fotosApp";
 import { cn, inicioSemana } from "@/lib/utils";
 import type { ResumoProgresso } from "@/lib/progresso";
 import { ArrowRight, BarChart3, ChevronRight, Camera, ChartLine, Clock, Droplets, Dumbbell, Flame, Salad, Scale, Search, Sparkles, Target, Utensils } from "lucide-react";
-import { useMemo } from "react";
+import { useMemo, type ReactNode } from "react";
 import { Carrossel, Foto, MetaChip, PhotoHero, PhotoRowCard, PhotoTile, PlayIcon, RoundAction, SectionHeader } from "./premium";
 
 export type AbaApp = "inicio" | "treinos" | "dieta" | "progresso" | "exercicios" | "personal" | "perfil";
@@ -34,11 +34,13 @@ interface Props {
   pref?: PreferenciasDieta | null;
   onReplanejar?: () => void;
   backupAntigo?: boolean;
+  /** card de nível/XP mostrado logo abaixo do hero */
+  cardNivel?: ReactNode;
 }
 
 const diaHoje = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"][new Date().getDay()];
 
-export function Inicio({ perfil, rec, metas, proj, mapa, dia, pesagens, fotos, historico, onAvaliar, avaliacao, onVerPlano, onIniciar, onVerTreino, irPara, progresso, onReplanejar, pref, backupAntigo }: Props) {
+export function Inicio({ perfil, rec, metas, proj, mapa, dia, pesagens, fotos, historico, onAvaliar, avaliacao, onVerPlano, onIniciar, onVerTreino, irPara, progresso, onReplanejar, pref, backupAntigo, cardNivel }: Props) {
   const hoje = rec?.agenda.find((a) => a.dia === diaHoje)?.rotina ?? null;
   const proximo = rec && !hoje ? rec.agenda[0]?.rotina : null;
   const treinoCard = hoje ?? proximo;
@@ -90,6 +92,8 @@ export function Inicio({ perfil, rec, metas, proj, mapa, dia, pesagens, fotos, h
           )}
         </div>
       </PhotoHero>
+
+      {cardNivel}
 
       {/* Atalhos em cards (o primeiro em destaque) */}
       <section className="grid grid-cols-4 gap-2 sm:gap-3">
