@@ -1,44 +1,33 @@
 # Meu Personal — estado do projeto (para continuar em outro chat)
 
-Atualizado em 2026-12-03. App Next.js 15 (export estático), React 19, TS, Tailwind. Dados em localStorage (`fitbio:*`).
+Atualizado em 2026-12-04. Documentação completa: `README.md`. Histórico detalhado: nota "Meu Personal" no Obsidian (Segundo Cérebro).
 
-## Repositório e publicação
-- GitHub: https://github.com/LeandroMuniz13/Meupersonal (público, branch main).
-- Site (GitHub Pages via Actions, `.github/workflows/pages.yml`): https://leandromuniz13.github.io/Meupersonal/
-- Pages ATIVO (Source: GitHub Actions) e no ar desde 2026-12-03. Fontes via @fontsource (build não depende do Google Fonts).
+## Stack e publicação
+- Next.js 15 (export estático, `basePath` `/Meupersonal` via `NEXT_PUBLIC_BASE_PATH` no CI), React 19, TypeScript, Tailwind. Dados no `localStorage` (`fitbio:*`), backup manual no Perfil.
+- GitHub: https://github.com/LeandroMuniz13/Meupersonal (público, branch main). Site: https://leandromuniz13.github.io/Meupersonal/ (Pages via Actions, ~2 min após o push).
+- Último commit: d305a8a (04/12) — publicado.
 
-## IA (Personal)
-- Worker Cloudflare em `worker/meu-personal-ia.js` (chave `hsk_` só como segredo `HASHIA_KEY`; código de acesso `APP_CODE`; app envia header `x-app-code`).
-- Deploy (PowerShell, usar `npx.cmd`): na pasta `worker/`: `npx.cmd wrangler login`, `deploy`, `secret put HASHIA_KEY`, `secret put APP_CODE`.
-- Endereço padrão no app: `WORKER_PADRAO` em `lib/ia.ts` (`https://meu-personal-ia.leandromuniz.workers.dev`); ajustar se o deploy gerar outro.
-- Local: `$env:HASHIA_KEY="hsk_..."; $env:APP_CODE="x"; npm run ia-proxy` (localhost:8787).
-- A IA orquestra o app por function calling (`lib/agente.ts`): navegar, filtrar músculo, buscar/abrir exercício, rotinas, iniciar treino, dieta, refeições, água, peso, favoritar, avaliação/plano, restrições, ajustar metas, atualizar perfil, tema. Laço em `lib/ia.ts` (`rodarAgente`).
-- Worker publicado em 2026-12-03 (https://meu-personal-ia.leandromuniz.workers.dev), segredos HASHIA_KEY e APP_CODE definidos. Endpoint: POST /v1/chat/completions; CORS e código validados (401 com código errado). Falta: teste de conversa real no app com o código.
+## Servidor (Cloudflare Worker `worker/meu-personal-ia.js`)
+- https://meu-personal-ia.leandromuniz.workers.dev — `POST /v1/chat/completions` (IA) e `POST /liga` (liga e desafios).
+- Segredos (só no Worker, nunca em arquivo/chat): `HASHIA_KEY` (HashIA, modelo `claude-sonnet-5-5`) e `GEMINI_KEY` (visão das fotos).
+- Sem código de acesso: aceita só o site (Origin), 12 req/min por IP, cota diária por rede /64 (150) e global (1.500); fotos 20/rede/dia e 300 no app (Durable Object `Cota`).
+- Fotos: o Gemini analisa (gemini-3.6-flash → 3.5-flash → flash-latest → lite) e o texto vai à HashIA; a análise volta no header `x-analise-foto` e fica na mensagem. ~6 s no ar.
+- Liga semanal e desafios com amigos no Durable Object `Liga` (SQLite).
+- Comandos (PowerShell, dentro de `worker\`): `npx.cmd wrangler deploy` · `npx.cmd wrangler secret put NOME` · log: `npx.cmd wrangler tail --format pretty`.
 
-## Funcionalidades recentes
-- Aba Perfil (`components/PerfilTela.tsx`): cor verde/vermelha (variáveis CSS, `data-tema`), metas, ajuste do Personal, restrições (alimentos/exercícios/observações), backup.
-- Replanejamento: `lib/progresso.ts` (ritmo do peso, treinos/semana, aderência da dieta, leitura); botão "Replanejar com a IA" no Início e no Progresso.
-- Questionário da dieta, mapa do corpo como filtro, 215 exercícios, ilustrações RepDB.
+## Funcionalidades principais
+- Avaliação completa (14 etapas) ou rápida (7), retomável, com explicação dos dados; plano em fases; metas com piso 1.500/1.200 kcal; menores sempre em manutenção.
+- Início com card **Hoje** (check-in semanal, treino do dia, água, próxima refeição, "Comi outra coisa?" por texto/voz/foto, meta da semana) e card de Nível.
+- Treinos, biblioteca de ~215 exercícios, treino em andamento com cronômetro; Dieta com questionário e cardápio; Progresso; Perfil ("Jeito do Personal": Sem filtro, padrão, ou Gentil).
+- **Personal de IA** (`lib/ia.ts`, `lib/agente.ts`): 21 ferramentas, laço de até 10 passos, Desfazer, confirmação para apagar, escopo só treino/nutrição. Mensagens dos botões: REGISTRO RÁPIDO, AJUSTE DE QUANTIDADE ("Muito pra mim?" na Dieta) e check-in.
+- Gamificação: XP pelos registros, níveis, sequência, 12 conquistas, liga semanal opcional, desafios com amigos por código/link no WhatsApp.
 
-## Visual das referências (feito em 2026-12-03)
-- Treino em andamento: cronômetro circular (descanso ou tempo de treino), botão "Concluir série", exercício atual e checklist (`components/SessaoAtiva.tsx`).
-- Biblioteca de treinos com filtros Força/Calistenia/Mobilidade/Cardio (`Treinos.tsx`); detalhe do exercício em abas Como fazer / Músculos / Dicas.
-- Avaliação não abre mais sozinha cobrindo a Home; lembrete de backup a cada 14 dias.
+## Testes
+- `npx tsx scripts/teste-agente.mts` (77) · `teste-analise-foto.mts` (8) · `teste-novidades.mts` (30) · `teste-auditoria.mts` (13) · `teste-xp.mts` (3.068) · `teste-calculos.mts`.
+- Worker local com `wrangler dev` e mocks da HashIA/Gemini; telas com Playwright em 360–390 px.
 
-## Ideias para continuar
-- Teste de conversa real da IA no site (usuário digita o APP_CODE em Personal → engrenagem).
-- Testar IA real após deploy do Worker; revisar `ORIGENS` do Worker (já inclui leandromuniz13.github.io).
-- Auto-mode/permissões: criar repositório via API foi bloqueado; usuário criou manualmente.
+## Pendências
+- Pedir ao amigo o print dos "200 kcal".
+- Avaliar: gestação/lactação e atividade do dia a dia na avaliação; Perfil e Progresso no estilo premium; fator de atividade para 0–1 dia; "Trocar" exercício/alimento direto no card.
 
-## 2026-12-03 (tarde) — conexão automática, escopo, orquestração, visual
-- IA conecta sem código (Worker: só Origin do site, 20 req/min por IP, modelo fixo claude-sonnet-5-5). Para voltar a exigir código: `wrangler secret put APP_CODE`.
-- Escopo fixo (Worker + prompt): só personal trainer, nutricionista e nutrólogo (apenas dicas). Fora disso recusa em 1 frase.
-- Orquestração reforçada (lib/agente.ts `criarExecutor`, lib/ia.ts parser/higienizar/detector de laço, ferramenta `editar_rotina`). Teste: `npx tsx scripts/teste-agente.mts` (39 verificações).
-- Dieta: campo de texto livre em "o que não come" → restricoes.alimentos ("queijo" não bloqueia leite/iogurte; "lactose" bloqueia laticínios).
-- Visual: escala tipográfica, safe-area do iPhone, nav inferior legível, FAB do cronômetro sem cobrir conteúdo, crédito no rodapé do Perfil.
-
-## 2026-12-03 (noite) — Visual premium
-- Novo `components/premium.tsx` (PillTabs, SegmentTabs, RoundAction, PhotoHero, PhotoRowCard, PhotoTile, Carrossel) — base do visual premium.
-- Redesenhadas: Início, Treinos, Detalhe do treino, Plano, Avaliações, Dieta, Treino em andamento (timer circular + checklist de séries), Detalhe do exercício (abas Como fazer/Músculos/Dicas), Biblioteca, Personal (chat).
-- Troca Rotinas/Skills/Biblioteca usa SegmentTabs; cronômetro flutuante só em Treinos/Exercícios.
-- Build estático validado (basePath /Meupersonal). Desenvolvido por Leandro Muniz.
+Desenvolvido por Leandro Muniz.
