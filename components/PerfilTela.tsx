@@ -1,12 +1,14 @@
 "use client";
 
+import { apagarCopiaAntiga, dataCopiaAntiga, recuperarCopiaAntiga } from "@/lib/reset";
+import { NOME_LIGA } from "@/lib/xp-tipos";
 import type { Metas } from "@/lib/nutricao";
 import type { AjusteMetas, Restricoes } from "@/lib/progresso";
 import { buscarExercicio } from "@/lib/exercises";
 import type { AvaliacaoSalva, Exercicio, Perfil } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { Download, Plus, RotateCcw, Sparkles, Target, Trash2, UserRound, X } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Button, Card } from "./ui";
 
 interface Props {
@@ -75,6 +77,8 @@ export function validarBackup(d: unknown): Record<string, string> | null {
 }
 
 export function PerfilTela({ perfil, metas, ajuste, setAjuste, avaliacao, restricoes, setRestricoes, exercicios, tema, setTema, tomPersonal = "direto", setTomPersonal, onBackup, onAvaliar, onVerPlano }: Props) {
+  const [copiaAntiga, setCopiaAntiga] = useState<string | null>(null);
+  useEffect(() => setCopiaAntiga(dataCopiaAntiga()), []);
   const [novoAlimento, setNovoAlimento] = useState("");
   const [busca, setBusca] = useState("");
   const mapa = useMemo(() => new Map(exercicios.map((e) => [e.id, e])), [exercicios]);
@@ -318,6 +322,35 @@ export function PerfilTela({ perfil, metas, ajuste, setAjuste, avaliacao, restri
       <Card className="space-y-3 p-5">
         <h3 className="font-black text-white">Meus dados</h3>
         <p className="text-xs text-zinc-400">Tudo fica salvo só neste aparelho. Faça backup para não perder ao trocar de celular.</p>
+        {copiaAntiga && (
+          <div className="space-y-2 rounded-xl border border-amber-400/30 bg-amber-400/10 p-3">
+            <p className="text-xs text-amber-200">O app recomeçou do zero em {new Date(copiaAntiga).toLocaleDateString("pt-BR")} (liga nova {NOME_LIGA}). Seus dados antigos ainda estão guardados neste aparelho.</p>
+            <div className="flex flex-wrap gap-2">
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => {
+                  if (!confirm("Voltar os dados de antes do reset? O que você fez depois dele neste aparelho será substituído.")) return;
+                  recuperarCopiaAntiga();
+                  location.reload();
+                }}
+              >
+                <RotateCcw className="h-4 w-4" /> Recuperar dados antigos
+              </Button>
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => {
+                  if (!confirm("Apagar de vez os dados de antes do reset? Não dá para desfazer.")) return;
+                  apagarCopiaAntiga();
+                  setCopiaAntiga(null);
+                }}
+              >
+                Apagar dados antigos
+              </Button>
+            </div>
+          </div>
+        )}
         <div className="flex flex-wrap gap-2">
           <Button variant="secondary" size="sm" onClick={exportar}>
             <Download className="h-4 w-4" /> Exportar backup

@@ -4,7 +4,7 @@
 // sem código, usa sempre o modelo padrão. Se o segredo APP_CODE existir, ele volta a ser exigido.
 // Cota diária (Durable Object COTA, plano grátis): limite de chamadas por IP e um teto global por dia,
 // para ninguém gastar o saldo da HashIA com scripts (o header Origin pode ser forjado fora do navegador).
-// Liga semanal (Durable Object LIGA, POST /liga): ranking por divisão com promoção/rebaixamento; não exige HASHIA_KEY.
+// Liga semanal (Durable Object LIGA, POST /liga): liga única "Cafofo Xp" — todos no mesmo ranking pelo XP da semana; não exige HASHIA_KEY.
 // Fotos de refeição: descritas pelo Gemini (segredo GEMINI_KEY) e enviadas como texto à HashIA.
 import { DurableObject } from "cloudflare:workers";
 
@@ -342,7 +342,13 @@ function terminaEmDe(inicio) {
   return `${domingo}T23:59:59-03:00`;
 }
 /** quantos sobem / descem numa divisão com `total` jogadores */
+/** liga única: ninguém sobe nem desce (todos na divisão 0) */
+const NOME_LIGA = "Cafofo Xp";
+const LIGA_DO = "cafofo-xp"; // nome do Durable Object: trocar zera a liga (reset de 04/12/2026)
+const LIGA_UNICA = true;
+const RANKING_MAX = 100;
 function cortes(total, divisao) {
+  if (LIGA_UNICA) return { sobem: 0, descem: 0 };
   const vinte = Math.floor(total * 0.2);
   const sobem = divisao >= 4 ? 0 : total >= 3 ? Math.max(1, vinte) : vinte;
   const descem = divisao <= 0 ? 0 : vinte;
@@ -426,6 +432,7 @@ export class Liga extends DurableObject {
 
   /** aplica o resultado de uma semana encerrada */
   processar(semana) {
+    if (LIGA_UNICA) return; // liga única: sem promoção/rebaixamento
     const mudancas = []; // [id, nova divisão]
     for (let d = 0; d <= 4; d++) {
       const linhas = this.sql
@@ -489,14 +496,14 @@ export class Liga extends DurableObject {
     const linhas = this.sql
       .exec(
         `SELECT j.id, j.apelido, p.xp FROM jogadores j JOIN pontos p ON p.id = j.id AND p.semana = ?
-         WHERE j.divisao = ? ORDER BY p.xp DESC, p.atualizado ASC, j.criado ASC, j.id ASC LIMIT 30`,
+         WHERE j.divisao = ? ORDER BY p.xp DESC, p.atualizado ASC, j.criado ASC, j.id ASC LIMIT ${RANKING_MAX}`,
         semana,
         divisao
       )
       .toArray();
     const ranking = linhas.map((l, i) => ({ apelido: l.apelido, xp: l.xp, posicao: i + 1, eu: l.id === id }));
-    if (posicao > 30) ranking.push({ apelido, xp: eu.xp, posicao, eu: true });
-    return { semana, divisao, posicao, total, ...cortes(total, divisao), terminaEm: terminaEmDe(atual.inicio), ranking };
+    if (posicao > RANKING_MAX) ranking.push({ apelido, xp: eu.xp, posicao, eu: true });
+    return { nome: NOME_LIGA, semana, divisao, posicao, total, ...cortes(total, divisao), terminaEm: terminaEmDe(atual.inicio), ranking };
   }
 
   // ---------- Desafios entre amigos (código de 6 letras, link no WhatsApp) ----------
@@ -659,7 +666,7 @@ async function rotaLiga(req, env) {
   if (!c || typeof c !== "object") return erro(req, 400, "Pedido inválido.");
   if (typeof c.id !== "string" || c.id.length !== 36 || !UUID_V4.test(c.id)) return erro(req, 400, "Identificador da liga inválido.");
   const id = c.id.toLowerCase();
-  const liga = env.LIGA.get(env.LIGA.idFromName("global"));
+  const liga = env.LIGA.get(env.LIGA.idFromName(LIGA_DO));
   if (c.acao === "sair") return json(req, await liga.sair(id));
   if (typeof c.acao === "string" && c.acao.startsWith("desafio-")) return rotaDesafio(req, env, c, id, liga, rede);
   if (c.acao !== "sync") return erro(req, 400, "Ação desconhecida.");

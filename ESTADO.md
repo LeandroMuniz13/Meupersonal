@@ -13,7 +13,8 @@ Atualizado em 2026-12-04. Documentação completa: `README.md`. Histórico detal
 - Sem código de acesso: aceita só o site (Origin), 12 req/min por IP, cota diária por rede /64 (150) e global (1.500); fotos 20/rede/dia e 300 no app (Durable Object `Cota`).
 - Foto revisada: `/visao` pede ao Gemini JSON com schema (até 6 itens: nome, qtd, kcal, proteína), o app mostra "Confira o que a IA viu" (editar, porção ½–2×, tirar, adicionar) e só então manda texto "REGISTRO RÁPIDO COM FOTO REVISADA" ao Personal, que grava sem reestimar. ~5 s no ar. Se falhar, dá para mandar a foto direto (caminho antigo).
 - Fotos no chat: o Gemini analisa (gemini-3.6-flash → 3.5-flash → flash-latest → lite) e o texto vai à HashIA; a análise volta no header `x-analise-foto` e fica na mensagem. ~6 s no ar.
-- Liga semanal e desafios com amigos no Durable Object `Liga` (SQLite).
+- Liga única **Cafofo Xp** (desde 04/12): todos no mesmo ranking pelo XP da semana, sem divisões; Durable Object `Liga` com nome `cafofo-xp` (trocar o nome zera a liga). Desafios com amigos no mesmo DO.
+- Reset geral de 04/12 (`lib/reset.ts`, script no `<head>`): na 1ª abertura move `fitbio:*` (menos `fitbio:ia`) para `fitbioantigo:*`; Perfil → Meus dados tem "Recuperar dados antigos" / "Apagar dados antigos". Para outro reset: mudar `RESET_ID`.
 - Comandos (PowerShell, dentro de `worker\`): `npx.cmd wrangler deploy` · `npx.cmd wrangler secret put NOME` · log: `npx.cmd wrangler tail --format pretty`.
 
 ## Funcionalidades principais
