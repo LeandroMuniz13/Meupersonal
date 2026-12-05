@@ -153,7 +153,7 @@ export function DesafiosProntos({ inscricoes, setInscricoes, historico, mapa, on
     <div className="mx-auto max-w-4xl space-y-7">
       {/* Topo com imagem */}
       <header className="relative overflow-hidden rounded-[28px] border border-zinc-800/80 bg-zinc-900">
-        <Capa src={fotoApp("desafio_hero", 1200) ?? ""} acento="#a3e635" className="absolute inset-0 h-full w-full" posicao="object-[30%_60%]" />
+        <Capa src={fotoApp("desafio_hero", 1200) ?? ""} acento="#a3e635" className="absolute inset-0 h-full w-full" posicao="object-[60%_45%]" />
         <div className="absolute inset-0 bg-gradient-to-t from-[#09090b] via-[#09090b]/70 to-[#09090b]/10" aria-hidden />
         <div className="relative flex min-h-[220px] flex-col justify-end gap-2 p-5 sm:min-h-[260px] sm:p-7">
           <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-lime-400">Desafios</p>

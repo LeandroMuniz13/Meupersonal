@@ -479,7 +479,7 @@ export default function Home() {
         <div className="mx-auto flex h-16 max-w-6xl items-center gap-2 px-4 min-[360px]:gap-3 md:h-[72px] lg:gap-4">
           <button onClick={() => setAba("inicio")} className="flex shrink-0 items-center gap-2">
             <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-lime-400 text-zinc-950"><Dumbbell className="h-5 w-5" /></span>
-            <span className="whitespace-nowrap font-display text-lg font-bold leading-none text-white">Meu <span className="text-lime-400">Personal</span></span>
+            <span className="whitespace-nowrap font-display md:max-lg:hidden text-lg font-bold leading-none text-white">Meu <span className="text-lime-400">Personal</span></span>
           </button>
           <nav className="ml-2 hidden min-w-0 gap-0.5 md:flex lg:ml-6 lg:gap-1">
             {abas.map((a) => (
@@ -496,11 +496,12 @@ export default function Home() {
             {!perfil && (
               <button
                 onClick={() => setAvaliacaoAberta(true)}
+                aria-label="Fazer avaliação"
                 className="flex items-center gap-1.5 whitespace-nowrap rounded-2xl border border-lime-400/50 bg-lime-400/10 px-2.5 py-2 text-xs font-semibold text-lime-200 min-[360px]:px-3"
               >
                 <Sparkles className="h-4 w-4" />
                 <span className="min-[360px]:hidden">Avaliar</span>
-                <span className="hidden min-[360px]:inline">Fazer avaliação</span>
+                <span className="hidden min-[360px]:inline md:hidden xl:inline">Fazer avaliação</span>
               </button>
             )}
             <button
