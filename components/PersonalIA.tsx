@@ -6,7 +6,8 @@ import { useStored } from "@/lib/store";
 import { cn } from "@/lib/utils";
 import { fotoTreino } from "@/lib/fotosApp";
 import { duracaoRotina } from "@/lib/musculos";
-import { Bot, Camera, CalendarDays, Clock, Dumbbell, Loader2, Wand2, Send, Settings2, Square, Trash2, Undo2 } from "lucide-react";
+import { Bot, Camera, CalendarDays, Clock, Dumbbell, Loader2, Wand2, Send, Settings2, Square, Trash2, Undo2, X } from "lucide-react";
+import { comprimirFoto } from "@/lib/fotos";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Foto, MetaChip, PlayIcon, RoundAction } from "./premium";
 
@@ -54,6 +55,22 @@ export function PersonalIA({ contexto, acoes, pedido, ponto }: { contexto: Conte
   }, [cfgPronta, cfg, setCfg]);
   const [config, setConfig] = useState(false);
   const [texto, setTexto] = useState("");
+  // foto anexada no chat (data URL reduzida): vai só nesta mensagem e não fica salva no aparelho
+  const [anexo, setAnexo] = useState<string | null>(null);
+  const [reduzindo, setReduzindo] = useState(false);
+  const arquivo = useRef<HTMLInputElement>(null);
+  async function escolherAnexo(f: File | undefined) {
+    if (!f) return;
+    setReduzindo(true);
+    try {
+      setAnexo(await comprimirFoto(f, 768, 0.7));
+    } catch {
+      setErro("Não consegui abrir essa imagem. Tente outra foto (JPG ou PNG).");
+    } finally {
+      setReduzindo(false);
+      if (arquivo.current) arquivo.current.value = "";
+    }
+  }
   const [gerando, setGerando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
   const [maisSugestoes, setMaisSugestoes] = useState(false);
@@ -260,7 +277,7 @@ export function PersonalIA({ contexto, acoes, pedido, ponto }: { contexto: Conte
           m.role === "tool" ? null : m.role === "user" ? (
             <div key={i} className="flex justify-end">
               <div className="max-w-[82%] whitespace-pre-wrap rounded-[22px] rounded-br-md bg-lime-400 px-4 py-3 text-sm font-medium leading-relaxed text-zinc-950">
-                {m.foto && <span className="mb-1 flex items-center gap-1.5 text-xs font-bold text-zinc-950/70"><Camera className="h-3.5 w-3.5" /> Foto da refeição</span>}
+                {m.foto && <span className="mb-1 flex items-center gap-1.5 text-xs font-bold text-zinc-950/70"><Camera className="h-3.5 w-3.5" /> Foto enviada</span>}
                 {m.content}
               </div>
             </div>
@@ -309,17 +326,34 @@ export function PersonalIA({ contexto, acoes, pedido, ponto }: { contexto: Conte
       <form
         onSubmit={(e) => {
           e.preventDefault();
-          void enviar(texto);
+          if (gerando) return;
+          const foto = anexo;
+          setAnexo(null);
+          void enviar(texto.trim() || (foto ? "Analise esta foto." : ""), foto ?? undefined);
         }}
         className="sticky bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-10 flex before:pointer-events-none before:absolute before:-bottom-4 before:-left-4 before:-right-4 before:-top-6 before:-z-10 before:bg-gradient-to-t before:from-zinc-950 before:via-zinc-950/95 before:to-transparent before:content-[''] md:before:hidden items-center gap-2 rounded-full border border-zinc-800 bg-zinc-900/95 p-1.5 pl-2 shadow-xl shadow-black/40 backdrop-blur md:bottom-4 md:mr-0"
       >
-        <input value={texto} onChange={(e) => setTexto(e.target.value)} placeholder="Mensagem para o seu personal…" aria-label="Mensagem para o seu personal" className="h-10 min-w-0 flex-1 bg-transparent px-3 text-sm text-zinc-100 outline-none placeholder:text-zinc-500" />
+        <input ref={arquivo} type="file" accept="image/*" className="hidden" aria-hidden tabIndex={-1} onChange={(e) => void escolherAnexo(e.target.files?.[0])} />
+        {anexo ? (
+          <span className="relative ml-1 h-9 w-9 shrink-0">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={anexo} alt="Foto anexada" className="h-9 w-9 rounded-full object-cover ring-2 ring-lime-400" />
+            <button type="button" aria-label="Tirar a foto anexada" onClick={() => setAnexo(null)} className="absolute -right-1.5 -top-1.5 grid h-5 w-5 place-items-center rounded-full bg-zinc-800 text-zinc-100 ring-1 ring-zinc-600">
+              <X className="h-3 w-3" />
+            </button>
+          </span>
+        ) : (
+          <button type="button" aria-label="Anexar foto" title="Anexar foto (refeição, rótulo, exame de bioimpedância…)" disabled={gerando || reduzindo} onClick={() => arquivo.current?.click()} className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-zinc-300 transition hover:bg-zinc-800 hover:text-lime-300 disabled:opacity-40">
+            {reduzindo ? <Loader2 className="h-5 w-5 animate-spin" /> : <Camera className="h-5 w-5" />}
+          </button>
+        )}
+        <input value={texto} onChange={(e) => setTexto(e.target.value)} placeholder={anexo ? "Algo sobre a foto?" : "Mensagem para o seu personal…"} aria-label="Mensagem para o seu personal" className="h-10 min-w-0 flex-1 bg-transparent px-3 text-sm text-zinc-100 outline-none placeholder:text-zinc-500" />
         {gerando ? (
           <RoundAction type="button" aria-label="Parar" onClick={() => abortar.current?.abort()}>
             <Square className="h-4 w-4 fill-current" />
           </RoundAction>
         ) : (
-          <RoundAction type="submit" tom="lime" aria-label="Enviar" disabled={!texto.trim()} className="disabled:opacity-40 disabled:shadow-none">
+          <RoundAction type="submit" tom="lime" aria-label="Enviar" disabled={!texto.trim() && !anexo} className="disabled:opacity-40 disabled:shadow-none">
             <Send className="h-4 w-4" />
           </RoundAction>
         )}

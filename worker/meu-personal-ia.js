@@ -34,8 +34,9 @@ const NOMES_FERRAMENTAS = new Set([
 // Visão (fotos de refeição): a HashIA só lê texto, então a foto vai ao Gemini (segredo GEMINI_KEY),
 // que devolve uma descrição; ela segue como texto para a HashIA. Sem a chave, a IA pede para descrever.
 const GEMINI_URL = (modelo) => `https://generativelanguage.googleapis.com/v1beta/models/${modelo}:generateContent`;
-// ordem medida no ar (04/12/2026): gemini-3.6-flash respondeu em ~8 s; o "latest" passou de 20 s
-const GEMINI_MODELOS_PADRAO = ["gemini-3.6-flash", "gemini-3.5-flash", "gemini-flash-latest", "gemini-flash-lite-latest", "gemini-3.5-flash-lite"];
+// ordem: 04/12/2026 o gemini-3.6-flash respondia em ~8 s, mas em 05/12/2026 os três "flash" passaram de 18 s cada
+// e a foto falhava antes de chegar nos "lite". Agora o lite (rápido, bom para listar alimentos) vem primeiro.
+const GEMINI_MODELOS_PADRAO = ["gemini-flash-lite-latest", "gemini-3.5-flash-lite", "gemini-3.6-flash", "gemini-3.5-flash", "gemini-flash-latest"];
 const PROMPT_VISAO = `Você analisa fotos de refeições para um app brasileiro de dieta. Responda em português, em texto simples, no máximo 12 linhas:
 1) Se a foto NÃO mostrar comida ou bebida, responda só: NAO_E_COMIDA: <o que aparece, em poucas palavras>.
 2) Caso contrário, liste cada alimento visível com a porção estimada (gramas e medida caseira) e o preparo (frito, grelhado, cozido, com molho, com óleo aparente).
@@ -168,7 +169,7 @@ async function descreverFoto(env, dataUrl, contexto, modo = "texto") {
   let ultimoErro = 0;
   const trilha = []; // diagnóstico: modelo, status e tempo de cada tentativa (vai no header x-visao)
   const inicio = Date.now();
-  const porTentativa = Number(env.GEMINI_TIMEOUT_MS) || 18000;
+  const porTentativa = Number(env.GEMINI_TIMEOUT_MS) || 14000;
   for (const modelo of modelos) {
     const resta = 50000 - (Date.now() - inicio);
     if (resta < 3000) break; // não deixa a pessoa esperando mais que ~50 s no total
