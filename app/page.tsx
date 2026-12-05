@@ -414,6 +414,8 @@ export default function Home() {
         if (feita === false) feitas = feitas.filter((x) => x !== id);
         return { ...d, personalizadas, variantes, feitas };
       }),
+    registrarExtra: (x) => setDia((d) => ({ ...d, extras: [...(d.extras ?? []), x] })),
+    removerExtra: (id) => setDia((d) => ({ ...d, extras: (d.extras ?? []).filter((x) => x.id !== id) })),
     ajustarAgua: (delta) => setDia((d) => ({ ...d, agua: Math.max(0, d.agua + delta) })),
     registrarPeso: (peso, cintura) => setPesagens((l) => [...l, { data: new Date().toISOString(), peso, cintura }]),
     favoritar: (id, valor) => setFavoritos((f) => (valor ? (f.includes(id) ? f : [...f, id]) : f.filter((x) => x !== id))),

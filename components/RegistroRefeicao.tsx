@@ -25,11 +25,21 @@ export function refeicaoPeloHorario(refeicoes: RefeicaoOpcao[], hora = new Date(
   return ordem.find((id) => existe(id) && !refeicoes.find((r) => r.id === id)!.feita) ?? ordem.find(existe) ?? refeicoes.find((r) => !r.feita)?.id ?? refeicoes[0]?.id;
 }
 
+/** opção "lanche extra": algo comido fora das refeições do cardápio (soma no dia sem mexer no plano) */
+export const EXTRA: RefeicaoOpcao = { id: "extra", nome: "Lanche extra", feita: false };
+
+/** como a refeição escolhida aparece no texto para o Personal */
+export function qualRefeicao(refeicao: { id: string; nome: string } | undefined, hora = new Date().getHours()): string {
+  if (!refeicao) return "no horário desta refeição";
+  if (refeicao.id === EXTRA.id) return `um LANCHE EXTRA, fora das refeições do cardápio (refeicao 'extra', quando 'Lanche extra das ${hora}h')`;
+  return `no ${refeicao.nome} (${refeicao.id})`;
+}
+
 /** texto que vai para o Personal (regras de estimativa ficam no prompt do sistema: REGISTRO RÁPIDO) */
 export function textoRegistro(refeicao: RefeicaoOpcao | undefined, descricao: string, comFoto: boolean): string {
-  const qual = refeicao ? `${refeicao.nome} (${refeicao.id})` : "a refeição deste horário";
   const oque = descricao.trim() ? `“${descricao.trim().slice(0, 600)}”` : "o que aparece na foto";
-  return `REGISTRO RÁPIDO${comFoto ? " COM FOTO" : ""}: comi agora no ${qual}: ${oque}. Registre como feita no cardápio de hoje e me diga em 1 ou 2 frases as calorias, a proteína e quanto falta no dia.`;
+  const extra = refeicao?.id === EXTRA.id;
+  return `REGISTRO RÁPIDO${comFoto ? " COM FOTO" : ""}: comi agora ${qualRefeicao(refeicao)}: ${oque}. Registre como ${extra ? "refeição extra (o cardápio continua igual)" : "feita no cardápio de hoje"} e me diga em 1 ou 2 frases as calorias, a proteína e quanto falta no dia.`;
 }
 
 type Reconhecedor = {
@@ -169,7 +179,7 @@ export function RegistroRefeicao({
       return { ...it, porcao: PORCOES[idx] };
     }));
   const total = itens.reduce((a, i) => { const v = valoresItem(i); return { kcal: a.kcal + v.kcal, proteina: a.proteina + v.proteina }; }, { kcal: 0, proteina: 0 });
-  const refeicao = refeicoes.find((r) => r.id === qual);
+  const refeicao = qual === EXTRA.id ? EXTRA : refeicoes.find((r) => r.id === qual);
 
   return (
     <Modal open={open} onClose={onClose} title={etapa === "revisar" ? "Confira o que a IA viu" : "Registrar o que comi"}>
@@ -248,7 +258,7 @@ export function RegistroRefeicao({
         <div>
           <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-zinc-400">Qual refeição</p>
           <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Qual refeição">
-            {refeicoes.map((r) => (
+            {[...refeicoes, EXTRA].map((r) => (
               <button
                 key={r.id}
                 role="radio"
@@ -259,6 +269,7 @@ export function RegistroRefeicao({
                   qual === r.id ? "border-lime-400 bg-lime-400 text-zinc-950" : "border-zinc-800 bg-zinc-900 text-zinc-300 hover:border-zinc-700"
                 )}
               >
+                {r.id === EXTRA.id ? "+ " : ""}
                 {r.nome}
                 {r.feita ? " ✓" : ""}
               </button>
