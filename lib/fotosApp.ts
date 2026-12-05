@@ -51,6 +51,16 @@ const FOTOS: Record<string, string> = {
   prato_banana: "https://images.unsplash.com/photo-1571771894821-ce9b6c11b08e",
   prato_cafe: "https://images.unsplash.com/photo-1610632380989-680fe40816c6",
   prato_ovo: "https://images.unsplash.com/photo-1610328466269-1f36faad83c1",
+  // Capas da aba Desafios (pessoas fazendo o exercício principal de cada desafio)
+  desafio_hero: "https://images.unsplash.com/photo-1461896836934-ffe607ba8211",
+  desafio_seca_barriga_20: "https://images.unsplash.com/photo-1571019613531-fbeaeb790845",
+  desafio_braco_de_aco_21: "https://images.unsplash.com/photo-1581009146145-b5ef050c2e1e",
+  desafio_gluteo_perna_28: "https://images.unsplash.com/photo-1571019613914-85f342c6a11e",
+  desafio_prancha_30: "https://images.unsplash.com/photo-1767611097425-87ceea79a3f0",
+  desafio_flexao_do_zero_30: "https://images.unsplash.com/photo-1598971457999-ca4ef48a9a71",
+  desafio_cardio_casa_14: "https://images.unsplash.com/photo-1514994667787-b48ca37155f0",
+  desafio_volta_ao_jogo_7: "https://images.unsplash.com/photo-1758520704946-74b96f67ded3",
+  desafio_agachamento_100_21: "https://images.unsplash.com/photo-1541600383005-565c949cf777",
 };
 
 export const CREDITO_FOTOS = "Fotos: Unsplash";

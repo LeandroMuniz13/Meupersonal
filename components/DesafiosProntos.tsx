@@ -8,7 +8,8 @@
 import { DESAFIOS_PRONTOS, buscarDesafioPronto, rotinaDoDia, type CategoriaDesafio, type DesafioPronto } from "@/lib/desafios-prontos";
 import { dataLocal, entrarNoDesafio, progressoDesafio, type InscricaoDesafio } from "@/lib/desafios-progresso";
 import type { Exercicio, Rotina, Sessao } from "@/lib/types";
-import { BASE_PATH, cn } from "@/lib/utils";
+import { cn } from "@/lib/utils";
+import { CREDITO_FOTOS, fotoApp } from "@/lib/fotosApp";
 import { Check, Clock, Dumbbell, Flame, Gauge, Home, Medal, Play, Trophy, X } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Button, Card, Modal } from "./ui";
@@ -35,7 +36,8 @@ export const ACENTO: Record<string, string> = {
   "volta-ao-jogo-7": "#34d399",
   "agachamento-100-21": "#22d3ee"
 };
-export const capaDe = (id: string) => `${BASE_PATH}/desafios/${id}.webp`;
+/** foto de capa do desafio (Unsplash), com tamanho pedido ao CDN */
+export const capaDe = (id: string, largura = 900) => fotoApp(`desafio_${id.replace(/-/g, "_")}`, largura) ?? "";
 
 /** imagem de capa; se não carregar, fica um degradê na cor do desafio */
 function Capa({ src, acento, className, posicao }: { src: string; acento?: string; className?: string; posicao?: string }) {
@@ -43,9 +45,13 @@ function Capa({ src, acento, className, posicao }: { src: string; acento?: strin
   const fundo = { background: `radial-gradient(120% 90% at 85% 20%, ${acento ?? "#a3e635"}55, transparent 60%), linear-gradient(135deg, #18181b, #09090b)` };
   return (
     <span className={cn("block overflow-hidden bg-zinc-900", className)} style={fundo} aria-hidden>
-      {!erro && (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img src={src} alt="" loading="lazy" decoding="async" onError={() => setErro(true)} className={cn("h-full w-full object-cover", posicao)} />
+      {!erro && src && (
+        <span className="relative block h-full w-full">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={src} alt="" loading="lazy" decoding="async" onError={() => setErro(true)} className={cn("h-full w-full object-cover [filter:saturate(.55)_contrast(1.08)_brightness(.85)]", posicao)} />
+          {/* leva a foto para a paleta do app: verde-lima + a cor do desafio */}
+          <span className="absolute inset-0 mix-blend-color" style={{ background: `linear-gradient(135deg, #a3e63566, ${acento ?? "#a3e635"}66)` }} />
+        </span>
       )}
     </span>
   );
@@ -147,7 +153,7 @@ export function DesafiosProntos({ inscricoes, setInscricoes, historico, mapa, on
     <div className="mx-auto max-w-4xl space-y-7">
       {/* Topo com imagem */}
       <header className="relative overflow-hidden rounded-[28px] border border-zinc-800/80 bg-zinc-900">
-        <Capa src={`${BASE_PATH}/desafios/hero.webp`} acento="#a3e635" className="absolute inset-0 h-full w-full" posicao="object-[88%_50%]" />
+        <Capa src={fotoApp("desafio_hero", 1200) ?? ""} acento="#a3e635" className="absolute inset-0 h-full w-full" posicao="object-[30%_60%]" />
         <div className="absolute inset-0 bg-gradient-to-t from-[#09090b] via-[#09090b]/70 to-[#09090b]/10" aria-hidden />
         <div className="relative flex min-h-[220px] flex-col justify-end gap-2 p-5 sm:min-h-[260px] sm:p-7">
           <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-lime-400">Desafios</p>
@@ -189,7 +195,7 @@ export function DesafiosProntos({ inscricoes, setInscricoes, historico, mapa, on
           {ativos.map(({ d, p }) => (
             <article key={d.id} className="overflow-hidden rounded-[24px] border border-zinc-800/80 bg-zinc-900/80">
               <button type="button" onClick={() => abrir(d.id)} className="relative block h-32 w-full text-left sm:h-36" aria-label={`Ver o ${d.nome}`}>
-                <Capa src={capaDe(d.id)} acento={ACENTO[d.id]} className="absolute inset-0 h-full w-full" posicao="object-[50%_78%]" />
+                <Capa src={capaDe(d.id)} acento={ACENTO[d.id]} className="absolute inset-0 h-full w-full" posicao="object-[50%_40%]" />
                 <span className="absolute inset-0 bg-gradient-to-r from-[#09090b]/95 via-[#09090b]/60 to-transparent" aria-hidden />
                 <span className="relative flex h-full items-center gap-4 p-4">
                   <Anel pct={p.pct} cor={ACENTO[d.id]} />
@@ -303,6 +309,8 @@ export function DesafiosProntos({ inscricoes, setInscricoes, historico, mapa, on
           </div>
         </section>
       )}
+
+      <p className="text-center text-[11px] text-zinc-500">{CREDITO_FOTOS}</p>
 
       <Modal open={!!det} onClose={() => abrir(null)} title={det ? `${det.emoji} ${det.nome}` : ""}>
         {det && (
