@@ -47,17 +47,25 @@ export function gerarPlano(p: Perfil, metas: Metas, proj: Projecao, rec: Recomen
   const semanas = duracao(proj);
   const iniciante = p.nivel === "Iniciante";
   const queima = p.objetivo === "emagrecer" || p.objetivo === "condicionamento";
-  const perdeGordura = proj.semanas > 0;
+  const perdeGordura = proj.semanas > 0 && proj.perder > 0;
+  const ganhaPeso = proj.semanas > 0 && proj.ganhar > 0;
   const forca = p.objetivo === "forca";
   const hiper = p.objetivo === "hipertrofia";
-  const pesoNa = (s: number) => (perdeGordura ? Math.max(proj.pesoMeta, p.peso - proj.ritmo * s) : p.peso);
+  const pesoNa = (s: number) =>
+    perdeGordura ? Math.max(proj.pesoMeta, p.peso - proj.ritmo * s) : ganhaPeso ? Math.min(proj.pesoMeta, p.peso + proj.ritmo * s) : p.peso;
 
   /* ---------- Metas gerais ---------- */
   const metasGerais: MetaPlano[] = [];
   if (perdeGordura) {
     metasGerais.push({
-      titulo: `Chegar a ${kg(proj.pesoMeta)} kg e ~${p.metaGordura}% de gordura`,
+      titulo: `Chegar a ${kg(proj.pesoMeta)} kg e ~${proj.gorduraMeta}% de gordura`,
       detalhe: `Perder ~${kg(proj.perder)} kg de gordura a ${kg(proj.ritmo)} kg por semana, mantendo a massa magra (${kg(proj.massaMagra)} kg).`,
+      prazo: proj.dataMeta
+    });
+  } else if (ganhaPeso) {
+    metasGerais.push({
+      titulo: `Chegar a ${kg(proj.pesoMeta)} kg (peso esperado)`,
+      detalhe: `Ganhar ~${kg(proj.ganhar)} kg a até ${kg(proj.ritmo)} kg por semana, com superávit leve para o ganho ser principalmente músculo. Se a cintura subir rápido, reduza 100 a 150 kcal.`,
       prazo: proj.dataMeta
     });
   } else {
@@ -116,7 +124,7 @@ export function gerarPlano(p: Perfil, metas: Metas, proj: Projecao, rec: Recomen
 
   const repsBase = forca ? "5 a 8" : hiper ? "8 a 12" : "10 a 15";
   const passos = (n: number) => (queima ? [`Passos: ${n} mil por dia.`] : []);
-  const pesoFim = (s: number) => (perdeGordura ? [`Peso esperado no fim da fase: ~${kg(pesoNa(s))} kg.`] : []);
+  const pesoFim = (s: number) => (perdeGordura || ganhaPeso ? [`Peso esperado no fim da fase: ~${kg(pesoNa(s))} kg.`] : []);
   const dietaBase = `${metas.kcal.toLocaleString("pt-BR")} kcal · ${metas.proteina} g de proteína · ${metas.carbo} g de carboidrato · ${metas.gordura} g de gordura.`;
 
   const modelosFase: Omit<FasePlano, "semanaIni" | "semanaFim">[] = [
@@ -185,7 +193,9 @@ export function gerarPlano(p: Perfil, metas: Metas, proj: Projecao, rec: Recomen
 
   const titulo = `${objetivoTexto[p.objetivo] ?? "Plano"} em ${semanas} semanas`;
   const resumo = perdeGordura
-    ? `De ${kg(p.peso)} kg e ~${p.gordura}% de gordura para ${kg(proj.pesoMeta)} kg e ~${p.metaGordura}%, treinando ${p.dias}x por semana (nível ${p.nivel.toLowerCase()}).`
+    ? `De ${kg(p.peso)} kg e ~${p.gordura}% de gordura para ${kg(proj.pesoMeta)} kg e ~${proj.gorduraMeta}%, treinando ${p.dias}x por semana (nível ${p.nivel.toLowerCase()}).`
+    : ganhaPeso
+    ? `De ${kg(p.peso)} kg para ${kg(proj.pesoMeta)} kg (peso esperado), treinando ${p.dias}x por semana (nível ${p.nivel.toLowerCase()}) com ${metas.kcal.toLocaleString("pt-BR")} kcal por dia.`
     : `${semanas} semanas treinando ${p.dias}x por semana (nível ${p.nivel.toLowerCase()}), com ${metas.kcal.toLocaleString("pt-BR")} kcal por dia para ${hiper ? "ganhar músculo" : "melhorar a composição corporal"}.`;
 
   return { titulo, resumo, inicio: p.data, fim: dataSemana(p.data, semanas), semanas, metas: metasGerais, fases, semana, reavaliacoes, habitos };

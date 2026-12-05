@@ -12,7 +12,9 @@ import { configPadrao, higienizar, lerArgumentos, montarSistema, rodarAgente, ty
 import { restricoesVazias } from "../lib/progresso";
 import type { Exercicio } from "../lib/types";
 import type { Perfil } from "../lib/types";
-import { calcularMetas, montarCardapio } from "../lib/nutricao";
+import { calcularMetas, montarCardapio, projetar } from "../lib/nutricao";
+import { criarAvaliacao } from "../lib/plano";
+import { recomendar } from "../lib/perfil";
 import { detectarDesvio, puxaoLiberado } from "../lib/feedback";
 
 let falhas = 0;
@@ -463,6 +465,36 @@ console.log("\n9) chamada de atenção: desvio do dia, refeição fora do plano,
     ok(/QUANDO A PESSOA QUESTIONAR: não concorde só para agradar/.test(sis), "prompt manda manter a posição quando a pessoa questiona");
     ok(/nunca elogie restrição/.test(sis), "prompt não elogia restrição quando a pessoa come pouco");
   }
+}
+
+/* ---------- 10. peso esperado: a IA ajusta avaliação e plano sem refazer ---------- */
+console.log("\n10) peso esperado e ajuste da avaliação pela IA");
+{
+  const p0 = { sexo: "M", idade: 34, peso: 76, altura: 176, gordura: 22, metaGordura: 12, objetivo: "hipertrofia", local: "academia", dias: 4, experiencia: 1, flexoes: 15, barras: 2, agachamentos: 30, prancha: 45, lesoes: [], nivel: "Intermediário", pontos: 12, data: "2026-11-20T10:00:00.000Z" } as unknown as Perfil;
+  const m0 = calcularMetas(p0);
+  const pr0 = projetar(p0, m0);
+  ok(pr0.pesoMeta < 76, "sem peso esperado a meta sai da gordura (abaixo do peso atual)", pr0.pesoMeta);
+  const app = criarApp();
+  const base = app.acoes.estado();
+  app.acoes.estado = () => ({ ...base, perfil: p0, metas: m0 });
+  const exec = criarExecutor(() => app.acoes);
+  const r = exec("atualizar_perfil", { peso_esperado: 80 });
+  const patch = app.log.find(([n]) => n === "atualizarPerfil")?.[1] as Partial<Perfil>;
+  ok(r.ok && patch?.pesoMeta === 80, "atualizar_perfil grava peso esperado de 80 kg", r);
+  ok(/Avaliação e plano atualizados/.test(r.resultado ?? "") && /80 kg/.test(r.resultado ?? ""), "resultado confirma plano refeito com 80 kg", r.resultado);
+  const p1 = { ...p0, pesoMeta: 80 } as Perfil;
+  const m1 = calcularMetas(p1);
+  const pr1 = projetar(p1, m1);
+  ok(m1.kcal > m0.kcal && m1.kcal > m1.gasto, "quer ganhar peso → superávit (sem déficit)", [m0.kcal, m1.kcal, m1.gasto]);
+  ok(pr1.pesoMeta === 80 && pr1.ganhar === 4 && pr1.semanas > 0 && pr1.ritmo <= 0.25, "projeção de ganho até 80 kg com ritmo ≤ 0,25 kg/sem", pr1);
+  const mapa = new Map(exs.map((e) => [e.id, e]));
+  const av = criarAvaliacao(p1, m1, pr1, recomendar(p1), mapa);
+  ok(av.pesoMeta === 80 && /Chegar a 80 kg/.test(JSON.stringify(av.plano.metas)) && !/Perder ~/.test(JSON.stringify(av.plano)), "plano novo mira 80 kg e não fala em perder peso", av.plano.metas[0]);
+  const pIgual = { ...p0, pesoMeta: 76 } as Perfil;
+  ok(calcularMetas(pIgual).kcal >= calcularMetas(pIgual).gasto - 10, "não quer perder peso (esperado = atual) → sem déficit");
+  ok(!exec("atualizar_perfil", { peso_esperado: 400 }).ok, "peso esperado fora da faixa é recusado");
+  const sis = montarSistema({ perfil: p1, metas: m1, avaliacao: null, pref: null, historico: [], exercicios: exs, rotinas: [] });
+  ok(/AVALIAÇÃO E PLANO SÃO EDITÁVEIS/.test(sis) && /peso esperado 80 kg/.test(sis), "prompt manda editar via ferramenta e mostra o peso esperado");
 }
 
 servidor.close();

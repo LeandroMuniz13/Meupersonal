@@ -27,6 +27,8 @@ interface Props {
   onBackup?: () => void;
   onAvaliar: () => void;
   onVerPlano: (a: AvaliacaoSalva) => void;
+  /** ajusta a avaliação atual (refaz o plano) sem refazer a avaliação */
+  onAjustarPerfil?: (patch: Partial<Perfil>) => void;
 }
 
 const rotuloObjetivo: Record<string, string> = {
@@ -76,10 +78,25 @@ export function validarBackup(d: unknown): Record<string, string> | null {
   return saida["fitbio:backup"] && Object.keys(saida).length > 1 ? saida : null;
 }
 
-export function PerfilTela({ perfil, metas, ajuste, setAjuste, avaliacao, restricoes, setRestricoes, exercicios, tema, setTema, tomPersonal = "direto", setTomPersonal, onBackup, onAvaliar, onVerPlano }: Props) {
+export function PerfilTela({ perfil, metas, ajuste, setAjuste, avaliacao, restricoes, setRestricoes, exercicios, tema, setTema, tomPersonal = "direto", setTomPersonal, onBackup, onAvaliar, onVerPlano, onAjustarPerfil }: Props) {
   const [copiaAntiga, setCopiaAntiga] = useState<string | null>(null);
   useEffect(() => setCopiaAntiga(dataCopiaAntiga()), []);
   const [novoAlimento, setNovoAlimento] = useState("");
+  const [pesoEsp, setPesoEsp] = useState("");
+  const [msgPeso, setMsgPeso] = useState("");
+  useEffect(() => setPesoEsp(perfil?.pesoMeta ? String(perfil.pesoMeta).replace(".", ",") : ""), [perfil?.pesoMeta]);
+  function salvarPesoEsperado(remover = false) {
+    if (!onAjustarPerfil) return;
+    if (remover) {
+      onAjustarPerfil({ pesoMeta: null });
+      setMsgPeso("Peso esperado removido: a meta volta a sair da meta de gordura.");
+      return;
+    }
+    const v = Number(pesoEsp.replace(",", "."));
+    if (!(v >= 35 && v <= 250)) return setMsgPeso("Informe um peso entre 35 e 250 kg.");
+    onAjustarPerfil({ pesoMeta: Math.round(v * 10) / 10 });
+    setMsgPeso("Plano atualizado com o novo peso esperado.");
+  }
   const [busca, setBusca] = useState("");
   const mapa = useMemo(() => new Map(exercicios.map((e) => [e.id, e])), [exercicios]);
   const achados = useMemo(
@@ -205,6 +222,34 @@ export function PerfilTela({ perfil, metas, ajuste, setAjuste, avaliacao, restri
               </button>
             ))}
           </div>
+        </Card>
+      )}
+
+      {perfil && onAjustarPerfil && (
+        <Card className="space-y-3 p-5">
+          <h3 className="font-black text-white">Peso esperado</h3>
+          <p className="text-xs text-zinc-400">
+            O peso que você quer atingir. Muda calorias e o plano na hora, sem refazer a avaliação. Hoje: {perfil.peso.toLocaleString("pt-BR")} kg.
+          </p>
+          <div className="flex gap-2">
+            <input
+              aria-label="Peso esperado em kg"
+              inputMode="decimal"
+              value={pesoEsp}
+              onChange={(e) => setPesoEsp(e.target.value)}
+              onKeyDown={(e) => e.key === "Enter" && salvarPesoEsperado()}
+              placeholder={`ex.: ${perfil.peso.toLocaleString("pt-BR")}`}
+              className={campo}
+            />
+            <Button onClick={() => salvarPesoEsperado()}>Salvar</Button>
+            {perfil.pesoMeta ? (
+              <Button variant="secondary" onClick={() => salvarPesoEsperado(true)}>
+                Remover
+              </Button>
+            ) : null}
+          </div>
+          {msgPeso && <p className="text-xs text-lime-300" role="status">{msgPeso}</p>}
+          <p className="text-xs text-zinc-500">Também dá para pedir ao Personal: “quero chegar a 80 kg” ou “não quero perder peso”.</p>
         </Card>
       )}
 

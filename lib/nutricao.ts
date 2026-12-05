@@ -46,6 +46,9 @@ export function calcularMetas(p: Perfil): Metas {
   const tmb = calcularTmb(p);
   const gasto = tmb * (fatorAtividade[p.dias] ?? 1.45);
   const acimaDaMeta = p.gordura > p.metaGordura;
+  const esperado = pesoEsperado(p);
+  // com peso esperado, é ele que diz se a pessoa quer perder peso
+  const querPerder = esperado ? esperado < p.peso - 0.5 : acimaDaMeta;
   const muitaGordura = p.gordura >= (p.sexo === "F" ? 36 : 28);
 
   let ajustePct = 0;
@@ -55,17 +58,22 @@ export function calcularMetas(p: Perfil): Metas {
     estrategia =
       "Menor de 18 anos: o app não aplica déficit nem superávit, só manutenção com alimentação equilibrada. Qualquer dieta para perder ou ganhar peso deve ser acompanhada por médico ou nutricionista, com um responsável.";
   } else if (p.objetivo === "emagrecer") {
-    if (acimaDaMeta) {
+    if (querPerder) {
       ajustePct = muitaGordura ? -25 : -20;
       estrategia = `Déficit de ${-ajustePct}%: perda de gordura constante preservando os músculos.`;
     } else {
-      estrategia = `Você já está na sua meta de gordura (~${p.metaGordura}%), então o app manteve as calorias em manutenção. Para seguir secando, refaça a avaliação com uma meta menor.`;
+      estrategia = esperado
+        ? `Seu peso esperado (${esperado.toLocaleString("pt-BR")} kg) não pede perder peso, então o app manteve as calorias em manutenção.`
+        : `Você já está na sua meta de gordura (~${p.metaGordura}%), então o app manteve as calorias em manutenção. Para seguir secando, peça ao Personal uma meta menor.`;
     }
   } else if (p.objetivo === "hipertrofia") {
     ajustePct = muitaGordura ? -10 : p.gordura > (p.sexo === "F" ? 28 : 20) ? 0 : 10;
+    // peso esperado manda: quer ganhar peso → superávit; não quer perder → nada de déficit
+    if (esperado && esperado > p.peso + 0.5) ajustePct = muitaGordura ? 5 : 10;
+    else if (esperado && !querPerder) ajustePct = Math.max(0, ajustePct);
     estrategia =
       ajustePct > 0
-        ? "Superávit leve de 10%: ganhar músculo com o mínimo de gordura."
+        ? `Superávit leve de ${ajustePct}%: ganhar músculo com o mínimo de gordura${esperado ? ` rumo aos ${esperado.toLocaleString("pt-BR")} kg esperados` : ""}.`
         : ajustePct < 0
           ? "Recomposição: déficit leve de 10% porque a gordura está alta; o treino constrói músculo enquanto seca."
           : "Recomposição: manutenção com proteína alta para trocar gordura por músculo (a gordura atual não pede superávit).";
@@ -111,16 +119,29 @@ export interface Marco {
 export interface Projecao {
   massaMagra: number;
   pesoMeta: number;
+  /** true quando o peso-alvo veio do "peso esperado" da pessoa */
+  esperado: boolean;
+  /** % de gordura estimado no peso-alvo (mesma massa magra) */
+  gorduraMeta: number;
   perder: number;
+  /** kg a ganhar até o peso esperado (0 se não for ganho) */
+  ganhar: number;
   ritmo: number; // kg/semana
   semanas: number;
   dataMeta: string | null;
   marcos: Marco[];
 }
 
+/** peso esperado válido escolhido pela pessoa (ou null) */
+export function pesoEsperado(p: Pick<Perfil, "pesoMeta">): number | null {
+  const v = Number(p.pesoMeta);
+  return Number.isFinite(v) && v >= 35 && v <= 250 ? Math.round(v * 10) / 10 : null;
+}
+
 export function projetar(p: Perfil, metas: Metas): Projecao {
   const massaMagra = p.peso * (1 - p.gordura / 100);
-  const pesoMeta = massaMagra / (1 - p.metaGordura / 100);
+  const esperado = pesoEsperado(p);
+  const pesoMeta = esperado ?? massaMagra / (1 - p.metaGordura / 100);
   const perder = Math.max(0, p.peso - pesoMeta);
   // Ritmo pelo déficit real (≈7.700 kcal por kg de gordura, aproximação linear), sem mínimo artificial;
   // teto de 1% do peso por semana (ou 1 kg): perder mais rápido que isso custa músculo
@@ -128,14 +149,19 @@ export function projetar(p: Perfil, metas: Metas): Projecao {
   const teto = Math.min(1, 0.01 * p.peso);
   const ritmo = deficit > 0 ? Math.round(Math.min(teto, (deficit * 7) / 7700) * 100) / 100 : 0;
   // déficit pequeno demais (< 0,1 kg/semana) não vira promessa de data
-  const semanas = perder > 0.5 && ritmo >= 0.1 ? Math.ceil(perder / ritmo) : 0;
+  // ganho de peso (peso esperado acima do atual): ritmo pelo superávit, com teto de 0,25 kg/semana
+  const ganhar = Math.max(0, pesoMeta - p.peso);
+  const superavit = metas.kcal - metas.gasto;
+  const ritmoGanho = ganhar > 0.5 && superavit > 0 ? Math.round(Math.max(0.1, Math.min(0.25, (superavit * 7) / 7700)) * 100) / 100 : 0;
+  const semanas = perder > 0.5 && ritmo >= 0.1 ? Math.ceil(perder / ritmo) : ritmoGanho ? Math.ceil(ganhar / ritmoGanho) : 0;
+  const passo = ritmoGanho ? ritmoGanho : -ritmo;
 
   const pontos = new Set([4, 8, 12, 16, 24, 36, 52].filter((s) => s < semanas));
   if (semanas) pontos.add(semanas);
   const marcos = [...pontos]
     .sort((a, b) => a - b)
     .map((s) => {
-      const peso = Math.max(pesoMeta, p.peso - ritmo * s);
+      const peso = passo >= 0 ? Math.min(pesoMeta, p.peso + passo * s) : Math.max(pesoMeta, p.peso + passo * s);
       return { semana: s, peso: Math.round(peso * 10) / 10, gordura: Math.round(((peso - massaMagra) / peso) * 1000) / 10 };
     });
 
@@ -144,8 +170,11 @@ export function projetar(p: Perfil, metas: Metas): Projecao {
   return {
     massaMagra: Math.round(massaMagra * 10) / 10,
     pesoMeta: Math.round(pesoMeta * 10) / 10,
+    esperado: !!esperado,
+    gorduraMeta: esperado ? Math.max(3, Math.round(((pesoMeta - massaMagra) / pesoMeta) * 1000) / 10) : p.metaGordura,
     perder: Math.round(perder * 10) / 10,
-    ritmo: Math.round(ritmo * 100) / 100,
+    ganhar: Math.round(ganhar * 10) / 10,
+    ritmo: ritmoGanho || Math.round(ritmo * 100) / 100,
     semanas,
     dataMeta,
     marcos

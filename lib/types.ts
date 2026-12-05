@@ -69,6 +69,8 @@ export interface Respostas {
   altura: number; // cm
   gordura: number; // % estimado pela descrição do corpo
   metaGordura: number; // % desejado
+  /** peso esperado (kg) escolhido pela pessoa; sem ele a meta de peso sai da meta de gordura */
+  pesoMeta?: number | null;
   objetivo: string;
   local: string;
   dias: number;
