@@ -245,6 +245,20 @@ export default function Home() {
     [avaliacoes]
   );
 
+  /** Ajusta a avaliação atual sem refazer: atualiza o perfil e regera o plano salvo (mesmo id e data) */
+  function ajustarAvaliacao(patch: Partial<Perfil>) {
+    if (!perfil) return;
+    const novo: Perfil = { ...perfil, ...patch };
+    setPerfil(novo);
+    const m = calcularMetas(novo);
+    const nova = criarAvaliacao(novo, m, projetar(novo, m), recomendar(novo), mapa);
+    setAvaliacoes((l) => {
+      if (!l.length) return [nova];
+      const ultima = [...l].sort((a, b) => b.perfil.data.localeCompare(a.perfil.data))[0];
+      return l.map((a) => (a.id === ultima.id ? { ...nova, id: a.id } : a));
+    });
+  }
+
   function concluirAvaliacao(p: Perfil, aplicarSkills: boolean, foto: string | null) {
     setPerfil(p);
     const m = calcularMetas(p);
@@ -387,7 +401,7 @@ export default function Home() {
       setRestricoes(r);
     },
     ajustarMetas: (a) => setAjuste(a),
-    atualizarPerfil: (patch) => setPerfil((p) => (p ? { ...p, ...patch } : p)),
+    atualizarPerfil: (patch) => ajustarAvaliacao(patch),
     definirTema: (t) => setTema(t),
     marcarPuxao: () => {
       const agora = new Date().toISOString();
@@ -614,6 +628,7 @@ export default function Home() {
             {aba === "perfil" && (
               <PerfilTela
                 perfil={perfil}
+                onAjustarPerfil={ajustarAvaliacao}
                 metas={metas}
                 ajuste={ajuste}
                 setAjuste={setAjuste}

@@ -1,7 +1,7 @@
 import type { AbaApp } from "@/components/Inicio";
 import { buscarExercicio } from "./exercises";
 import { allMuscles, muscleLabels } from "./i18n";
-import { calcularMetas, idsRefeicoes, montarCardapio, opcaoEscolhida, prefPadrao, type Metas, type PreferenciasDieta } from "./nutricao";
+import { calcularMetas, idsRefeicoes, projetar, montarCardapio, opcaoEscolhida, prefPadrao, type Metas, type PreferenciasDieta } from "./nutricao";
 import type { DiaDieta, Exercicio, MuscleKey, Perfil, Pesagem, RefeicaoPersonalizada, Rotina } from "./types";
 import { normalizar, uid } from "./utils";
 import { aplicarAjuste, type AjusteMetas, type ResumoProgresso, type Restricoes } from "./progresso";
@@ -217,9 +217,10 @@ export const FERRAMENTAS = [
   ),
   fn(
     "atualizar_perfil",
-    "Atualiza dados do perfil (peso atual, % de gordura, meta de gordura, objetivo, dias de treino por semana). As metas de calorias são recalculadas.",
+    "Ajusta a AVALIAÇÃO e o PLANO sem refazer a avaliação: peso atual, % de gordura, meta de gordura, PESO ESPERADO (peso-alvo que a pessoa quer; 0 remove), objetivo e dias de treino por semana. Calorias, meta de peso e o plano completo são refeitos na hora.",
     {
       peso: { type: "number" },
+      peso_esperado: { type: "number", description: "kg que a pessoa quer atingir (35–250). Ex.: não quer perder peso → peso atual ou mais. 0 = voltar a calcular pela meta de gordura." },
       gordura: { type: "number" },
       meta_gordura: { type: "number" },
       objetivo: { type: "string", enum: ["emagrecer", "condicionamento", "hipertrofia", "forca", "skills", "saude"] },
@@ -353,7 +354,7 @@ export function executarFerramenta(nome: string, a: Record<string, unknown>, aco
           },
           treino_em_andamento: s.sessaoAtiva,
           avaliacao_feita: !!s.perfil,
-          perfil: s.perfil ? { peso: s.perfil.peso, gordura: s.perfil.gordura, meta_gordura: s.perfil.metaGordura, objetivo: s.perfil.objetivo, dias: s.perfil.dias } : null,
+          perfil: s.perfil ? { peso: s.perfil.peso, gordura: s.perfil.gordura, meta_gordura: s.perfil.metaGordura, peso_esperado: s.perfil.pesoMeta ?? null, objetivo: s.perfil.objetivo, dias: s.perfil.dias } : null,
           progresso: s.progresso,
           restricoes: { nao_come: s.restricoes.alimentos, nao_faz: s.restricoes.exercicios.map(nomeEx), observacoes: s.restricoes.observacoes },
           ajuste_de_metas: s.ajuste,
@@ -604,9 +605,23 @@ export function executarFerramenta(nome: string, a: Record<string, unknown>, aco
       if (Number(a.meta_gordura) >= 3 && Number(a.meta_gordura) <= 45) patch.metaGordura = Number(a.meta_gordura);
       if (["emagrecer", "condicionamento", "hipertrofia", "forca", "skills", "saude"].includes(String(a.objetivo))) patch.objetivo = String(a.objetivo) as Perfil["objetivo"];
       if ([2, 3, 4, 5, 6].includes(Number(a.dias))) patch.dias = Number(a.dias);
+      if (a.peso_esperado !== undefined && a.peso_esperado !== null && a.peso_esperado !== "") {
+        const pe = Number(a.peso_esperado);
+        if (pe === 0) patch.pesoMeta = null;
+        else if (pe >= 35 && pe <= 250) patch.pesoMeta = Math.round(pe * 10) / 10;
+        else return falha("Peso esperado fora do intervalo (35–250 kg).");
+      }
       if (!Object.keys(patch).length) return falha("Nenhum campo válido para atualizar.");
       acoes.atualizarPerfil(patch);
-      return { ok: true, resultado: `Perfil atualizado: ${JSON.stringify(patch)}. Metas recalculadas.`, resumo: "Atualizei seu perfil" };
+      const novo = { ...s.perfil, ...patch } as Perfil;
+      const m = calcularMetas(novo);
+      const pr = projetar(novo, m);
+      const meta = pr.semanas ? `meta de peso ${pr.pesoMeta} kg em ~${pr.semanas} semanas` : pr.esperado ? `peso esperado ${pr.pesoMeta} kg (manutenção/recomposição)` : "sem meta de peso (recomposição)";
+      return {
+        ok: true,
+        resultado: `Avaliação e plano atualizados (sem refazer a avaliação): ${JSON.stringify(patch)}. Agora: ${m.kcal} kcal, ${m.proteina} g proteína, ${meta}. ${m.estrategia}`,
+        resumo: "Atualizei sua avaliação e o plano"
+      };
     }
     case "definir_tema": {
       const cor = normalizar(String(a.cor ?? "")) === "vermelho" ? "vermelho" : "verde";
