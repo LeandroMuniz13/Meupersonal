@@ -131,7 +131,7 @@ function PainelTreino({ sessao, setSessao, mapa, feitas, total, onOpen }: { sess
         <button onClick={() => ex && onOpen(ex.id)} className="group mt-5 flex w-full items-stretch overflow-hidden rounded-[22px] border border-zinc-800/80 bg-zinc-950/60 text-left transition hover:border-zinc-700">
           {ex && (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={ex.imagens[0]} alt="" className={cn("w-[30%] max-w-[110px] shrink-0 object-contain p-1.5", ex.ilustrado ? "bg-[#d7f1fa]" : "bg-white")} />
+            <img src={ex.imagens[0]} alt="" className={cn("w-[30%] max-w-[110px] shrink-0 object-contain p-1.5", ex.ilustrado ? "bg-zinc-900" : "bg-white")} />
           )}
           <span className="flex min-w-0 flex-1 items-center gap-2 p-3.5">
             <span className="min-w-0 flex-1">
@@ -212,7 +212,7 @@ export function SessaoAtiva({ mapa, exercicios, sessao, setSessao, historico, on
             <div className="flex items-stretch">
               {ex && (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img src={ex.imagens[0]} alt="" onClick={() => onOpen(ex.id)} className={cn("w-[26%] max-w-[96px] shrink-0 cursor-pointer object-contain p-1", ex.ilustrado ? "bg-[#d7f1fa]" : "bg-white")} />
+                <img src={ex.imagens[0]} alt="" onClick={() => onOpen(ex.id)} className={cn("w-[26%] max-w-[96px] shrink-0 cursor-pointer object-contain p-1", ex.ilustrado ? "bg-zinc-900" : "bg-white")} />
               )}
               <div className="flex min-w-0 flex-1 items-start gap-2 p-3.5">
                 <div className="min-w-0 flex-1">

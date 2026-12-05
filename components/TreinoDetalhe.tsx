@@ -135,7 +135,7 @@ export function TreinoDetalhe({ rotina, mapa, onClose, onIniciar, onOpen, acoes 
                       <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-lime-400 text-xs font-bold tabular-nums text-zinc-950">{i + 1}</span>
                       {ex?.imagens[0] ? (
                         // eslint-disable-next-line @next/next/no-img-element
-                        <img src={ex.imagens[0]} alt="" loading="lazy" className={ex.ilustrado ? "h-16 w-20 shrink-0 rounded-2xl bg-[#d7f1fa] object-contain" : "foto-ex h-16 w-20 shrink-0 rounded-2xl object-cover"} />
+                        <img src={ex.imagens[0]} alt="" loading="lazy" className={ex.ilustrado ? "h-16 w-20 shrink-0 rounded-2xl bg-zinc-900 object-contain" : "foto-ex h-16 w-20 shrink-0 rounded-2xl object-cover"} />
                       ) : (
                         <span className="h-16 w-20 shrink-0 rounded-2xl bg-zinc-800" />
                       )}

@@ -365,7 +365,7 @@ function EditorRotina({
               <div key={`${it.exId}-${idx}`} className="rounded-2xl border border-zinc-800 bg-zinc-900/60 p-3">
                 <div className="mb-2 flex items-center gap-2">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  {ex && <img src={ex.imagens[0]} alt="" className="h-9 w-10 rounded-lg bg-white object-contain" />}
+                  {ex && <img src={ex.imagens[0]} alt="" className={ex.ilustrado ? "h-9 w-10 rounded-lg bg-zinc-900 object-contain" : "h-9 w-10 rounded-lg bg-white object-contain"} />}
                   <span className="line-clamp-1 flex-1 text-sm font-semibold text-zinc-100">{ex?.nome ?? it.exId}</span>
                   <Button size="icon" variant="ghost" onClick={() => mover(idx, -1)} aria-label="Subir"><ArrowUp className="h-4 w-4" /></Button>
                   <Button size="icon" variant="ghost" onClick={() => mover(idx, 1)} aria-label="Descer"><ArrowDown className="h-4 w-4" /></Button>

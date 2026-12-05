@@ -73,7 +73,7 @@ export function Skills({ mapa, progresso, setProgresso, onOpen }: Props) {
                       </button>
                       {ex && (
                         // eslint-disable-next-line @next/next/no-img-element
-                        <img src={ex.imagens[0]} alt="" loading="lazy" onClick={() => onOpen(ex.id)} className="h-11 w-12 shrink-0 cursor-pointer rounded-lg bg-white object-contain" />
+                        <img src={ex.imagens[0]} alt="" loading="lazy" onClick={() => onOpen(ex.id)} className={ex.ilustrado ? "h-11 w-12 shrink-0 cursor-pointer rounded-lg bg-zinc-900 object-contain" : "h-11 w-12 shrink-0 cursor-pointer rounded-lg bg-white object-contain"} />
                       )}
                       <div className="min-w-0 flex-1">
                         <p className={cn("text-sm font-semibold", ok ? "text-emerald-100" : "text-zinc-100")}>

@@ -61,7 +61,7 @@ function Capa({ src, acento, className, posicao }: { src: string; acento?: strin
 function Miniatura({ src, ilustrado, pequena }: { src?: string; ilustrado?: boolean; pequena?: boolean }) {
   const [erro, setErro] = useState(false);
   return (
-    <span className={cn("grid shrink-0", pequena ? "h-10 w-10" : "h-12 w-12", " place-items-center overflow-hidden rounded-xl", ilustrado ? "bg-white" : "bg-zinc-800")} aria-hidden>
+    <span className={cn("grid shrink-0", pequena ? "h-10 w-10" : "h-12 w-12", " place-items-center overflow-hidden rounded-xl", ilustrado ? "bg-zinc-900" : "bg-zinc-800")} aria-hidden>
       {src && !erro ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img src={src} alt="" loading="lazy" onError={() => setErro(true)} className="h-full w-full object-contain" />
