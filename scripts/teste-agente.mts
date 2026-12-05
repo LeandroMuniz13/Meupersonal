@@ -497,6 +497,18 @@ console.log("\n10) peso esperado e ajuste da avaliação pela IA");
   ok(/AVALIAÇÃO E PLANO SÃO EDITÁVEIS/.test(sis) && /peso esperado 80 kg/.test(sis), "prompt manda editar via ferramenta e mostra o peso esperado");
 }
 
+/* ---------- 11. o Worker aceita todas as ferramentas do app ---------- */
+console.log("\n11) Worker conhece todas as ferramentas");
+{
+  const { readFileSync } = await import("node:fs");
+  const w = readFileSync(new URL("../worker/meu-personal-ia.js", import.meta.url), "utf8");
+  const lista = /NOMES_FERRAMENTAS = new Set\(\[([\s\S]*?)\]\)/.exec(w)?.[1] ?? "";
+  const nomes = new Set([...lista.matchAll(/"([a-z_]+)"/g)].map((m) => m[1]));
+  const faltam = FERRAMENTAS.map((f) => (f as { function: { name: string } }).function.name).filter((n) => !nomes.has(n));
+  ok(faltam.length === 0, "toda ferramenta do app está na lista do Worker (senão o chat dá erro 400)", faltam);
+  ok(FERRAMENTAS.length <= 25 && new TextEncoder().encode(JSON.stringify(FERRAMENTAS)).length <= 30000, "ferramentas dentro dos limites do Worker (25 e 30 KB)");
+}
+
 servidor.close();
 console.log(`\n${total - falhas}/${total} verificações passaram${falhas ? ` — ${falhas} FALHARAM` : ""}.`);
 process.exit(falhas ? 1 : 0);

@@ -40,7 +40,10 @@ import { criarAvaliacao } from "@/lib/plano";
 import type { PreferenciasDieta } from "@/lib/nutricao";
 import type { AvaliacaoSalva, DiaDieta, Exercicio, FotoEvolucao, MuscleKey, Perfil, Pesagem, Rotina, Sessao } from "@/lib/types";
 import { cn, fmtDuracao, uid } from "@/lib/utils";
-import { Bot, ChartLine, ChevronRight, Dumbbell, House, Loader2, Salad, Search, Sparkles, Trophy, UserRound } from "lucide-react";
+import { Bot, ChartLine, ChevronRight, Dumbbell, Flame, House, Loader2, Salad, Search, Sparkles, Trophy, UserRound } from "lucide-react";
+import { CardDesafioInicio, DesafiosProntos } from "@/components/DesafiosProntos";
+import { buscarDesafioPronto, rotinaDoDia } from "@/lib/desafios-prontos";
+import { dataLocal as dataLocalD, desafiosEmTexto, entrarNoDesafio, inscricoesValidas, progressoDesafio, type InscricaoDesafio } from "@/lib/desafios-progresso";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 const abas: { id: AbaApp; label: string; icon: typeof Search }[] = [
@@ -48,6 +51,7 @@ const abas: { id: AbaApp; label: string; icon: typeof Search }[] = [
   { id: "treinos", label: "Treinos", icon: Dumbbell },
   { id: "dieta", label: "Dieta", icon: Salad },
   { id: "progresso", label: "Progresso", icon: ChartLine },
+  { id: "desafios", label: "Desafios", icon: Flame },
   { id: "personal", label: "Personal", icon: Bot },
   { id: "perfil", label: "Perfil", icon: UserRound }
 ];
@@ -147,6 +151,28 @@ export default function Home() {
   const mapa = useMemo(() => new Map(exercicios.map((e) => [e.id, e])), [exercicios]);
   const detalhe = detalheId ? mapa.get(detalheId) ?? null : null;
   const [agendaSalva, setAgendaSalva] = useStored<AgendaSalva | null>("fitbio:agenda", null);
+  const [inscricoesBrutas, setInscricoesBrutas] = useStored<InscricaoDesafio[]>("fitbio:desafios-prontos", []);
+  const inscricoes = useMemo(() => inscricoesValidas(inscricoesBrutas), [inscricoesBrutas]);
+  const vivoDesafios = useRef(inscricoes);
+  vivoDesafios.current = inscricoes;
+  const setInscricoes = useCallback(
+    (f: (l: InscricaoDesafio[]) => InscricaoDesafio[]) => {
+      const nova = f(vivoDesafios.current);
+      vivoDesafios.current = nova;
+      setInscricoesBrutas(nova);
+    },
+    [setInscricoesBrutas]
+  );
+  const diasParado = useMemo(() => {
+    const ult = historico.reduce<string | null>((m, s) => {
+      const d = s.fim ?? s.inicio;
+      return !m || d > m ? d : m;
+    }, null);
+    if (!ult) return null;
+    return Math.max(0, Math.floor((Date.parse(dataLocalD(new Date()) + "T12:00:00") - Date.parse(dataLocalD(ult) + "T12:00:00")) / 86400000));
+  }, [historico]);
+  const hojeDesafio = hojeStr();
+  const textoDesafios = useMemo(() => desafiosEmTexto(inscricoes, historico, hojeDesafio), [inscricoes, historico, hojeDesafio]);
   const recBase = useMemo(() => (perfil ? recomendar(perfil) : null), [perfil]);
   // plano com os dias que a pessoa escolheu no calendário (ignorado se o plano mudou)
   const rec = useMemo(() => (recBase ? aplicarAgenda(recBase, agendaSalva) : null), [recBase, agendaSalva]);
@@ -402,6 +428,21 @@ export default function Home() {
     },
     ajustarMetas: (a) => setAjuste(a),
     atualizarPerfil: (patch) => ajustarAvaliacao(patch),
+    entrarDesafio: (id) => {
+      const r = entrarNoDesafio(vivoDesafios.current, id);
+      if (!r.ok) return r.motivo;
+      setInscricoes(() => r.lista);
+      return null;
+    },
+    fazerDiaDesafio: (id) => {
+      const d = buscarDesafioPronto(id);
+      const insc = vivoDesafios.current.find((i) => i.id === id && i.status === "ativo");
+      if (!d || !insc) return "A pessoa não está nesse desafio. Use entrar_desafio antes.";
+      const p = progressoDesafio(d, insc, historico);
+      if (!p.proximo) return "Esse desafio já terminou: falta só pegar a medalha na aba Desafios.";
+      iniciar(rotinaDoDia(d, p.proximo));
+      return null;
+    },
     definirTema: (t) => setTema(t),
     marcarPuxao: () => {
       const agora = new Date().toISOString();
@@ -508,6 +549,7 @@ export default function Home() {
                 progresso={progresso}
                 onReplanejar={replanejar}
                 pref={prefDieta}
+                cardDesafio={<CardDesafioInicio inscricoes={inscricoes} historico={historico} diasParado={diasParado} irParaDesafios={() => setAba("desafios")} onIniciar={iniciar} />}
                 cardHoje={
                   perfil ? (
                     <CardHoje
@@ -622,9 +664,12 @@ export default function Home() {
 
             {/* sempre montado: a IA troca de aba durante a conversa e o chat não pode ser perdido */}
             <div hidden={aba !== "personal"}>
-              <PersonalIA contexto={{ perfil, metas, avaliacao: avaliacaoAtual, pref: prefEfetiva, historico, rotinas, exercicios, progresso, restricoes, ajuste, semana: rec?.agenda.map((a) => ({ dia: a.dia, rotina: a.rotina.nome })), semanaPersonalizada: agendaPersonalizada, metaSemana: metaSemana.checkin?.meta && metaSemana.progresso ? `${metaSemana.checkin.meta.texto} (${metaSemana.progresso.atual}/${metaSemana.progresso.alvo} até agora)` : null }} acoes={acoesIA} pedido={pedidoIA} ponto={pontoIA} />
+              <PersonalIA contexto={{ perfil, metas, avaliacao: avaliacaoAtual, pref: prefEfetiva, historico, rotinas, exercicios, progresso, restricoes, ajuste, semana: rec?.agenda.map((a) => ({ dia: a.dia, rotina: a.rotina.nome })), semanaPersonalizada: agendaPersonalizada, desafios: textoDesafios, metaSemana: metaSemana.checkin?.meta && metaSemana.progresso ? `${metaSemana.checkin.meta.texto} (${metaSemana.progresso.atual}/${metaSemana.progresso.alvo} até agora)` : null }} acoes={acoesIA} pedido={pedidoIA} ponto={pontoIA} />
             </div>
 
+            {aba === "desafios" && (
+              <DesafiosProntos inscricoes={inscricoes} setInscricoes={setInscricoes} historico={historico} mapa={mapa} onIniciar={iniciar} diasParado={diasParado} />
+            )}
             {aba === "perfil" && (
               <PerfilTela
                 perfil={perfil}
@@ -651,14 +696,14 @@ export default function Home() {
             )}
           </>
         )}
-        {(aba === "inicio" || aba === "treinos" || aba === "dieta" || aba === "progresso") && (
+        {(aba === "inicio" || aba === "treinos" || aba === "dieta" || aba === "progresso" || aba === "desafios") && (
           <p className="pb-2 pt-8 text-center text-xs text-zinc-500">Desenvolvido por Leandro Muniz</p>
         )}
       </main>
 
-      <nav className="fixed bottom-0 left-0 right-0 z-40 grid grid-cols-6 border-t border-zinc-900 bg-[#09090b]/95 px-1 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl md:hidden">
+      <nav className="fixed bottom-0 left-0 right-0 z-40 grid grid-cols-7 border-t border-zinc-900 bg-[#09090b]/95 px-1 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl md:hidden">
         {abas.map((a) => (
-          <button key={a.id} onClick={() => setAba(a.id)} className={cn("flex min-w-0 flex-col items-center gap-1 pb-2.5 pt-2.5 text-[10px] font-semibold leading-tight tracking-[-0.02em] whitespace-nowrap min-[360px]:text-[11px] min-[360px]:tracking-[-0.01em] transition-colors", aba === a.id ? "text-lime-400" : "text-zinc-400")}>
+          <button key={a.id} onClick={() => setAba(a.id)} className={cn("flex min-w-0 flex-col items-center gap-1 pb-2.5 pt-2.5 text-[9px] font-semibold leading-tight tracking-[-0.03em] whitespace-nowrap min-[360px]:text-[11px] min-[360px]:tracking-[-0.01em] transition-colors", aba === a.id ? "text-lime-400" : "text-zinc-400")}>
             <a.icon className="h-[22px] w-[22px]" strokeWidth={aba === a.id ? 2.25 : 1.75} />
             {a.label}
           </button>

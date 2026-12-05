@@ -1,6 +1,7 @@
 import type { AbaApp } from "@/components/Inicio";
 import { buscarExercicio } from "./exercises";
 import { allMuscles, muscleLabels } from "./i18n";
+import { buscarDesafioPronto, DESAFIOS_PRONTOS } from "./desafios-prontos";
 import { calcularMetas, idsRefeicoes, projetar, montarCardapio, opcaoEscolhida, prefPadrao, type Metas, type PreferenciasDieta } from "./nutricao";
 import type { DiaDieta, Exercicio, MuscleKey, Perfil, Pesagem, RefeicaoPersonalizada, Rotina } from "./types";
 import { normalizar, uid } from "./utils";
@@ -57,6 +58,10 @@ export interface Acoes {
   definirTema(t: "verde" | "vermelho"): void;
   /** grava que o Personal acabou de dar uma chamada de atenção */
   marcarPuxao?(): void;
+  /** entra num desafio pronto; devolve o motivo se não deu (null = entrou) */
+  entrarDesafio?(id: string): string | null;
+  /** abre o treino do próximo dia do desafio; devolve o motivo se não deu (null = abriu) */
+  fazerDiaDesafio?(id: string): string | null;
   /** pede confirmação à pessoa para algo sensível; sem implementação = aceito */
   confirmar?(mensagem: string): boolean;
 }
@@ -69,7 +74,7 @@ export interface ResultadoFerramenta {
   resumo?: string;
 }
 
-const ABAS: AbaApp[] = ["inicio", "treinos", "dieta", "progresso", "exercicios", "personal", "perfil"];
+const ABAS: AbaApp[] = ["inicio", "treinos", "dieta", "progresso", "desafios", "exercicios", "personal", "perfil"];
 const NOME_ABA: Record<string, string> = {
   inicio: "Início",
   treinos: "Treinos",
@@ -123,7 +128,7 @@ export const FERRAMENTAS = [
   ),
   fn(
     "navegar",
-    "Abre uma aba do app. inicio=painel inicial; treinos=rotinas e treino em andamento; dieta=cardápio, refeições e água; progresso=pesos, histórico e gráficos; exercicios=biblioteca de exercícios; personal=este chat; perfil=dados da pessoa e configurações.",
+    "Abre uma aba do app. inicio=painel inicial; treinos=rotinas e treino em andamento; dieta=cardápio, refeições e água; progresso=pesos, histórico e gráficos; desafios=desafios prontos de N dias; exercicios=biblioteca de exercícios; personal=este chat; perfil=dados da pessoa e configurações.",
     { aba: { type: "string", enum: ABAS } },
     ["aba"]
   ),
@@ -226,6 +231,18 @@ export const FERRAMENTAS = [
       objetivo: { type: "string", enum: ["emagrecer", "condicionamento", "hipertrofia", "forca", "skills", "saude"] },
       dias: { type: "integer", enum: [2, 3, 4, 5, 6] }
     }
+  ),
+  fn(
+    "entrar_desafio",
+    "Inscreve a pessoa num desafio pronto da aba Desafios (programa de N dias). Use quando ela topar um desafio.",
+    { id: { type: "string", enum: DESAFIOS_PRONTOS.map((d) => d.id) } },
+    ["id"]
+  ),
+  fn(
+    "fazer_dia_desafio",
+    "Abre o treino do próximo dia de um desafio em que a pessoa já está inscrita.",
+    { id: { type: "string", enum: DESAFIOS_PRONTOS.map((d) => d.id) } },
+    ["id"]
   ),
   fn("definir_tema", "Troca a cor de destaque do app.", { cor: { type: "string", enum: ["verde", "vermelho"] } }, ["cor"])
 ];
@@ -623,6 +640,19 @@ export function executarFerramenta(nome: string, a: Record<string, unknown>, aco
         resumo: "Atualizei sua avaliação e o plano"
       };
     }
+    case "entrar_desafio":
+    case "fazer_dia_desafio": {
+      const d = buscarDesafioPronto(String(a.id ?? ""));
+      if (!d) return falha("Desafio não encontrado. Use um dos ids da lista.");
+      const fazer = nome === "fazer_dia_desafio";
+      const f = fazer ? acoes.fazerDiaDesafio : acoes.entrarDesafio;
+      if (!f) return falha("Esta versão do app não tem desafios.");
+      const erro = f.call(acoes, d.id);
+      if (erro) return falha(erro);
+      return fazer
+        ? { ok: true, resultado: `Treino do próximo dia do ${d.nome} aberto na aba Treinos.`, resumo: `Abri o treino do ${d.nome}` }
+        : { ok: true, resultado: `Pessoa inscrita no ${d.nome} (${d.dias} dias, ~${d.minutos} min/dia). O dia 1 aparece na aba Desafios e no Início.`, resumo: `Entrei no ${d.nome}` };
+    }
     case "definir_tema": {
       const cor = normalizar(String(a.cor ?? "")) === "vermelho" ? "vermelho" : "verde";
       acoes.definirTema(cor);
@@ -657,6 +687,8 @@ export function criarExecutor(obterAcoes: () => Acoes) {
       obterAcoes().salvarRotina(r);
     },
     confirmar: (m) => obterAcoes().confirmar?.(m) ?? true,
+    entrarDesafio: (id) => (obterAcoes().entrarDesafio ? obterAcoes().entrarDesafio!(id) : "Esta versão do app não tem desafios."),
+    fazerDiaDesafio: (id) => (obterAcoes().fazerDiaDesafio ? obterAcoes().fazerDiaDesafio!(id) : "Esta versão do app não tem desafios."),
     excluirRotina: (id) => {
       const ok = obterAcoes().excluirRotina(id);
       if (ok !== false) sombra.rotinas = estado().rotinas.filter((x) => x.id !== id);
