@@ -4,7 +4,7 @@ import { dicasDieta, montarCardapio, opcaoEscolhida, type Metas, type Preferenci
 import type { DiaDieta, Perfil } from "@/lib/types";
 import { fotoApp, fotoPrato } from "@/lib/fotosApp";
 import { cn } from "@/lib/utils";
-import { Beef, Check, Droplets, Flame, Info, MessageCircle, Mic, Minus, Plus, Salad, SlidersHorizontal, Sparkles } from "lucide-react";
+import { Beef, Check, Cookie, Droplets, Flame, Info, MessageCircle, Mic, Minus, Plus, Salad, SlidersHorizontal, Sparkles, Trash2 } from "lucide-react";
 import { useMemo, useState, type Dispatch, type SetStateAction } from "react";
 import { DietaQuestionario } from "./DietaQuestionario";
 import { Card, Modal } from "./ui";
@@ -153,7 +153,7 @@ export function Dieta({ perfil, metas, dia, setDia, onAvaliar, pref, setPref, on
         onCancelar={pref ? () => setEditando(false) : undefined}
         onSalvar={(p) => {
           setPref(p);
-          setDia((d) => ({ ...d, feitas: [], variantes: {}, personalizadas: {} }));
+          setDia((d) => ({ ...d, feitas: [], variantes: {}, personalizadas: {}, extras: [] }));
           setEditando(false);
         }}
       />
@@ -168,7 +168,8 @@ export function Dieta({ perfil, metas, dia, setDia, onAvaliar, pref, setPref, on
   };
   const consumidas = cardapio
     .filter((r) => dia.feitas.includes(r.id))
-    .reduce((s, r) => s + opcaoAtual(r).op.kcal, 0);
+    .reduce((s, r) => s + opcaoAtual(r).op.kcal, 0) + (dia.extras ?? []).reduce((s, x) => s + x.kcal, 0);
+  const extras = dia.extras ?? [];
   const pct = Math.min(100, (consumidas / metas.kcal) * 100);
 
   const toggleFeita = (id: string) =>
@@ -185,7 +186,7 @@ export function Dieta({ perfil, metas, dia, setDia, onAvaliar, pref, setPref, on
             {consumidas.toLocaleString("pt-BR")} <span className="text-base font-semibold text-zinc-400">/ {metas.kcal.toLocaleString("pt-BR")} kcal</span>
           </p>
           <span className="rounded-full bg-white/10 px-3 py-1 text-xs font-semibold text-zinc-200 backdrop-blur">
-            {dia.feitas.length}/{cardapio.length} refeições
+            {dia.feitas.length}/{cardapio.length} refeições{extras.length ? ` + ${extras.length} extra${extras.length > 1 ? "s" : ""}` : ""}
           </span>
         </div>
         <div className="mt-3 h-2.5 overflow-hidden rounded-full bg-white/10">
@@ -197,6 +198,39 @@ export function Dieta({ perfil, metas, dia, setDia, onAvaliar, pref, setPref, on
         <button onClick={onRegistrar} className="flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-lime-400 font-bold text-zinc-950 shadow-[0_10px_30px_-12px] shadow-lime-400/70 transition hover:bg-lime-300 active:scale-[0.99]">
           <Mic className="h-4 w-4" /> Registrar o que comi (texto, voz ou foto)
         </button>
+      )}
+
+      {extras.length > 0 && (
+        <section aria-label="Fora do cardápio" className="space-y-2">
+          <div className="flex items-baseline justify-between gap-2">
+            <h2 className="text-lg font-bold text-white">Fora do cardápio</h2>
+            <p className="text-xs text-zinc-400">já soma no total de hoje</p>
+          </div>
+          <ul className="space-y-2">
+            {extras.map((x) => (
+              <li key={x.id} className="flex items-center gap-3 rounded-[22px] border border-zinc-800/80 bg-zinc-900/70 p-3">
+                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-amber-400/15 text-amber-300" aria-hidden>
+                  <Cookie className="h-5 w-5" />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p className="text-[11px] font-semibold uppercase tracking-wide text-amber-300">{x.rotulo}</p>
+                  <p className="truncate text-sm font-semibold text-zinc-100">{x.titulo}</p>
+                  <p className="text-xs text-zinc-400 tabular-nums">
+                    {x.kcal} kcal · {x.proteina} g de proteína
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  aria-label={`Apagar ${x.rotulo}: ${x.titulo}`}
+                  onClick={() => setDia((d) => ({ ...d, extras: (d.extras ?? []).filter((e) => e.id !== x.id) }))}
+                  className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-zinc-400 transition hover:bg-zinc-800 hover:text-red-300"
+                >
+                  <Trash2 className="h-4 w-4" />
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
 
       {/* Macros */}

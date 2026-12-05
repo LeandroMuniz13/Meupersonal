@@ -92,6 +92,8 @@ function criarApp() {
     definirDieta: reg("definirDieta"),
     marcarRefeicao: reg("marcarRefeicao"),
     definirRefeicaoDia: reg("definirRefeicaoDia"),
+    registrarExtra: reg("registrarExtra"),
+    removerExtra: reg("removerExtra"),
     ajustarAgua: reg("ajustarAgua"),
     registrarPeso: reg("registrarPeso"),
     favoritar: reg("favoritar"),
@@ -300,6 +302,26 @@ console.log("\n6b) 'replaneje meu almoço' — refeição montada pela IA e nova
   ok(!grande.ok && /previstas/.test(grande.resultado), "jantar planejado muito maior que o previsto é recusado", grande.resultado);
   const comido = executarFerramenta("definir_refeicao_do_dia", { refeicao: "jantar", itens: [{ nome: "Churrasco", qtd: "400 g", kcal: 900, proteina: 90 }], feita: true }, app2.acoes);
   ok(comido.ok, "o que a pessoa JÁ comeu é registrado como foi, mesmo grande", comido.resultado);
+  // caso real (05/12): plano de 4 refeições (sem lanche da manhã) e a pessoa comeu um lanche fora do horário
+  const app3 = criarApp();
+  { const base = app3.acoes.estado(); const metas3 = calcularMetas({ sexo: "M", idade: 32, peso: 88, altura: 178, gordura: 25, objetivo: "emagrecer", dias: 3 } as unknown as Perfil); const est3 = { ...base, metas: metas3, pref: { ...base.pref!, refeicoes: 4 }, dia: { ...base.dia, extras: [{ id: "x1", rotulo: "Antes do almoço", hora: "2026-12-05T14:00:00Z", titulo: "Pizza", itens: [], kcal: 600, proteina: 25 }] } }; app3.acoes.estado = () => est3; }
+  const mr = executarFerramenta("marcar_refeicao", { refeicao: "lanche1", feita: true }, app3.acoes);
+  ok(!mr.ok && /refeicao='extra'/.test(mr.resultado), "marcar refeição que não existe orienta registrar como extra", mr.resultado);
+  const ex1 = executarFerramenta("definir_refeicao_do_dia", { refeicao: "lanche1", titulo: "Pizza de calabresa", itens: [{ nome: "Pizza", qtd: "2 fatias", kcal: 560, proteina: 24 }], feita: true }, app3.acoes);
+  const regX = app3.log.at(-1);
+  ok(ex1.ok && regX?.[0] === "registrarExtra" && (regX[1] as { kcal: number; rotulo: string }).kcal === 560 && (regX[1] as { rotulo: string }).rotulo === "Lanche da manhã", "horário fora do cardápio vira refeição extra (sem erro)", ex1.resultado);
+  ok(!app3.log.some(([n]) => n === "definirDieta" || n === "definirRefeicaoDia"), "registrar extra não mexe no cardápio");
+  ok(/600 kcal|1160|\+ 1 extra/.test(ex1.resultado) || /extra/.test(ex1.resultado), "resposta do extra traz o balanço do dia", ex1.resultado);
+  const ex2 = executarFerramenta("definir_refeicao_do_dia", { refeicao: "extra", quando: "lanche da tarde", itens: [{ nome: "Pão de queijo", qtd: "3 un", kcal: 300, proteina: 6 }], feita: true }, app3.acoes);
+  ok(ex2.ok && (app3.log.at(-1)?.[1] as { rotulo: string }).rotulo === "Lanche da tarde", "refeicao='extra' com 'quando' usa o horário dito", ex2.resultado);
+  const plan = executarFerramenta("definir_refeicao_do_dia", { refeicao: "extra", itens: [{ nome: "Iogurte", qtd: "1 pote", kcal: 100, proteina: 8 }], feita: false }, app3.acoes);
+  ok(!plan.ok, "extra não serve para planejar (feita=false é recusado)");
+  const apaga = executarFerramenta("definir_refeicao_do_dia", { refeicao: "extra", quando: "Antes do almoço", limpar: true }, app3.acoes);
+  ok(apaga.ok && app3.log.at(-1)?.[0] === "removerExtra" && app3.log.at(-1)?.[1] === "x1", "limpar com 'quando' apaga o extra certo", apaga.resultado);
+  const nada = executarFerramenta("definir_refeicao_do_dia", { refeicao: "extra", quando: "Ceia", limpar: true }, app3.acoes);
+  ok(!nada.ok, "apagar extra inexistente avisa a IA");
+  const est3v = JSON.parse(executarFerramenta("ver_estado", {}, app3.acoes).resultado);
+  ok(Array.isArray(est3v.dieta.extras_fora_do_cardapio) && est3v.dieta.extras_fora_do_cardapio.length === 1, "ver_estado mostra os extras de hoje");
   ok(/gramas de comida não são gramas de proteína/.test(montarSistema({ perfil: null, metas: null, avaliacao: null, pref: null, historico: [], rotinas: [], exercicios: [] })), "prompt explica porção x proteína e proíbe compensar numa refeição");
 }
 roteiro = [

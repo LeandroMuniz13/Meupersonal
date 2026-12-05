@@ -162,6 +162,15 @@ export interface DiaDieta {
   variantes: Record<string, number>; // opção escolhida por refeição
   /** refeição montada pela IA para hoje (o que comeu fora do plano ou um replanejamento); vira a opção 0 */
   personalizadas?: Record<string, RefeicaoPersonalizada>;
+  /** o que comeu FORA das refeições do cardápio (ex.: lanche da tarde num plano de 4 refeições); soma no dia */
+  extras?: RefeicaoExtra[];
+}
+
+export interface RefeicaoExtra extends RefeicaoPersonalizada {
+  id: string;
+  /** quando comeu, em palavras (ex.: "Lanche da tarde", "Antes do almoço") */
+  rotulo: string;
+  hora: string; // ISO
 }
 
 export interface RefeicaoPersonalizada {

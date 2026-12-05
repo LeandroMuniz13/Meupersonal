@@ -3,7 +3,7 @@ import { buscarExercicio } from "./exercises";
 import { allMuscles, muscleLabels } from "./i18n";
 import { buscarDesafioPronto, DESAFIOS_PRONTOS } from "./desafios-prontos";
 import { calcularMetas, idsRefeicoes, projetar, montarCardapio, opcaoEscolhida, prefPadrao, type Metas, type PreferenciasDieta } from "./nutricao";
-import type { DiaDieta, Exercicio, MuscleKey, Perfil, Pesagem, RefeicaoPersonalizada, Rotina } from "./types";
+import type { DiaDieta, Exercicio, MuscleKey, Perfil, Pesagem, RefeicaoExtra, RefeicaoPersonalizada, Rotina } from "./types";
 import { normalizar, uid } from "./utils";
 import { aplicarAjuste, type AjusteMetas, type ResumoProgresso, type Restricoes } from "./progresso";
 import { consumoHoje, detectarDesvio, puxaoLiberado, textoChamada, type TomPersonal } from "./feedback";
@@ -47,6 +47,10 @@ export interface Acoes {
   marcarRefeicao(id: string, feita: boolean): void;
   /** grava (ou apaga, com null) a refeição personalizada de hoje; feita marca/desmarca */
   definirRefeicaoDia(id: string, r: RefeicaoPersonalizada | null, feita?: boolean): void;
+  /** registra algo que comeu FORA das refeições do cardápio (soma no dia sem mexer no plano) */
+  registrarExtra(x: RefeicaoExtra): void;
+  /** apaga um extra de hoje pelo id */
+  removerExtra(id: string): void;
   ajustarAgua(delta: number): void;
   registrarPeso(peso: number, cintura?: number): void;
   favoritar(id: string, valor: boolean): void;
@@ -181,9 +185,10 @@ export const FERRAMENTAS = [
   ),
   fn(
     "definir_refeicao_do_dia",
-    "Monta uma refeição de HOJE que vira a opção escolhida no cardápio. Use para (a) registrar o que a pessoa comeu fora do plano (feita=true, ex.: 'comi pão com salame') e (b) replanejar/ajustar uma refeição (feita=false, ex.: 'ajuste meu almoço' para compensar proteína). Até 6 itens, quantidades caseiras curtas e kcal/proteína estimadas por item. limpar=true volta ao cardápio padrão.",
+    "Monta uma refeição de HOJE que vira a opção escolhida no cardápio. Use para (a) registrar o que a pessoa comeu fora do plano (feita=true, ex.: 'comi pão com salame') e (b) replanejar/ajustar uma refeição (feita=false, ex.: 'ajuste meu almoço' para compensar proteína). Até 6 itens, quantidades caseiras curtas e kcal/proteína estimadas por item. limpar=true volta ao cardápio padrão. COMEU ALGO EM UM HORÁRIO QUE NÃO EXISTE NO CARDÁPIO (ex.: lanche da tarde num plano de 4 refeições, beliscou antes do almoço, sobremesa extra): registre com feita=true usando refeicao='extra' (ou o nome do horário, ex.: lanche2) e 'quando' com o horário em palavras. Isso vira uma REFEIÇÃO EXTRA que soma kcal e proteína no dia SEM mudar o cardápio. NUNCA mude o número de refeições do cardápio (definir_dieta) só para registrar algo que já comeu. Para apagar um extra registrado errado: refeicao='extra', limpar=true e 'quando' com o mesmo horário (sem 'quando' apaga todos os extras de hoje).",
     {
-      refeicao: { type: "string", enum: REFEICOES },
+      refeicao: { type: "string", enum: [...REFEICOES, "extra"] },
+      quando: { type: "string", description: "só para refeição extra: o horário em palavras, ex.: 'Lanche da tarde', 'Antes do almoço'" },
       titulo: { type: "string", description: "até 40 caracteres, ex.: 'Frango com arroz e salada'" },
       itens: {
         type: "array",
@@ -332,12 +337,58 @@ function montarItens(entrada: unknown, s: EstadoApp, atuais: Rotina["itens"] = [
 
 /* ============ execução ============ */
 
+/** itens de refeição vindos da IA, já limpos */
+function itensDaIA(a: Record<string, unknown>) {
+  const brutos = Array.isArray(a.itens) ? a.itens.slice(0, 8) : [];
+  return brutos
+    .map((x) => (x && typeof x === "object" ? (x as Record<string, unknown>) : {}))
+    .map((x) => ({ nome: String(x.nome ?? "").trim().slice(0, 50), qtd: String(x.qtd ?? "").trim().slice(0, 20) || "1 porção", kcal: num(x.kcal, 0, 0, 2000), proteina: num(x.proteina, 0, 0, 200) }))
+    .filter((x) => x.nome);
+}
+
+const primeiraMaiuscula = (t: string) => (t ? t[0].toUpperCase() + t.slice(1) : t);
+
+/** registra (ou apaga) algo comido fora das refeições do cardápio */
+function refeicaoExtra(a: Record<string, unknown>, id: string | null, acoes: Acoes): ResultadoFerramenta {
+  const s = acoes.estado();
+  const quando = String(a.quando ?? "").trim().slice(0, 40) || (id ? primeiraMaiuscula(NOME_REFEICAO[id]) : "Fora do cardápio");
+  const extras = s.dia.extras ?? [];
+  if (bool(a.limpar, false)) {
+    const alvo = normalizar(String(a.quando ?? "").trim() || (id ? NOME_REFEICAO[id] : ""));
+    const apagar = extras.filter((x) => !alvo || normalizar(x.rotulo) === alvo || normalizar(x.titulo).includes(alvo));
+    if (!apagar.length) return falha(`Não há refeição extra${alvo ? ` "${quando}"` : ""} hoje. Extras de hoje: ${extras.map((x) => `${x.rotulo}: ${x.titulo}`).join("; ") || "nenhum"}.`);
+    for (const x of apagar) acoes.removerExtra(x.id);
+    return { ok: true, resultado: `Apaguei ${apagar.length === 1 ? `a refeição extra "${apagar[0].rotulo}: ${apagar[0].titulo}"` : `${apagar.length} refeições extras`} de hoje.${balancoDoDia(acoes)}`, resumo: `Apaguei extra: ${apagar.map((x) => x.rotulo).join(", ")}` };
+  }
+  if (a.feita === false) return falha("Refeição extra é só para o que a pessoa JÁ comeu. Para planejar, use uma refeição que existe no cardápio de hoje.");
+  const itens = itensDaIA(a);
+  if (!itens.length) return falha("Informe pelo menos um item com nome, qtd e kcal.");
+  const kcal = itens.reduce((t, x) => t + x.kcal, 0);
+  const proteina = itens.reduce((t, x) => t + x.proteina, 0);
+  const titulo = String(a.titulo ?? "").trim().slice(0, 60) || itens.map((x) => x.nome).slice(0, 3).join(", ");
+  const extra: RefeicaoExtra = {
+    id: `x${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`,
+    rotulo: primeiraMaiuscula(quando),
+    hora: new Date().toISOString(),
+    titulo,
+    itens: itens.map(({ nome, qtd, kcal }) => ({ nome, qtd, kcal })),
+    kcal,
+    proteina
+  };
+  acoes.registrarExtra(extra);
+  return {
+    ok: true,
+    resultado: `Registrei como REFEIÇÃO EXTRA (fora do cardápio, que continua igual): "${extra.rotulo}: ${titulo}" (${kcal} kcal, ${proteina} g de proteína). Já soma no total do dia e aparece na aba Dieta em "Fora do cardápio".${balancoDoDia(acoes)}`,
+    resumo: `Registrei extra: ${extra.rotulo}`
+  };
+}
+
 /** depois de registrar uma refeição: total do dia e, se houver desvio e estiver liberado, a chamada de atenção */
 function balancoDoDia(acoes: Acoes): string {
   const e = acoes.estado();
   const c = consumoHoje(e.dia, e.metas, e.pref);
   if (!c || !e.metas) return "";
-  let txt = ` Total registrado hoje: ~${c.kcal} kcal de ${e.metas.kcal} e ${c.proteina} g de proteína de ${e.metas.proteina} g (${c.feitas} de ${c.total} refeições).`;
+  let txt = ` Total registrado hoje: ~${c.kcal} kcal de ${e.metas.kcal} e ${c.proteina} g de proteína de ${e.metas.proteina} g (${c.feitas} de ${c.total} refeições do cardápio${c.extras ? ` + ${c.extras} ${c.extras === 1 ? "extra" : "extras"} fora do cardápio` : ""}).`;
   const d = detectarDesvio(c, e.metas, new Date().getHours(), e.progresso);
   if (d && puxaoLiberado(e.ultimoPuxao)) {
     txt += " " + textoChamada(d, e.tomPersonal ?? "direto", e.perfil);
@@ -366,6 +417,7 @@ export function executarFerramenta(nome: string, a: Record<string, unknown>, aco
               const { op, pers } = opcaoEscolhida(r, s.dia);
               return { id: r.id, nome: r.nome, feita: s.dia.feitas.includes(r.id), escolhida: op ? `${op.titulo} (${op.kcal} kcal, ${op.proteina} g prot.)` : null, personalizada: pers };
             }),
+            extras_fora_do_cardapio: (s.dia.extras ?? []).map((x) => `${x.rotulo}: ${x.titulo} (${x.kcal} kcal, ${x.proteina} g prot.)`),
             copos_agua: s.dia.agua,
             meta_agua_copos: s.metas ? Math.round(s.metas.agua / 250) : null
           },
@@ -487,19 +539,21 @@ export function executarFerramenta(nome: string, a: Record<string, unknown>, aco
       if (!id) return falha(`Refeição inválida. Use: ${REFEICOES.join(", ")}.`);
       if (s.metas) {
         const validas = montarCardapio(s.metas.kcal, s.pref ?? undefined).map((r) => r.id);
-        if (!validas.includes(id)) return falha(`O cardápio atual não tem ${NOME_REFEICAO[id]}. Refeições de hoje: ${validas.join(", ")}.`);
+        if (!validas.includes(id))
+          return falha(`O cardápio atual não tem ${NOME_REFEICAO[id]} (refeições de hoje: ${validas.join(", ")}). Se a pessoa COMEU algo nesse horário, registre como refeição extra: definir_refeicao_do_dia com refeicao='extra', quando='${NOME_REFEICAO[id]}', feita=true e os itens. Não mude o cardápio.`);
       }
       const feita = bool(a.feita);
       acoes.marcarRefeicao(id, feita);
       return { ok: true, resultado: `${NOME_REFEICAO[id]} ${feita ? "marcado como feito" : "desmarcado"}.${feita ? balancoDoDia(acoes) : ""}`, resumo: `${feita ? "Marquei" : "Desmarquei"} ${NOME_REFEICAO[id]}` };
     }
     case "definir_refeicao_do_dia": {
-      const id = idRefeicao(a.refeicao);
-      if (!id) return falha(`Refeição inválida. Use: ${REFEICOES.join(", ")}.`);
-      if (s.metas) {
-        const validas = montarCardapio(s.metas.kcal, s.pref ?? undefined).map((r) => r.id);
-        if (!validas.includes(id)) return falha(`O cardápio atual não tem ${NOME_REFEICAO[id]}. Refeições de hoje: ${validas.join(", ")}.`);
-      }
+      const pedidoExtra = normalizar(String(a.refeicao ?? "")) === "extra";
+      const id = pedidoExtra ? null : idRefeicao(a.refeicao);
+      if (!id && !pedidoExtra) return falha(`Refeição inválida. Use: ${REFEICOES.join(", ")} ou extra.`);
+      const validas = s.metas ? montarCardapio(s.metas.kcal, s.pref ?? undefined).map((r) => r.id) : REFEICOES;
+      // horário que não existe no cardápio (ou pedido explícito): vira refeição EXTRA, que soma no dia sem mexer no plano
+      if (pedidoExtra || (id && !validas.includes(id))) return refeicaoExtra(a, id, acoes);
+      if (!id) return falha("Refeição inválida.");
       if (bool(a.limpar, false)) {
         acoes.definirRefeicaoDia(id, null);
         return { ok: true, resultado: `${NOME_REFEICAO[id]} voltou ao cardápio padrão.`, resumo: `${NOME_REFEICAO[id]}: cardápio padrão` };
@@ -732,6 +786,16 @@ export function criarExecutor(obterAcoes: () => Acoes) {
       if (feita === false) feitas = feitas.filter((x) => x !== id);
       sombra.dia = { ...d, personalizadas: pers, variantes, feitas };
       obterAcoes().definirRefeicaoDia(id, r, feita);
+    },
+    registrarExtra: (x) => {
+      const d = estado().dia;
+      sombra.dia = { ...d, extras: [...(d.extras ?? []), x] };
+      obterAcoes().registrarExtra(x);
+    },
+    removerExtra: (id) => {
+      const d = estado().dia;
+      sombra.dia = { ...d, extras: (d.extras ?? []).filter((x) => x.id !== id) };
+      obterAcoes().removerExtra(id);
     },
     marcarPuxao: () => {
       sombra.ultimoPuxao = new Date().toISOString();

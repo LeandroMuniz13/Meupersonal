@@ -53,7 +53,7 @@ export const fracao = (p: number) => ({ 0.5: "½", 0.75: "¾", 1: "1", 1.25: "1�
 
 /** mensagem para o Personal com os itens que a pessoa conferiu (ele registra exatamente estes valores) */
 export function textoRegistroRevisado(refeicao: { id: string; nome: string } | undefined, prato: string, itens: ItemFoto[], obs: string): string {
-  const qual = refeicao ? `${refeicao.nome} (${refeicao.id})` : "a refeição deste horário";
+  const qual = refeicao?.id === "extra" ? `um LANCHE EXTRA, fora das refeições do cardápio (refeicao 'extra', quando 'Lanche extra das ${new Date().getHours()}h')` : refeicao ? `no ${refeicao.nome} (${refeicao.id})` : "no horário desta refeição";
   const linhas = itens.map((i) => {
     const v = valoresItem(i);
     const p = i.porcao ?? 1;
@@ -61,5 +61,5 @@ export function textoRegistroRevisado(refeicao: { id: string; nome: string } | u
     return `${i.nome} — ${i.qtd || "porção"}${p !== 1 ? ` × ${fracao(p)}` : ""}: ${valores}`;
   });
   const tot = itens.reduce((a, i) => { const v = valoresItem(i); return { k: a.k + v.kcal, p: a.p + v.proteina }; }, { k: 0, p: 0 });
-  return `REGISTRO RÁPIDO COM FOTO REVISADA: comi agora no ${qual}${prato ? ` ("${prato.slice(0, 40)}")` : ""}. Itens conferidos por mim: ${linhas.join("; ")}. Total dos itens com valor: ${tot.k} kcal e ${tot.p} g de proteína.${obs.trim() ? ` Obs.: “${obs.trim().slice(0, 300)}”.` : ""} Registre exatamente estes itens e valores como feita e me diga em 1 ou 2 frases quanto falta no dia.`;
+  return `REGISTRO RÁPIDO COM FOTO REVISADA: comi agora ${qual}${prato ? ` ("${prato.slice(0, 40)}")` : ""}. Itens conferidos por mim: ${linhas.join("; ")}. Total dos itens com valor: ${tot.k} kcal e ${tot.p} g de proteína.${obs.trim() ? ` Obs.: “${obs.trim().slice(0, 300)}”.` : ""} Registre exatamente estes itens e valores como feita e me diga em 1 ou 2 frases quanto falta no dia.`;
 }

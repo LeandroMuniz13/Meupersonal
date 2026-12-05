@@ -227,6 +227,8 @@ console.log("\n11) ferramentas do agente (criarExecutor + Acoes falsas)");
       definirDieta: reg("definirDieta"),
       marcarRefeicao: reg("marcarRefeicao"),
       definirRefeicaoDia: reg("definirRefeicaoDia"),
+    registrarExtra: reg("registrarExtra"),
+    removerExtra: reg("removerExtra"),
       ajustarAgua: reg("ajustarAgua"),
       registrarPeso: reg("registrarPeso"),
       favoritar: reg("favoritar"),

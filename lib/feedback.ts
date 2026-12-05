@@ -12,6 +12,8 @@ export interface Consumo {
   proteina: number;
   feitas: number;
   total: number;
+  /** quantas coisas comeu fora do cardápio (já somadas em kcal e proteína) */
+  extras?: number;
 }
 
 /** kcal e proteína das refeições marcadas como feitas hoje (opção escolhida ou montada pelo Personal) */
@@ -29,7 +31,12 @@ export function consumoHoje(dia: DiaDieta, metas: Metas | null, pref: Preferenci
     proteina += escolhida.proteina;
     feitas++;
   }
-  return { kcal: Math.round(kcal), proteina: Math.round(proteina), feitas, total: cardapio.length };
+  // o que comeu fora do cardápio também conta no total do dia
+  for (const x of dia.extras ?? []) {
+    kcal += x.kcal;
+    proteina += x.proteina;
+  }
+  return { kcal: Math.round(kcal), proteina: Math.round(proteina), feitas, total: cardapio.length, extras: (dia.extras ?? []).length };
 }
 
 export interface Desvio {
