@@ -52,8 +52,7 @@ const abas: { id: AbaApp; label: string; icon: typeof Search }[] = [
   { id: "dieta", label: "Dieta", icon: Salad },
   { id: "progresso", label: "Progresso", icon: ChartLine },
   { id: "desafios", label: "Desafios", icon: Flame },
-  { id: "personal", label: "Personal", icon: Bot },
-  { id: "perfil", label: "Perfil", icon: UserRound }
+  { id: "personal", label: "Personal", icon: Bot }
 ];
 
 const hojeStr = () => new Date().toLocaleDateString("sv-SE"); // AAAA-MM-DD no fuso local
@@ -493,16 +492,32 @@ export default function Home() {
               </button>
             ))}
           </nav>
-          <button
-            onClick={() => (perfil ? setAba("perfil") : setAvaliacaoAberta(true))}
-            className={cn(
-              "ml-auto flex min-w-0 shrink items-center gap-1.5 whitespace-nowrap rounded-2xl border px-2.5 py-2 text-xs font-semibold transition min-[360px]:gap-2 min-[360px]:px-3",
-              perfil ? "border-zinc-800 text-zinc-300 hover:border-zinc-600 md:max-lg:hidden" : "border-lime-400/50 bg-lime-400/10 text-lime-200"
+          <div className="ml-auto flex shrink-0 items-center gap-2">
+            {!perfil && (
+              <button
+                onClick={() => setAvaliacaoAberta(true)}
+                className="flex items-center gap-1.5 whitespace-nowrap rounded-2xl border border-lime-400/50 bg-lime-400/10 px-2.5 py-2 text-xs font-semibold text-lime-200 min-[360px]:px-3"
+              >
+                <Sparkles className="h-4 w-4" />
+                <span className="min-[360px]:hidden">Avaliar</span>
+                <span className="hidden min-[360px]:inline">Fazer avaliação</span>
+              </button>
             )}
-          >
-            {perfil ? <UserRound className="h-4 w-4 text-lime-400" /> : <Sparkles className="h-4 w-4" />}
-            <span className="truncate">{perfil ? perfil.nivel : <><span className="min-[360px]:hidden">Avaliar</span><span className="hidden min-[360px]:inline">Fazer avaliação</span></>}</span>
-          </button>
+            <button
+              onClick={() => setAba("perfil")}
+              aria-label={perfil ? `Perfil (nível ${perfil.nivel})` : "Perfil"}
+              aria-current={aba === "perfil" ? "page" : undefined}
+              className={cn(
+                "flex items-center gap-2 rounded-full border p-1 transition lg:pr-3",
+                aba === "perfil" ? "border-lime-400 bg-lime-400/10" : "border-zinc-800 hover:border-zinc-600"
+              )}
+            >
+              <span className={cn("grid h-8 w-8 place-items-center rounded-full", aba === "perfil" ? "bg-lime-400 text-zinc-950" : "bg-zinc-800 text-lime-400")}>
+                <UserRound className="h-[18px] w-[18px]" />
+              </span>
+              {perfil && <span className="hidden text-xs font-semibold text-zinc-300 lg:inline">{perfil.nivel}</span>}
+            </button>
+          </div>
         </div>
       </header>
 
@@ -701,9 +716,9 @@ export default function Home() {
         )}
       </main>
 
-      <nav className="fixed bottom-0 left-0 right-0 z-40 grid grid-cols-7 border-t border-zinc-900 bg-[#09090b]/95 px-1 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl md:hidden">
+      <nav className="fixed bottom-0 left-0 right-0 z-40 grid grid-cols-6 border-t border-zinc-900 bg-[#09090b]/95 px-1 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl md:hidden">
         {abas.map((a) => (
-          <button key={a.id} onClick={() => setAba(a.id)} className={cn("flex min-w-0 flex-col items-center gap-1 pb-2.5 pt-2.5 text-[9px] font-semibold leading-tight tracking-[-0.03em] whitespace-nowrap min-[360px]:text-[11px] min-[360px]:tracking-[-0.01em] transition-colors", aba === a.id ? "text-lime-400" : "text-zinc-400")}>
+          <button key={a.id} onClick={() => setAba(a.id)} className={cn("flex min-w-0 flex-col items-center gap-1 pb-2.5 pt-2.5 text-[10px] font-semibold leading-tight tracking-[-0.02em] whitespace-nowrap min-[360px]:text-[11px] min-[360px]:tracking-[-0.01em] transition-colors", aba === a.id ? "text-lime-400" : "text-zinc-400")}>
             <a.icon className="h-[22px] w-[22px]" strokeWidth={aba === a.id ? 2.25 : 1.75} />
             {a.label}
           </button>

@@ -8,8 +8,8 @@
 import { DESAFIOS_PRONTOS, buscarDesafioPronto, rotinaDoDia, type CategoriaDesafio, type DesafioPronto } from "@/lib/desafios-prontos";
 import { dataLocal, entrarNoDesafio, progressoDesafio, type InscricaoDesafio } from "@/lib/desafios-progresso";
 import type { Exercicio, Rotina, Sessao } from "@/lib/types";
-import { cn } from "@/lib/utils";
-import { Check, Clock, Flame, Home, Medal, Play, Trophy, X } from "lucide-react";
+import { BASE_PATH, cn } from "@/lib/utils";
+import { Check, Clock, Dumbbell, Flame, Gauge, Home, Medal, Play, Trophy, X } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Button, Card, Modal } from "./ui";
 
@@ -23,6 +23,63 @@ const CATEGORIAS: { id: CategoriaDesafio | "todos"; label: string }[] = [
   { id: "forca", label: "Força" },
   { id: "cardio", label: "Cardio" }
 ];
+
+/** cor de destaque de cada desafio (mesma das capas) */
+export const ACENTO: Record<string, string> = {
+  "seca-barriga-20": "#f59e0b",
+  "braco-de-aco-21": "#38bdf8",
+  "gluteo-perna-28": "#fb7185",
+  "prancha-30": "#fb923c",
+  "flexao-do-zero-30": "#a78bfa",
+  "cardio-casa-14": "#facc15",
+  "volta-ao-jogo-7": "#34d399",
+  "agachamento-100-21": "#22d3ee"
+};
+export const capaDe = (id: string) => `${BASE_PATH}/desafios/${id}.webp`;
+
+/** imagem de capa; se não carregar, fica um degradê na cor do desafio */
+function Capa({ src, acento, className }: { src: string; acento?: string; className?: string }) {
+  const [erro, setErro] = useState(false);
+  const fundo = { background: `radial-gradient(120% 90% at 85% 20%, ${acento ?? "#a3e635"}55, transparent 60%), linear-gradient(135deg, #18181b, #09090b)` };
+  return (
+    <span className={cn("block overflow-hidden bg-zinc-900", className)} style={fundo} aria-hidden>
+      {!erro && (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={src} alt="" loading="lazy" decoding="async" onError={() => setErro(true)} className="h-full w-full object-cover [filter:brightness(1.3)_saturate(1.25)]" />
+      )}
+    </span>
+  );
+}
+
+/** miniatura do exercício (ilustração da biblioteca) */
+function Miniatura({ src, ilustrado, pequena }: { src?: string; ilustrado?: boolean; pequena?: boolean }) {
+  const [erro, setErro] = useState(false);
+  return (
+    <span className={cn("grid shrink-0", pequena ? "h-10 w-10" : "h-12 w-12", " place-items-center overflow-hidden rounded-xl", ilustrado ? "bg-white" : "bg-zinc-800")} aria-hidden>
+      {src && !erro ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={src} alt="" loading="lazy" onError={() => setErro(true)} className="h-full w-full object-contain" />
+      ) : (
+        <Dumbbell className="h-5 w-5 text-zinc-500" />
+      )}
+    </span>
+  );
+}
+
+/** anel de progresso */
+function Anel({ pct, cor }: { pct: number; cor?: string }) {
+  const r = 22;
+  const c = 2 * Math.PI * r;
+  return (
+    <span className="relative grid h-14 w-14 shrink-0 place-items-center" aria-hidden>
+      <svg viewBox="0 0 56 56" className="absolute inset-0 -rotate-90">
+        <circle cx="28" cy="28" r={r} fill="rgba(9,9,11,.6)" stroke="rgba(255,255,255,.12)" strokeWidth="5" />
+        <circle cx="28" cy="28" r={r} fill="none" stroke={cor ?? "#a3e635"} strokeWidth="5" strokeLinecap="round" strokeDasharray={c} strokeDashoffset={c * (1 - pct / 100)} />
+      </svg>
+      <span className="relative text-xs font-black tabular-nums text-white">{pct}%</span>
+    </span>
+  );
+}
 
 const LOCAL: Record<DesafioPronto["local"], string> = { casa: "Em casa", academia: "Academia", qualquer: "Casa ou academia" };
 
@@ -84,22 +141,39 @@ export function DesafiosProntos({ inscricoes, setInscricoes, historico, mapa, on
     onIniciar(rotinaDoDia(d, dia));
   }
 
+  const destaque = diasParado !== null && diasParado !== undefined && diasParado >= 4 && ativos.length === 0;
+
   return (
-    <div className="mx-auto max-w-4xl space-y-6">
-      <header className="space-y-1">
-        <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-lime-400">Desafios</p>
-        <h1 className="font-display text-2xl font-black text-white">Um gás pra voltar com tudo</h1>
-        <p className="text-sm text-zinc-400">Programas curtos, um treino por dia. Cada dia feito conta XP e sequência.</p>
+    <div className="mx-auto max-w-4xl space-y-7">
+      {/* Topo com imagem */}
+      <header className="relative overflow-hidden rounded-[28px] border border-zinc-800/80 bg-zinc-900">
+        <Capa src={`${BASE_PATH}/desafios/hero.webp`} acento="#a3e635" className="absolute inset-0 h-full w-full" />
+        <div className="absolute inset-0 bg-gradient-to-t from-[#09090b] via-[#09090b]/70 to-[#09090b]/10" aria-hidden />
+        <div className="relative flex min-h-[220px] flex-col justify-end gap-2 p-5 sm:min-h-[260px] sm:p-7">
+          <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-lime-400">Desafios</p>
+          <h1 className="max-w-md font-display text-[26px] font-black leading-tight text-white sm:text-3xl">Um gás pra voltar com tudo</h1>
+          <p className="max-w-md text-sm text-zinc-300">Programas curtos, um treino por dia. Cada dia feito conta XP e sequência.</p>
+          <div className="mt-1 flex flex-wrap gap-2 text-[11px] font-bold text-zinc-200">
+            <span className="rounded-full bg-white/10 px-3 py-1 backdrop-blur">{DESAFIOS_PRONTOS.length} desafios</span>
+            <span className="rounded-full bg-white/10 px-3 py-1 backdrop-blur">7 a 30 dias</span>
+            <span className="rounded-full bg-white/10 px-3 py-1 backdrop-blur">Casa ou academia</span>
+          </div>
+        </div>
       </header>
 
-      {diasParado !== null && diasParado !== undefined && diasParado >= 4 && ativos.length === 0 && (
-        <Card className="flex items-center gap-3 border-lime-400/30 bg-lime-400/10 p-4">
-          <Flame className="h-6 w-6 shrink-0 text-lime-400" />
-          <p className="flex-1 text-sm text-zinc-200">
-            {diasParado >= 30 ? "Faz tempo que você não treina." : `${diasParado} dias sem treinar.`} Comece leve: o <b>Volta ao Jogo</b> tem 7 dias de 15 a 20 minutos.
-          </p>
-          <Button size="sm" onClick={() => abrir("volta-ao-jogo-7")}>Ver o Volta ao Jogo</Button>
-        </Card>
+      {destaque && (
+        <button type="button" onClick={() => abrir("volta-ao-jogo-7")} className="group relative flex w-full items-center gap-4 overflow-hidden rounded-[24px] border border-lime-400/30 bg-lime-400/10 p-3 text-left">
+          <Capa src={capaDe("volta-ao-jogo-7")} acento={ACENTO["volta-ao-jogo-7"]} className="h-20 w-28 shrink-0 rounded-2xl" />
+          <span className="min-w-0 flex-1">
+            <span className="block text-[11px] font-bold uppercase tracking-[0.12em] text-lime-300">
+              {diasParado! >= 30 ? "Faz tempo que você não treina" : `${diasParado} dias sem treinar`}
+            </span>
+            <span className="block font-black text-white">Comece pelo Volta ao Jogo</span>
+            <span className="block text-xs text-zinc-300">7 dias leves, de 15 a 20 minutos.</span>
+          </span>
+          <span className="sr-only">Ver o Volta ao Jogo</span>
+          <Play className="mr-2 h-5 w-5 shrink-0 text-lime-300 transition group-hover:translate-x-0.5" aria-hidden />
+        </button>
       )}
 
       {aviso && !det && (
@@ -111,47 +185,52 @@ export function DesafiosProntos({ inscricoes, setInscricoes, historico, mapa, on
       {/* Meus desafios */}
       {ativos.length > 0 && (
         <section className="space-y-3" aria-label="Meus desafios">
-          <h2 className="font-black text-white">Meus desafios</h2>
+          <h2 className="font-display text-lg font-black text-white">Meus desafios</h2>
           {ativos.map(({ d, p }) => (
-            <Card key={d.id} className="space-y-3 p-4">
-              <div className="flex items-start gap-3">
-                <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-zinc-950 text-2xl" aria-hidden>{d.emoji}</span>
-                <div className="min-w-0 flex-1">
-                  <button onClick={() => abrir(d.id)} className="text-left font-black text-white hover:text-lime-300">{d.nome}</button>
-                  <p className="text-xs text-zinc-400">
-                    {p.feitos}/{d.dias} dias{p.sequencia > 1 ? ` · 🔥 ${p.sequencia} seguidos` : ""}
-                    {p.atraso ? ` · ${p.atraso} ${p.atraso === 1 ? "dia" : "dias"} de atraso` : ""}
-                  </p>
+            <article key={d.id} className="overflow-hidden rounded-[24px] border border-zinc-800/80 bg-zinc-900/80">
+              <button type="button" onClick={() => abrir(d.id)} className="relative block h-32 w-full text-left sm:h-36" aria-label={`Ver o ${d.nome}`}>
+                <Capa src={capaDe(d.id)} acento={ACENTO[d.id]} className="absolute inset-0 h-full w-full" />
+                <span className="absolute inset-0 bg-gradient-to-r from-[#09090b]/95 via-[#09090b]/60 to-transparent" aria-hidden />
+                <span className="relative flex h-full items-center gap-4 p-4">
+                  <Anel pct={p.pct} cor={ACENTO[d.id]} />
+                  <span className="min-w-0">
+                    <span className="block font-display text-lg font-black leading-tight text-white">{d.nome}</span>
+                    <span className="mt-0.5 block text-xs text-zinc-300">
+                      {p.feitos}/{d.dias} dias{p.sequencia > 1 ? ` · 🔥 ${p.sequencia} seguidos` : ""}
+                      {p.atraso ? ` · ${p.atraso} ${p.atraso === 1 ? "dia" : "dias"} de atraso` : ""}
+                    </span>
+                  </span>
+                </span>
+              </button>
+              <div className="space-y-3 p-4 pt-3">
+                <div className="h-1.5 overflow-hidden rounded-full bg-zinc-800" role="progressbar" aria-valuenow={p.pct} aria-valuemin={0} aria-valuemax={100} aria-label={`Progresso do ${d.nome}`}>
+                  <div className="h-full rounded-full bg-lime-400 transition-all" style={{ width: `${p.pct}%` }} />
                 </div>
-                <span className="text-lg font-black tabular-nums text-lime-400">{p.pct}%</span>
-              </div>
-              <div className="h-2 overflow-hidden rounded-full bg-zinc-800" role="progressbar" aria-valuenow={p.pct} aria-valuemin={0} aria-valuemax={100} aria-label={`Progresso do ${d.nome}`}>
-                <div className="h-full rounded-full bg-lime-400 transition-all" style={{ width: `${p.pct}%` }} />
-              </div>
-              {p.proximo ? (
-                p.fezHoje ? (
-                  <div className="flex flex-wrap items-center gap-2">
-                    <p className="flex-1 text-sm text-emerald-300"><Check className="mr-1 inline h-4 w-4" />Dia de hoje feito. Volte amanhã para o dia {p.proximo}.</p>
-                    {p.adiantado < 1 && <Button size="sm" variant="ghost" onClick={() => fazerDia(d, p.proximo!)}>Adiantar dia {p.proximo}</Button>}
-                  </div>
+                {p.proximo ? (
+                  p.fezHoje ? (
+                    <div className="flex flex-wrap items-center gap-2">
+                      <p className="flex-1 text-sm text-emerald-300"><Check className="mr-1 inline h-4 w-4" />Dia de hoje feito. Volte amanhã para o dia {p.proximo}.</p>
+                      {p.adiantado < 1 && <Button size="sm" variant="ghost" onClick={() => fazerDia(d, p.proximo!)}>Adiantar dia {p.proximo}</Button>}
+                    </div>
+                  ) : (
+                    <Button className="w-full" onClick={() => fazerDia(d, p.proximo!)}>
+                      <Play className="h-4 w-4" /> Fazer o dia {p.proximo}: {d.diasLista[p.proximo - 1]?.titulo}
+                    </Button>
+                  )
                 ) : (
-                  <Button className="w-full" onClick={() => fazerDia(d, p.proximo!)}>
-                    <Play className="h-4 w-4" /> Fazer o dia {p.proximo}: {d.diasLista[p.proximo - 1]?.titulo}
+                  <Button className="w-full" variant="success" onClick={() => concluir(d.id)}>
+                    <Trophy className="h-4 w-4" /> Pegar minha medalha
                   </Button>
-                )
-              ) : (
-                <Button className="w-full" variant="success" onClick={() => concluir(d.id)}>
-                  <Trophy className="h-4 w-4" /> Pegar minha medalha
-                </Button>
-              )}
-            </Card>
+                )}
+              </div>
+            </article>
           ))}
         </section>
       )}
 
       {/* Catálogo */}
       <section className="space-y-3" aria-label="Escolha um desafio">
-        <h2 className="font-black text-white">{ativos.length ? "Mais desafios" : "Escolha um desafio"}</h2>
+        <h2 className="font-display text-lg font-black text-white">{ativos.length ? "Mais desafios" : "Escolha um desafio"}</h2>
         <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1" role="group" aria-label="Filtrar por categoria">
           {CATEGORIAS.filter((c) => c.id === "todos" || DESAFIOS_PRONTOS.some((d) => d.categoria === c.id)).map((c) => (
             <button
@@ -159,31 +238,43 @@ export function DesafiosProntos({ inscricoes, setInscricoes, historico, mapa, on
               type="button"
               aria-pressed={cat === c.id}
               onClick={() => setCat(c.id)}
-              className={cn("shrink-0 rounded-full border px-3 py-1.5 text-xs font-bold transition", cat === c.id ? "border-lime-400 bg-lime-400 text-zinc-950" : "border-zinc-800 bg-zinc-900 text-zinc-300 hover:border-zinc-700")}
+              className={cn("shrink-0 rounded-full border px-3.5 py-1.5 text-xs font-bold transition", cat === c.id ? "border-lime-400 bg-lime-400 text-zinc-950" : "border-zinc-800 bg-zinc-900 text-zinc-300 hover:border-zinc-700")}
             >
               {c.label}
             </button>
           ))}
         </div>
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid gap-4 sm:grid-cols-2">
           {lista.map((d) => {
             const ativo = ativos.some((a) => a.d.id === d.id);
             const medalhas = concluidos.filter((c) => c.id === d.id).length;
             return (
-              <button key={d.id} type="button" onClick={() => abrir(d.id)} className="group flex gap-3 rounded-[22px] border border-zinc-800/80 bg-zinc-900/70 p-4 text-left transition hover:border-zinc-700">
-                <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-zinc-950 text-2xl" aria-hidden>{d.emoji}</span>
-                <span className="min-w-0 flex-1 space-y-1">
-                  <span className="flex flex-wrap items-center gap-1.5">
-                    <span className="font-black text-white group-hover:text-lime-300">{d.nome}</span>
-                    {ativo && <span className="rounded-full bg-lime-400/15 px-2 py-0.5 text-[10px] font-bold uppercase text-lime-300">Ativo</span>}
-                    {medalhas > 0 && <span className="rounded-full bg-amber-400/15 px-2 py-0.5 text-[10px] font-bold uppercase text-amber-300">🏅 {medalhas > 1 ? `${medalhas}x` : "feito"}</span>}
+              <button key={d.id} type="button" onClick={() => abrir(d.id)} className="group overflow-hidden rounded-[24px] border border-zinc-800/80 bg-zinc-900/80 text-left transition hover:-translate-y-0.5 hover:border-zinc-700">
+                <span className="relative block aspect-[16/9] w-full overflow-hidden">
+                  <Capa src={capaDe(d.id)} acento={ACENTO[d.id]} className="absolute inset-0 h-full w-full transition duration-500 group-hover:scale-[1.03]" />
+                  <span className="absolute inset-0 bg-gradient-to-t from-[#09090b] via-[#09090b]/30 to-transparent" aria-hidden />
+                  <span className="absolute left-3 top-3 flex gap-1.5">
+                    <span className="rounded-full bg-black/50 px-2.5 py-1 text-[11px] font-bold text-white backdrop-blur">{d.dias} dias</span>
+                    {ativo && <span className="rounded-full bg-lime-400 px-2.5 py-1 text-[11px] font-black uppercase text-zinc-950">Ativo</span>}
+                    {medalhas > 0 && <span className="rounded-full bg-amber-400 px-2.5 py-1 text-[11px] font-black text-zinc-950">🏅 {medalhas > 1 ? `${medalhas}x` : "Feito"}</span>}
                   </span>
-                  <span className="block text-xs text-zinc-400">{d.resumo}</span>
-                  <span className="flex flex-wrap gap-x-3 gap-y-1 text-[11px] font-semibold text-zinc-500">
-                    <span>{d.dias} dias</span>
-                    <span><Clock className="mr-0.5 inline h-3 w-3" />{d.minutosMin}–{d.minutosMax} min/dia</span>
-                    <span>{d.nivel}</span>
-                    <span><Home className="mr-0.5 inline h-3 w-3" />{LOCAL[d.local]}</span>
+                  <span className="absolute bottom-3 left-4 right-4 flex items-end gap-2">
+                    <span className="text-2xl drop-shadow" aria-hidden>{d.emoji}</span>
+                    <span className="font-display text-lg font-black leading-tight text-white drop-shadow group-hover:text-lime-300">{d.nome}</span>
+                  </span>
+                </span>
+                <span className="block space-y-2 p-4 pt-3">
+                  <span className="block text-sm text-zinc-400">{d.resumo}</span>
+                  <span className="flex items-center gap-1.5" aria-hidden>
+                    {[...new Set(d.diasLista.flatMap((x) => x.itens.map((i) => i.exId)))].slice(0, 4).map((exId) => {
+                      const ex = mapa.get(exId);
+                      return ex?.imagens?.[0] ? <Miniatura key={exId} src={ex.imagens[0]} ilustrado={ex.ilustrado} pequena /> : null;
+                    })}
+                  </span>
+                  <span className="flex flex-wrap gap-1.5 text-[11px] font-semibold text-zinc-300">
+                    <span className="inline-flex items-center gap-1 rounded-full bg-zinc-800/80 px-2.5 py-1"><Clock className="h-3 w-3" />{d.minutosMin}–{d.minutosMax} min/dia</span>
+                    <span className="inline-flex items-center gap-1 rounded-full bg-zinc-800/80 px-2.5 py-1"><Gauge className="h-3 w-3" />{d.nivel}</span>
+                    <span className="inline-flex items-center gap-1 rounded-full bg-zinc-800/80 px-2.5 py-1"><Home className="h-3 w-3" />{LOCAL[d.local]}</span>
                   </span>
                 </span>
               </button>
@@ -193,24 +284,33 @@ export function DesafiosProntos({ inscricoes, setInscricoes, historico, mapa, on
       </section>
 
       {concluidos.length > 0 && (
-        <section className="space-y-2" aria-label="Medalhas">
-          <h2 className="font-black text-white">Medalhas</h2>
-          <div className="flex flex-wrap gap-2">
+        <section className="space-y-3" aria-label="Medalhas">
+          <h2 className="font-display text-lg font-black text-white">Medalhas</h2>
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             {concluidos.map((c) => {
               const d = buscarDesafioPronto(c.id)!;
               return (
-                <span key={c.id + c.inicio} className="inline-flex items-center gap-1.5 rounded-full border border-amber-400/30 bg-amber-400/10 px-3 py-1.5 text-xs font-bold text-amber-200">
-                  <Medal className="h-3.5 w-3.5" /> {d.nome}{c.fim ? ` · ${c.fim.slice(8, 10)}/${c.fim.slice(5, 7)}` : ""}
-                </span>
+                <div key={c.id + c.inicio} className="flex flex-col items-center gap-2 rounded-[20px] border border-amber-400/25 bg-amber-400/5 p-3 text-center">
+                  <span className="relative">
+                    <Capa src={capaDe(d.id)} acento={ACENTO[d.id]} className="h-16 w-16 rounded-full ring-2 ring-amber-400/70" />
+                    <Medal className="absolute -bottom-1 -right-1 h-6 w-6 rounded-full bg-amber-400 p-1 text-zinc-950" aria-hidden />
+                  </span>
+                  <span className="text-xs font-bold text-amber-100">{d.nome}</span>
+                  {c.fim && <span className="text-[11px] text-zinc-400">{c.fim.slice(8, 10)}/{c.fim.slice(5, 7)}</span>}
+                </div>
               );
             })}
           </div>
         </section>
       )}
 
-      <Modal open={!!det} onClose={() => abrir(null)} title={det ? `${det.emoji} ${det.nome}` : ""} wide>
+      <Modal open={!!det} onClose={() => abrir(null)} title={det ? `${det.emoji} ${det.nome}` : ""}>
         {det && (
           <div className="space-y-4 p-4 sm:p-5">
+            <div className="relative aspect-[16/7] overflow-hidden rounded-[20px]">
+              <Capa src={capaDe(det.id)} acento={ACENTO[det.id]} className="absolute inset-0 h-full w-full" />
+              <span className="absolute inset-0 bg-gradient-to-t from-[#0c0c0f] via-transparent to-transparent" aria-hidden />
+            </div>
             <p className="text-sm text-zinc-300">{det.promessa}</p>
             <div className="flex flex-wrap gap-2 text-xs font-semibold text-zinc-300">
               <span className="rounded-full bg-zinc-800 px-3 py-1">{det.dias} dias</span>
@@ -219,19 +319,28 @@ export function DesafiosProntos({ inscricoes, setInscricoes, historico, mapa, on
               <span className="rounded-full bg-zinc-800 px-3 py-1">{LOCAL[det.local]}</span>
             </div>
             {det.aviso && <p className="rounded-2xl border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-200">{det.aviso}</p>}
-            {detAtivo ? null : (
+            {(() => {
+              const n = detAtivo ? detAtivo.p.proximo : 1;
+              const dia = n ? det.diasLista[n - 1] : null;
+              if (!dia) return null;
+              return (
               <div className="space-y-2 rounded-2xl bg-zinc-950 p-3">
-                <p className="text-xs font-bold uppercase tracking-wide text-zinc-400">Dia 1: {det.diasLista[0]?.titulo}</p>
-                <ul className="space-y-1 text-sm text-zinc-200">
-                  {det.diasLista[0]?.itens.map((it, k) => (
-                    <li key={k} className="flex justify-between gap-3">
-                      <span className="min-w-0 truncate">{mapa.get(it.exId)?.nome ?? it.exId}</span>
-                      <span className="shrink-0 tabular-nums text-zinc-400">{it.series}× {it.reps}</span>
-                    </li>
-                  ))}
+                <p className="text-xs font-bold uppercase tracking-wide text-zinc-400">Dia {n}: {dia.titulo}</p>
+                <ul className="space-y-2 text-sm text-zinc-200">
+                  {dia.itens.map((it, k) => {
+                    const ex = mapa.get(it.exId);
+                    return (
+                      <li key={k} className="flex items-center gap-3">
+                        <Miniatura src={ex?.imagens?.[0]} ilustrado={ex?.ilustrado} />
+                        <span className="min-w-0 flex-1 truncate">{ex?.nome ?? it.exId}</span>
+                        <span className="shrink-0 tabular-nums text-zinc-400">{it.series}× {it.reps}</span>
+                      </li>
+                    );
+                  })}
                 </ul>
               </div>
-            )}
+              );
+            })()}
             <div>
               <p className="mb-2 text-xs font-bold uppercase tracking-wide text-zinc-400">Os {det.dias} dias</p>
               <ol className="grid grid-cols-1 gap-1.5 sm:grid-cols-2" aria-label="Dias do desafio">
@@ -338,7 +447,7 @@ export function CardDesafioInicio({ inscricoes, historico, diasParado, irParaDes
     const { d, p } = ativo;
     return (
       <Card className="flex items-center gap-3 p-4">
-        <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-zinc-950 text-xl" aria-hidden>{d.emoji}</span>
+        <Capa src={capaDe(d.id)} acento={ACENTO[d.id]} className="h-14 w-20 shrink-0 rounded-2xl" />
         <div className="min-w-0 flex-1">
           <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-lime-400">Desafio de hoje</p>
           <p className="truncate text-sm font-black text-white">{d.nome} · Dia {p.proximo}</p>
