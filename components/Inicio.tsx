@@ -12,7 +12,7 @@ import { ArrowRight, BarChart3, ChevronRight, Camera, ChartLine, Clock, Droplets
 import { useMemo, type ReactNode } from "react";
 import { Carrossel, Foto, MetaChip, PhotoHero, PhotoRowCard, PhotoTile, PlayIcon, RoundAction, SectionHeader } from "./premium";
 
-export type AbaApp = "inicio" | "treinos" | "dieta" | "progresso" | "exercicios" | "personal" | "perfil";
+export type AbaApp = "inicio" | "treinos" | "dieta" | "progresso" | "desafios" | "exercicios" | "personal" | "perfil";
 
 interface Props {
   perfil: Perfil | null;
@@ -38,11 +38,13 @@ interface Props {
   cardNivel?: ReactNode;
   /** card "Hoje" (treino, água, refeição, meta da semana) mostrado no topo quando há perfil */
   cardHoje?: ReactNode;
+  /** desafio de hoje ou convite para quem está parado */
+  cardDesafio?: ReactNode;
 }
 
 const diaHoje = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"][new Date().getDay()];
 
-export function Inicio({ perfil, rec, metas, proj, mapa, dia, pesagens, fotos, historico, onAvaliar, avaliacao, onVerPlano, onIniciar, onVerTreino, irPara, progresso, onReplanejar, pref, backupAntigo, cardNivel, cardHoje }: Props) {
+export function Inicio({ perfil, rec, metas, proj, mapa, dia, pesagens, fotos, historico, onAvaliar, avaliacao, onVerPlano, onIniciar, onVerTreino, irPara, progresso, onReplanejar, pref, backupAntigo, cardNivel, cardHoje, cardDesafio }: Props) {
   const hoje = rec?.agenda.find((a) => a.dia === diaHoje)?.rotina ?? null;
   const proximo = rec && !hoje ? rec.agenda[0]?.rotina : null;
   const treinoCard = hoje ?? proximo;
@@ -64,6 +66,7 @@ export function Inicio({ perfil, rec, metas, proj, mapa, dia, pesagens, fotos, h
     <div className="space-y-7">
       {/* quem já tem perfil vê primeiro o que fazer hoje; o slogan vira uma faixa menor */}
       {cardHoje}
+      {cardDesafio}
       {/* Hero com foto */}
       <PhotoHero foto={fotoApp("hero_inicio", 1000)} altura={perfil ? "min-h-[190px] sm:min-h-[230px]" : "min-h-[300px] sm:min-h-[360px]"} className="grid">
         <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-lime-400">Seu treino · Sua dieta · Seu resultado</p>

@@ -29,7 +29,7 @@ const NOMES_FERRAMENTAS = new Set([
   "ver_estado", "navegar", "buscar_exercicios", "filtrar_exercicios_por_musculo", "abrir_exercicio", "salvar_rotina",
   "editar_rotina", "excluir_rotina", "iniciar_treino", "definir_dieta", "marcar_refeicao", "definir_refeicao_do_dia",
   "registrar_agua", "registrar_peso", "favoritar_exercicio", "abrir_avaliacao", "abrir_plano", "definir_restricoes",
-  "ajustar_metas", "atualizar_perfil", "definir_tema"
+  "ajustar_metas", "atualizar_perfil", "entrar_desafio", "fazer_dia_desafio", "definir_tema"
 ]);
 // Visão (fotos de refeição): a HashIA só lê texto, então a foto vai ao Gemini (segredo GEMINI_KEY),
 // que devolve uma descrição; ela segue como texto para a HashIA. Sem a chave, a IA pede para descrever.

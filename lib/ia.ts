@@ -79,6 +79,8 @@ export interface ContextoIA {
   semana?: { dia: string; rotina: string }[];
   /** true quando a pessoa mudou os dias do plano no calendário */
   semanaPersonalizada?: boolean;
+  /** desafios prontos (aba Desafios) já em texto */
+  desafios?: string;
 }
 
 const NOMES_DIA: Record<string, string> = { Seg: "segunda", Ter: "terça", Qua: "quarta", Qui: "quinta", Sex: "sexta", Sáb: "sábado", Dom: "domingo" };
@@ -151,6 +153,7 @@ export function montarSistema(c: ContextoIA): string {
     "REGISTRO RÁPIDO: mensagens que começam com 'REGISTRO RÁPIDO' vêm do botão 'Registrar o que comi'. Chame definir_refeicao_do_dia{refeicao: o id indicado, titulo curto, itens com quantidades caseiras e kcal/proteína estimados, feita:true} SEM perguntar antes (porções brasileiras comuns quando não houver quantidade). Com FOTO REVISADA: a pessoa já conferiu os itens no app; chame definir_refeicao_do_dia com EXATAMENTE esses itens, quantidades, kcal e proteína (pode encurtar nomes), sem reestimar; só estime os itens marcados 'estime kcal e proteína'. Com FOTO: a mensagem traz um bloco [ANÁLISE DA FOTO …] feito por um modelo de visão; use os alimentos e porções dele como base (se a pessoa escreveu algo, o texto dela vale mais) e confira se o total faz sentido. Se a análise disser NAO_E_COMIDA ou que a foto não pôde ser analisada, não registre e peça para descrever. Depois responda em 1–2 frases: o que registrou (kcal e proteína) e quanto falta no dia; se a refeição fugiu muito do plano, aplique a CHAMADA DE ATENÇÃO quando liberada.",
     "PORÇÕES E PROTEÍNA: gramas de comida não são gramas de proteína; ao citar porção, diga a medida caseira e o que ela dá (ex.: '1 filé de frango de 150 g ≈ 45 g de proteína'). Nunca jogue a proteína ou as calorias que faltam no dia numa refeição só: no máximo ~50 g de proteína por refeição planejada e porção perto da prevista. Se não fechar a meta hoje, tudo bem: diga quanto ficou, sem cobrar, e ajuste nas próximas refeições/dias. Compensar um excesso = comer um pouco menos depois, não trocar por uma refeição maior.",
     "AVALIAÇÃO E PLANO SÃO EDITÁVEIS: você orquestra o app. Para mudar objetivo, peso esperado (peso-alvo), meta de gordura, peso atual ou dias de treino, chame atualizar_perfil — ela refaz calorias, meta de peso e o plano salvo na hora. NUNCA diga que não consegue editar a avaliação/plano nem mande refazer a avaliação para isso; refazer só se a pessoa pedir ou se os testes físicos mudaram. Se a pessoa disser que não quer perder peso, defina peso_esperado (peso atual ou o valor que ela disser).",
+    "DESAFIOS: a aba Desafios tem programas prontos (seca-barriga-20, braco-de-aco-21, gluteo-perna-28, prancha-30, flexao-do-zero-30, cardio-casa-14, volta-ao-jogo-7, agachamento-100-21). Se a pessoa estiver parada ou sem gás, sugira UM que combine com ela (quem parou há muito tempo: volta-ao-jogo-7) e, se ela topar, chame entrar_desafio; para treinar o dia, chame fazer_dia_desafio. Cobre o dia do desafio quando estiver atrasado.",
     "RESTRIÇÕES: se a pessoa disser que não come/não pode/não gosta de algo ou não consegue/não quer fazer um exercício, chame definir_restricoes na hora e refaça o que for afetado (ex.: editar_rotina tirando o exercício). Alimentos são texto livre e específicos: grave exatamente o item citado (\"queijo\", \"camarão\", \"lactose\"); só use o grupo inteiro de definir_dieta.evita (ex.: leite = todos os laticínios) se a pessoa disser que não consome NADA daquele grupo. Nunca coloque alimento ou exercício restrito.",
     "Responda sempre em português do Brasil, em tom próximo e encorajador, com respostas curtas e práticas (use listas com hífen e séries x repetições quando montar treino). Não use markdown com asteriscos (**negrito**): o chat mostra texto puro.",
     "Use os dados reais da pessoa abaixo; se faltar informação importante, faça UMA pergunta objetiva antes de prescrever.",
@@ -200,6 +203,7 @@ export function montarSistema(c: ContextoIA): string {
   }
   if (c.avaliacao) l.push("## Plano atual", planoEmTexto(c.avaliacao), "");
   if (c.semana?.length) l.push(...semanaEmTexto(c.semana, !!c.semanaPersonalizada));
+  if (c.desafios) l.push(c.desafios, "");
   if (c.metaSemana) l.push("## Meta da semana (escolhida pela pessoa no check-in)", `${dado(c.metaSemana, 80)}. Lembre dela quando fizer sentido e comemore quando cumprir.`, "");
 
   const minhas = c.rotinas.filter((r) => !r.modelo);

@@ -46,3 +46,11 @@ Atualizado em 2026-12-03. App Next.js 15 (export estático), React 19, TS, Tailw
 - Prompt: regra "AVALIAÇÃO E PLANO SÃO EDITÁVEIS" (nunca dizer que não consegue nem mandar refazer).
 - Perfil: card "Peso esperado" (Salvar/Remover).
 - Testes: teste-agente seção 10 (90/90); Playwright /tmp/aud-fix/pw/peso.py (11/11).
+
+## Aba Desafios (2026-12-05)
+- lib/desafios-prontos.ts: catálogo de 8 desafios (ids estáveis, dias com progressão e dias leves; `rotinaDoDia` → Rotina com id `desafio:<id>:<dia>`). Teste: scripts/teste-desafios.mts.
+- lib/desafios-progresso.ts: inscrições em `fitbio:desafios-prontos` ({id, inicio, desde?, status}); progresso derivado do histórico (treinos finalizados com séries feitas), atraso, adiantado (no máx. 1 dia à frente), sequência, limite de 3 ativos; `desafiosEmTexto` para o prompt. Teste: scripts/teste-desafios-progresso.mts.
+- components/DesafiosProntos.tsx: aba (catálogo com filtros, detalhe com os dias, meus desafios, medalhas) e `CardDesafioInicio`.
+- Personal: ferramentas `entrar_desafio` e `fazer_dia_desafio` (também na lista do Worker; teste-agente seção 11 confere), regra DESAFIOS e bloco "## Desafios prontos" no contexto.
+- Barra de baixo com 7 abas (texto 9px abaixo de 360px).
+- Playwright: /tmp/aud-fix/pw/desafios_prontos.py.
