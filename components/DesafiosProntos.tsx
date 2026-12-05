@@ -38,14 +38,14 @@ export const ACENTO: Record<string, string> = {
 export const capaDe = (id: string) => `${BASE_PATH}/desafios/${id}.webp`;
 
 /** imagem de capa; se não carregar, fica um degradê na cor do desafio */
-function Capa({ src, acento, className }: { src: string; acento?: string; className?: string }) {
+function Capa({ src, acento, className, posicao }: { src: string; acento?: string; className?: string; posicao?: string }) {
   const [erro, setErro] = useState(false);
   const fundo = { background: `radial-gradient(120% 90% at 85% 20%, ${acento ?? "#a3e635"}55, transparent 60%), linear-gradient(135deg, #18181b, #09090b)` };
   return (
     <span className={cn("block overflow-hidden bg-zinc-900", className)} style={fundo} aria-hidden>
       {!erro && (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={src} alt="" loading="lazy" decoding="async" onError={() => setErro(true)} className="h-full w-full object-cover [filter:brightness(1.3)_saturate(1.25)]" />
+        <img src={src} alt="" loading="lazy" decoding="async" onError={() => setErro(true)} className={cn("h-full w-full object-cover", posicao)} />
       )}
     </span>
   );
@@ -147,7 +147,7 @@ export function DesafiosProntos({ inscricoes, setInscricoes, historico, mapa, on
     <div className="mx-auto max-w-4xl space-y-7">
       {/* Topo com imagem */}
       <header className="relative overflow-hidden rounded-[28px] border border-zinc-800/80 bg-zinc-900">
-        <Capa src={`${BASE_PATH}/desafios/hero.webp`} acento="#a3e635" className="absolute inset-0 h-full w-full" />
+        <Capa src={`${BASE_PATH}/desafios/hero.webp`} acento="#a3e635" className="absolute inset-0 h-full w-full" posicao="object-[88%_50%]" />
         <div className="absolute inset-0 bg-gradient-to-t from-[#09090b] via-[#09090b]/70 to-[#09090b]/10" aria-hidden />
         <div className="relative flex min-h-[220px] flex-col justify-end gap-2 p-5 sm:min-h-[260px] sm:p-7">
           <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-lime-400">Desafios</p>
@@ -189,7 +189,7 @@ export function DesafiosProntos({ inscricoes, setInscricoes, historico, mapa, on
           {ativos.map(({ d, p }) => (
             <article key={d.id} className="overflow-hidden rounded-[24px] border border-zinc-800/80 bg-zinc-900/80">
               <button type="button" onClick={() => abrir(d.id)} className="relative block h-32 w-full text-left sm:h-36" aria-label={`Ver o ${d.nome}`}>
-                <Capa src={capaDe(d.id)} acento={ACENTO[d.id]} className="absolute inset-0 h-full w-full" />
+                <Capa src={capaDe(d.id)} acento={ACENTO[d.id]} className="absolute inset-0 h-full w-full" posicao="object-[50%_78%]" />
                 <span className="absolute inset-0 bg-gradient-to-r from-[#09090b]/95 via-[#09090b]/60 to-transparent" aria-hidden />
                 <span className="relative flex h-full items-center gap-4 p-4">
                   <Anel pct={p.pct} cor={ACENTO[d.id]} />
