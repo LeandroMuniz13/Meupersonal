@@ -2,7 +2,7 @@
 
 import { muscleLabels } from "@/lib/i18n";
 import type { Exercicio, MuscleKey, Sessao } from "@/lib/types";
-import { fmtData, fmtDuracao, inicioSemana } from "@/lib/utils";
+import { fmtData, fmtDuracao, inicioSemana, nomeLegivel } from "@/lib/utils";
 import { BarChart3, ChevronDown, Dumbbell, Flame, Medal, Timer, Trash2 } from "lucide-react";
 import { useMemo, useState, type Dispatch, type SetStateAction } from "react";
 import { BodyMap } from "./BodyMap";
@@ -162,7 +162,7 @@ export function Progresso({ mapa, historico, setHistorico, onOpen }: Props) {
                 .slice(0, 8)
                 .map(([exId, pr]) => (
                   <button key={exId} onClick={() => onOpen(exId)} className="flex w-full items-center justify-between gap-2 rounded-xl bg-zinc-950/60 px-3 py-2 text-left hover:bg-zinc-800">
-                    <span className="line-clamp-1 text-sm text-zinc-200">{mapa.get(exId)?.nome ?? exId}</span>
+                    <span className="line-clamp-1 text-sm text-zinc-200">{mapa.get(exId)?.nome ?? nomeLegivel(exId)}</span>
                     <span className="shrink-0 text-sm font-black tabular-nums text-amber-300">
                       {pr.carga ? `${pr.carga} kg × ${pr.reps}` : `${pr.reps} reps`}
                     </span>
@@ -195,7 +195,7 @@ export function Progresso({ mapa, historico, setHistorico, onOpen }: Props) {
                   <div className="space-y-1 border-t border-zinc-800 p-3 text-sm">
                     {s.exercicios.map((e, i) => (
                       <p key={i} className="flex justify-between gap-3 text-zinc-300">
-                        <span className="line-clamp-1">{mapa.get(e.exId)?.nome ?? e.exId}</span>
+                        <span className="line-clamp-1">{mapa.get(e.exId)?.nome ?? nomeLegivel(e.exId)}</span>
                         <span className="shrink-0 text-xs tabular-nums text-zinc-400">
                           {e.series.filter((x) => x.feita).map((x) => (x.carga ? `${x.reps}×${x.carga}` : x.reps)).join(" · ") || "—"}
                         </span>

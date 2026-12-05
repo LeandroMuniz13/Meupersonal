@@ -8,7 +8,7 @@
 import { DESAFIOS_PRONTOS, buscarDesafioPronto, rotinaDoDia, type CategoriaDesafio, type DesafioPronto } from "@/lib/desafios-prontos";
 import { dataLocal, entrarNoDesafio, progressoDesafio, type InscricaoDesafio } from "@/lib/desafios-progresso";
 import type { Exercicio, Rotina, Sessao } from "@/lib/types";
-import { cn } from "@/lib/utils";
+import { cn, nomeLegivel } from "@/lib/utils";
 import { CREDITO_FOTOS, fotoApp } from "@/lib/fotosApp";
 import { Check, Clock, Dumbbell, Flame, Gauge, Home, Medal, Play, Trophy, X } from "lucide-react";
 import { useMemo, useState } from "react";
@@ -339,7 +339,7 @@ export function DesafiosProntos({ inscricoes, setInscricoes, historico, mapa, on
                     return (
                       <li key={k} className="flex items-center gap-3">
                         <Miniatura src={ex?.imagens?.[0]} ilustrado={ex?.ilustrado} />
-                        <span className="min-w-0 flex-1 truncate">{ex?.nome ?? it.exId}</span>
+                        <span className="min-w-0 flex-1 truncate">{ex?.nome ?? nomeLegivel(it.exId)}</span>
                         <span className="shrink-0 tabular-nums text-zinc-400">{it.series}× {it.reps}</span>
                       </li>
                     );

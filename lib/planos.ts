@@ -42,7 +42,7 @@ export const modelos: Rotina[] = [
       i("Handstand_Push-Ups", 4, "5-8", 120),
       i("Ring_Dips", 4, "8-12", 120),
       i("Pullups", 4, "10-15", 120),
-      i("Single-Arm_Push-Up", 3, "3-5/lado", 90),
+      i("Plyo_Push-up", 3, "5-8", 90),
       i("Natural_Glute_Ham_Raise", 3, "4-6", 120),
       i("Hanging_Pike", 3, "8-10", 75)
     ]

@@ -5,6 +5,9 @@ import "@fontsource-variable/inter/wght.css";
 import "@fontsource/sora/latin-600.css";
 import "@fontsource/sora/latin-700.css";
 import "@fontsource/sora/latin-800.css";
+import "@fontsource/unbounded/latin-700.css";
+import "@fontsource/unbounded/latin-800.css";
+import "@fontsource/unbounded/latin-900.css";
 import "./globals.css";
 
 // Fontes servidas localmente (pacotes @fontsource) — o build não depende do Google Fonts

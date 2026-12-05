@@ -1,6 +1,7 @@
 :root {
   --font-sans: "Inter Variable", "Inter";
   --font-display: "Sora";
+  --font-jogo: "Unbounded";
 }
 
 @tailwind base;
@@ -133,4 +134,10 @@ h3.text-sm, h3.text-xs, h3.text-base, h2.text-sm, h2.text-base {
 /* fieldset tem largura mínima = conteúdo por padrão: campos com flex-1 dentro dele estouravam a tela no celular */
 fieldset {
   min-width: 0;
+}
+
+/* Fonte "de jogo" (larga e pesada) para o modo personagem e a jornada: nível, Dia N, abas, selos */
+.font-jogo {
+  font-family: var(--font-jogo), var(--font-display), ui-sans-serif, system-ui, sans-serif;
+  letter-spacing: -0.02em;
 }

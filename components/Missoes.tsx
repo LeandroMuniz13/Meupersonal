@@ -18,13 +18,16 @@ import {
   situacaoDe,
   type Contexto,
   type EstadoMissoes,
+  INTENSIDADES,
+  type Intensidade,
   type Missao,
   type Situacao
 } from "@/lib/missoes";
+import { GANHO_MISSAO } from "@/lib/rpg";
 import { cn } from "@/lib/utils";
 import { Check, Clock, Flame, Pause, Play, RefreshCw, Repeat, SkipForward, Sparkles, Star, Timer, Trophy, Undo2, Zap } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
-import { Foto } from "./premium";
+import { FotoCinema } from "./premium";
 import { Modal } from "./ui";
 
 export interface CronometroSalvo {
@@ -48,6 +51,10 @@ interface Props {
   onTrocar: (m: Missao) => void;
   onPular: (m: Missao, pular: boolean) => void;
   xpTotal?: number;
+  /** sequência com escudos (modo personagem) */
+  seqDias?: number;
+  intensidade?: Intensidade;
+  onIntensidade?: (i: Intensidade) => void;
 }
 
 const FRASES = [
@@ -58,6 +65,12 @@ const FRASES = [
   "Cada missão feita é um voto na pessoa que você quer ser."
 ];
 
+const SIGLA: Record<string, string> = { forca: "FOR", resistencia: "RES", vitalidade: "VIT", disciplina: "DIS" };
+const ganhoTexto = (id: string) =>
+  Object.entries(GANHO_MISSAO[id] ?? {})
+    .map(([k, v]) => `+${v} ${SIGLA[k]}`)
+    .join(" ");
+
 const XP_TEXTO = (m: Missao) => (m.tipo === "cronometro" ? "+20 XP" : m.tipo === "guiado" ? "XP de treino" : "XP do dia");
 
 export function Missoes(p: Props) {
@@ -67,7 +80,8 @@ export function Missoes(p: Props) {
   const sit = useMemo(() => new Map(p.lista.map((m) => [m.id, situacaoDe(m, p.st, p.hoje, p.ctx, guiadas)])), [p.lista, p.st, p.hoje, p.ctx, guiadas]);
   const n = diaDaJornada(p.st.inicio, p.hoje);
   const cumpridos = useMemo(() => diasCumpridos(p.st, p.ctx.historico, p.hoje), [p.st, p.ctx.historico, p.hoje]);
-  const seqDias = useMemo(() => sequenciaDeDias(cumpridos, p.hoje), [cumpridos, p.hoje]);
+  const seqCalc = useMemo(() => sequenciaDeDias(cumpridos, p.hoje), [cumpridos, p.hoje]);
+  const seqDias = p.seqDias ?? seqCalc;
   const feitas = p.lista.filter((m) => sit.get(m.id) === "feita").length;
   const visiveis = p.lista.filter((m) => sit.get(m.id) === aba);
   const conta = (s: Situacao) => p.lista.filter((m) => sit.get(m.id) === s).length;
@@ -96,7 +110,7 @@ export function Missoes(p: Props) {
         </div>
         {n === 0 ? (
           <div className="space-y-3">
-            <h2 className="font-display text-[34px] font-extrabold uppercase leading-none tracking-tight text-white">
+            <h2 className="font-jogo text-[34px] font-extrabold uppercase leading-none tracking-tight text-white">
               66 <span className="text-lime-400">dias</span>
             </h2>
             <p className="text-sm text-zinc-300">66 dias para virar hábito. Todo dia: um treino rápido, um cardio, algo leve e um hábito. Faça pelo menos uma missão para o dia contar.</p>
@@ -107,7 +121,7 @@ export function Missoes(p: Props) {
         ) : (
           <div className="space-y-3">
             <div>
-              <h2 className="font-display text-[40px] font-extrabold uppercase leading-none tracking-tight text-white tabular-nums" aria-label={`Dia ${Math.min(n, DIAS_JORNADA)} de ${DIAS_JORNADA}`}>
+              <h2 className="font-jogo text-[40px] font-extrabold uppercase leading-none tracking-tight text-white tabular-nums" aria-label={`Dia ${Math.min(n, DIAS_JORNADA)} de ${DIAS_JORNADA}`}>
                 Dia {Math.min(n, DIAS_JORNADA)} <span className="text-lg font-bold tracking-normal text-zinc-500">/ {DIAS_JORNADA}</span>
               </h2>
               <p className="mt-1.5 text-sm text-zinc-300">{completo ? `Você fechou os 66 dias com ${cumpridos.length} dias cumpridos.` : FRASES[(n - 1) % FRASES.length]}</p>
@@ -123,6 +137,33 @@ export function Missoes(p: Props) {
           </div>
         )}
       </div>
+
+      {/* Intensidade: os treinos se ajustam ao nível */}
+      {p.intensidade && p.onIntensidade && (
+        <div className="rounded-2xl border border-zinc-800/80 bg-zinc-900/50 p-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="w-full text-[11px] font-bold uppercase tracking-[0.14em] text-zinc-400 min-[360px]:w-auto">Intensidade</p>
+            <div role="radiogroup" aria-label="Intensidade das missões" className="grid w-full grid-cols-3 gap-1 min-[360px]:w-auto min-[360px]:min-w-[220px]">
+              {INTENSIDADES.map((x) => (
+                <button
+                  key={x.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={p.intensidade === x.id}
+                  onClick={() => p.onIntensidade!(x.id)}
+                  className={cn(
+                    "h-8 rounded-lg border px-1 text-[11px] font-bold uppercase tracking-wide transition",
+                    p.intensidade === x.id ? "border-lime-300 bg-lime-400 text-zinc-950" : "border-zinc-700 text-zinc-300 hover:border-zinc-500"
+                  )}
+                >
+                  {x.nome}
+                </button>
+              ))}
+            </div>
+          </div>
+          <p className="mt-2 text-xs text-zinc-400">{INTENSIDADES.find((x) => x.id === p.intensidade)?.resumo}</p>
+        </div>
+      )}
 
       {/* Abas */}
       <div className="flex items-center gap-2">
@@ -140,7 +181,7 @@ export function Missoes(p: Props) {
               aria-selected={aba === k}
               onClick={() => setAba(k)}
               className={cn(
-                "h-9 flex-1 rounded-md border-2 px-2 text-[13px] font-bold transition",
+                "h-9 flex-1 rounded-md border-2 px-1.5 font-jogo text-[11px] font-bold transition",
                 aba === k ? "border-zinc-100 bg-zinc-100 text-zinc-950 shadow-[2px_2px_0_0_rgba(163,230,53,.55)]" : "border-zinc-700 text-zinc-300 hover:border-zinc-500"
               )}
             >
@@ -217,7 +258,7 @@ export function Missoes(p: Props) {
 
 function Chip({ children, rotulo, cor }: { children: React.ReactNode; rotulo: string; cor?: string }) {
   return (
-    <span aria-label={rotulo} className={cn("inline-flex h-7 items-center gap-1 rounded-md border px-2 text-xs font-bold tabular-nums", cor ?? "border-zinc-700 bg-zinc-950/50 text-zinc-100")}>
+    <span aria-label={rotulo} className={cn("inline-flex h-7 items-center gap-1 rounded-md border px-2 font-jogo text-[11px] font-bold tabular-nums", cor ?? "border-zinc-700 bg-zinc-950/50 text-zinc-100")}>
       {children}
     </span>
   );
@@ -231,8 +272,7 @@ function CardMissao({ m, s, seq, rodando, prog, onAcao, onDesfazer, onTrocar, on
   const icoBtn = "grid h-9 w-9 place-items-center rounded-md border border-white/15 bg-zinc-950/60 text-zinc-200 backdrop-blur transition hover:bg-zinc-900";
   return (
     <li className={cn("relative isolate min-h-[148px] overflow-hidden rounded-xl border-2 bg-zinc-900 shadow-[3px_3px_0_0_rgba(0,0,0,.5)]", feita ? "border-lime-400/70" : "border-zinc-700/80")}>
-      <Foto src={fotoApp(m.foto, 700)} alt="" className="absolute inset-0 -z-10 [&>span]:hidden [&_img]:[filter:saturate(.75)_brightness(.8)]" />
-      <span aria-hidden className="absolute inset-0 -z-10 bg-gradient-to-t from-zinc-950 via-zinc-950/70 to-zinc-950/10" />
+      <FotoCinema src={fotoApp(m.foto, 700)} className="absolute inset-0 -z-10" />
       <div className="flex min-h-[148px] flex-col justify-between p-3.5">
         <div className="flex items-start justify-between gap-2">
           <div className="flex flex-wrap items-center gap-1.5">
@@ -266,7 +306,7 @@ function CardMissao({ m, s, seq, rodando, prog, onAcao, onDesfazer, onTrocar, on
         </div>
         <div className="mt-6 flex items-end gap-3">
           <div className="min-w-0 flex-1">
-            <h3 className="font-display text-[22px] font-extrabold leading-tight text-white [text-shadow:0_2px_10px_rgba(0,0,0,.6)]">{m.nome}</h3>
+            <h3 className="font-jogo text-[22px] font-extrabold leading-tight text-white [text-shadow:0_2px_10px_rgba(0,0,0,.6)]">{m.nome}</h3>
             <p className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] font-medium text-zinc-200">
               <span className="inline-flex items-center gap-1">
                 <Repeat className="h-3.5 w-3.5" /> Diária
@@ -289,7 +329,13 @@ function CardMissao({ m, s, seq, rodando, prog, onAcao, onDesfazer, onTrocar, on
                   <Clock className="h-3 w-3" /> {m.minutos} min <span aria-hidden className="mx-1 text-zinc-600">·</span>
                 </>
               )}
-              <Zap className="h-3 w-3" style={{ color: m.cor }} /> {XP_TEXTO(m)}
+              <Zap className="h-3 w-3 text-lime-300" /> {XP_TEXTO(m)}
+              {ganhoTexto(m.id) && (
+                <>
+                  <span aria-hidden className="mx-1 text-zinc-600">·</span>
+                  <span className="font-bold tracking-wide text-lime-300">{ganhoTexto(m.id)}</span>
+                </>
+              )}
             </p>
           </div>
           <button
@@ -350,7 +396,7 @@ function Cronometro({ m, aberto, crono, setCrono, onFechar, onConcluir }: { m: M
         <p className="text-sm text-zinc-400">{m.descricao}</p>
         <div className="rounded-3xl border border-zinc-800 bg-zinc-950/70 p-6 text-center">
           <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-zinc-500">{m.distanciaKm ? `Meta: ${m.distanciaKm} km` : `Meta: ${m.alvoMin} min`}</p>
-          <p className="mt-2 font-display text-6xl font-bold text-white tabular-nums" aria-live="off" aria-label="Tempo">
+          <p className="mt-2 font-jogo text-6xl font-bold text-white tabular-nums" aria-live="off" aria-label="Tempo">
             {fmtTempo(seg)}
           </p>
           {alvoSeg > 0 && (
@@ -389,6 +435,31 @@ function Cronometro({ m, aberto, crono, setCrono, onFechar, onConcluir }: { m: M
           </button>
         </div>
         <p className="text-xs text-zinc-500">O cronômetro continua contando se você fechar o app. Ele não mede distância (sem GPS): conclua quando completar a meta.</p>
+      </div>
+    </Modal>
+  );
+}
+
+
+/** Depois de um treino de missão: "Como foi?" ajusta a intensidade das próximas */
+export function ComoFoi({ nome, intensidade, onResponder, onFechar }: { nome: string | null; intensidade: Intensidade; onResponder: (r: "facil" | "certo" | "dificil") => void; onFechar: () => void }) {
+  const opcoes: { id: "facil" | "certo" | "dificil"; titulo: string; texto: string }[] = [
+    { id: "dificil", titulo: "Difícil demais", texto: intensidade === "leve" ? "Mantém no Leve. Vá no seu ritmo e pause quando precisar." : "Baixa a intensidade das próximas missões." },
+    { id: "certo", titulo: "Na medida", texto: "Mantém como está." },
+    { id: "facil", titulo: "Fácil demais", texto: intensidade === "forte" ? "Já está no Forte. Tente fazer mais repetições no tempo." : "Sobe a intensidade das próximas missões." }
+  ];
+  return (
+    <Modal open={!!nome} onClose={onFechar} title="Como foi o treino?">
+      <div className="space-y-3 px-5 pb-[calc(1.5rem+env(safe-area-inset-bottom))] pt-1">
+        <p className="text-sm text-zinc-300">
+          {nome} foi feito na intensidade <b className="text-white">{INTENSIDADES.find((x) => x.id === intensidade)?.nome}</b>. Sua resposta ajusta as próximas missões.
+        </p>
+        {opcoes.map((o) => (
+          <button key={o.id} type="button" onClick={() => onResponder(o.id)} className="w-full rounded-2xl border border-zinc-700 bg-zinc-900 p-3.5 text-left transition hover:border-lime-400">
+            <p className="text-sm font-bold text-white">{o.titulo}</p>
+            <p className="mt-0.5 text-xs text-zinc-400">{o.texto}</p>
+          </button>
+        ))}
       </div>
     </Modal>
   );

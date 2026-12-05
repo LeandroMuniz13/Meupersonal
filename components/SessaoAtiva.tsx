@@ -2,7 +2,7 @@
 
 import { timer } from "@/lib/timer";
 import type { Exercicio, Sessao, SessaoExercicio } from "@/lib/types";
-import { cn, fmtDuracao, formatSeconds } from "@/lib/utils";
+import { cn, fmtDuracao, formatSeconds, nomeLegivel } from "@/lib/utils";
 import { beep } from "@/lib/timer";
 import { Check, ChevronRight, Flag, History, Pause, Play, Plus, Repeat, SkipForward, Timer as TimerIcon, Trash2, X } from "lucide-react";
 import { useEffect, useState, useSyncExternalStore, type Dispatch, type SetStateAction } from "react";
@@ -136,7 +136,7 @@ function PainelTreino({ sessao, setSessao, mapa, feitas, total, onOpen }: { sess
           <span className="flex min-w-0 flex-1 items-center gap-2 p-3.5">
             <span className="min-w-0 flex-1">
               <span className="block text-[11px] font-semibold uppercase tracking-wider text-lime-400">Agora</span>
-              <span className="line-clamp-2 block font-display text-[15px] font-bold leading-snug text-white">{ex?.nome ?? atual.exId}</span>
+              <span className="line-clamp-2 block font-display text-[15px] font-bold leading-snug text-white">{ex?.nome ?? nomeLegivel(atual.exId)}</span>
               <span className="mt-1 flex flex-wrap gap-x-3 gap-y-1">
                 <MetaChip icon={<Repeat />}>{atual.repsAlvo} reps</MetaChip>
                 <MetaChip icon={<TimerIcon />}>{atual.descanso}s</MetaChip>
@@ -217,7 +217,7 @@ export function SessaoAtiva({ mapa, exercicios, sessao, setSessao, historico, on
               <div className="flex min-w-0 flex-1 items-start gap-2 p-3.5">
                 <div className="min-w-0 flex-1">
                   <button onClick={() => ex && onOpen(ex.id)} className="line-clamp-2 text-left font-display text-[15px] font-bold leading-snug text-white hover:underline">
-                    {ex?.nome ?? e.exId}
+                    {ex?.nome ?? nomeLegivel(e.exId)}
                   </button>
                   <div className="mt-1 flex flex-wrap gap-x-3 gap-y-1">
                     <MetaChip icon={<Repeat />}>Meta {e.repsAlvo}</MetaChip>

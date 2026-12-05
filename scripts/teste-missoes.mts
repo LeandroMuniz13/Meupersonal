@@ -64,6 +64,12 @@ t("texto IA", M.missoesEmTexto(st, H, lista, ctx1).includes("dia 2/66"));
 // todo exercício existe
 import { readFileSync } from "node:fs";
 const ids = new Set(JSON.parse(readFileSync("public/data/exercises.json", "utf8")).map((e: any) => e.id));
-for (const m of M.MISSOES) for (const it of m.itens ?? []) t(`ex ${it.exId}`, ids.has(it.exId));
+const repdb = JSON.parse(readFileSync("public/data/repdb.json", "utf8"));
+const pt = JSON.parse(readFileSync("public/data/exercicios-pt.json", "utf8"));
+for (const m of M.MISSOES) for (const it of m.itens ?? []) {
+  t(`ex ${it.exId}`, ids.has(it.exId));
+  t(`ilustração ${it.exId}`, !!repdb[it.exId]);
+  t(`nome em português ${it.exId}`, !!pt[it.exId]?.nome);
+}
 console.log(`${ok}/${ok + falhas} ok`);
 if (falhas) process.exit(1);

@@ -185,7 +185,7 @@ const secaBarriga = criar({
         itens: [
           i("Crunches", s(0), String(r), 40),
           inicio ? i("Dead_Bug", s(1), `${prog(6, 10, c.t)}/lado`, 40) : i("Scissor_Kick", s(1), seg(prog(20, 40, c.t, 5)), 40),
-          i("Oblique_Crunches_-_On_The_Floor", s(2), `${prog(8, 14, c.t)}/lado`, 40),
+          i("Russian_Twist", s(2), `${prog(8, 14, c.t)}/lado`, 40),
           i("Plank", s(3), seg(p), 45)
         ]
       };
@@ -223,9 +223,9 @@ const bracoDeAco = criar({
         return {
           titulo: "Dia leve · ombros soltos",
           itens: [
-            i("Arm_Circles", 2, seg(prog(30, 40, c.t, 5)), 30),
+            i("Worlds_Greatest_Stretch", 2, "5/lado", 30),
             i("Chest_And_Front_Of_Shoulder_Stretch", 2, "30s", 30),
-            i("Upper_Back_Stretch", 2, "30s", 30),
+            i("Cat_Stretch", 2, "30s", 30),
             i("Incline_Push-Up", 2, String(prog(8, 12, c.t)), 45)
           ]
         };
@@ -329,7 +329,7 @@ const gluteoPerna = criar({
             i("Bodyweight_Squat", s(0), String(prog(12, 20, c.t)), 60),
             i("Butt_Lift_Bridge", s(1), String(prog(12, 20, c.t)), 45),
             i("Glute_Kickback", s(2), `${prog(10, 15, c.t)}/perna`, 45),
-            i("Leg_Lift", 2, `${prog(10, 15, c.t)}/perna`, 30)
+            i("Single_Leg_Glute_Bridge", 2, `${prog(10, 15, c.t)}/perna`, 30)
           ]
         };
       }
@@ -338,7 +338,7 @@ const gluteoPerna = criar({
         itens: [
           i("Bodyweight_Walking_Lunge", s(0), `${prog(8, 12, c.t)}/perna`, 60),
           i("Single_Leg_Glute_Bridge", s(1), `${prog(8, 15, c.t)}/perna`, 45),
-          i("Standing_Hip_Circles", s(2), "8/perna", 30),
+          i("Worlds_Greatest_Stretch", s(2), "5/lado", 30),
           i("Superman", 2, String(prog(10, 15, c.t)), 45)
         ]
       };
@@ -421,7 +421,7 @@ const flexaoDoZero = criar({
         return {
           titulo: "Dia leve · ombros e peito soltos",
           itens: [
-            i("Arm_Circles", 2, "30s", 30),
+            i("Worlds_Greatest_Stretch", 2, "5/lado", 30),
             i("Chest_And_Front_Of_Shoulder_Stretch", 2, "30s", 30),
             i("Cat_Stretch", 2, "30s", 30),
             i("Incline_Push-Up", 2, String(prog(6, 12, c.t)), 45)
@@ -510,7 +510,7 @@ const cardioCasa = criar({
             i("Star_Jump", 4, "45s", 30),
             i("Mountain_Climbers", 4, "45s", 30),
             i("Freehand_Jump_Squat", 4, "45s", 30),
-            i("Split_Jump", 4, "40s", 30),
+            i("Bodyweight_Walking_Lunge", 4, "40s", 30),
             i("Plank", 4, "45s", 30)
           ]
         };
@@ -528,9 +528,9 @@ const cardioCasa = criar({
       return {
         titulo: `Circuito B · ${w}s de esforço (semana ${c.semana})`,
         itens: [
-          i("Knee_Tuck_Jump", s(0), seg(Math.max(20, w - 10)), d),
+          i("Star_Jump", s(0), seg(w), d),
           i("Bodyweight_Squat", s(1), seg(w), d),
-          i("Split_Jump", s(2), seg(w), d),
+          i("Bodyweight_Walking_Lunge", s(2), seg(w), d),
           i("Mountain_Climbers", s(3), seg(w), d),
           i("Plank", s(4), seg(w), d)
         ]

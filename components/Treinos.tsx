@@ -4,7 +4,7 @@ import { recomendar, type Recomendacao } from "@/lib/perfil";
 import { aplicarAgenda } from "@/lib/agenda";
 import { modelos } from "@/lib/planos";
 import type { Exercicio, Perfil, Rotina, Sessao } from "@/lib/types";
-import { cn, fmtData, uid } from "@/lib/utils";
+import { cn, fmtData, uid, nomeLegivel } from "@/lib/utils";
 import { fotoApp, fotoTreino } from "@/lib/fotosApp";
 import { duracaoRotina, intensidadeRotina, musculosDaRotina } from "@/lib/musculos";
 import { ArrowDown, ArrowUp, BarChart3, CalendarDays, ClipboardList, Clock, Copy, Dumbbell, History, Lightbulb, Pencil, Plus, RefreshCw, Trash2, Zap } from "lucide-react";
@@ -366,7 +366,7 @@ function EditorRotina({
                 <div className="mb-2 flex items-center gap-2">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   {ex && <img src={ex.imagens[0]} alt="" className={ex.ilustrado ? "h-9 w-10 rounded-lg bg-zinc-900 object-contain" : "h-9 w-10 rounded-lg bg-white object-contain"} />}
-                  <span className="line-clamp-1 flex-1 text-sm font-semibold text-zinc-100">{ex?.nome ?? it.exId}</span>
+                  <span className="line-clamp-1 flex-1 text-sm font-semibold text-zinc-100">{ex?.nome ?? nomeLegivel(it.exId)}</span>
                   <Button size="icon" variant="ghost" onClick={() => mover(idx, -1)} aria-label="Subir"><ArrowUp className="h-4 w-4" /></Button>
                   <Button size="icon" variant="ghost" onClick={() => mover(idx, 1)} aria-label="Descer"><ArrowDown className="h-4 w-4" /></Button>
                   <Button size="icon" variant="ghost" onClick={() => setR({ ...r, itens: r.itens.filter((_, i) => i !== idx) })} aria-label="Remover"><Trash2 className="h-4 w-4" /></Button>

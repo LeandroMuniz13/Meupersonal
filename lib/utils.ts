@@ -56,3 +56,6 @@ export function inicioSemana(d: Date) {
   r.setDate(r.getDate() - dia);
   return r;
 }
+
+/** nome de reserva de um exercício sem tradução: "Step-up_with_Knee_Raise" → "Step-up with Knee Raise" */
+export const nomeLegivel = (id: string) => id.replace(/_/g, " ").replace(/\s+-\s+/g, " · ");

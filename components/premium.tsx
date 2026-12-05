@@ -215,3 +215,18 @@ export function PhotoTile({ foto, titulo, subtitulo, onClick }: { foto?: string;
 export function Carrossel({ children }: { children: ReactNode }) {
   return <div className="-mx-4 flex gap-3 overflow-x-auto px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">{children}</div>;
 }
+
+/**
+ * Foto "de cinema": escurecida, quase sem cor e banhada no verde-lima do app, para todas as fotos
+ * do modo personagem e das missões terem o mesmo acabamento.
+ */
+export function FotoCinema({ src, className, intensidade = "normal" }: { src?: string; className?: string; intensidade?: "normal" | "forte" }) {
+  return (
+    <div aria-hidden className={cn("pointer-events-none overflow-hidden", className)}>
+      <Foto src={src} alt="" className="absolute inset-0 [&>span]:hidden [&_img]:[filter:grayscale(.85)_contrast(1.18)_brightness(.72)]" />
+      <span className="absolute inset-0 bg-lime-400/25 mix-blend-soft-light" />
+      <span className="absolute inset-0 bg-[radial-gradient(120%_80%_at_80%_10%,rgba(163,230,53,.16),transparent_60%)]" />
+      <span className={cn("absolute inset-0 bg-gradient-to-t", intensidade === "forte" ? "from-zinc-950 via-zinc-950/80 to-zinc-950/20" : "from-zinc-950 via-zinc-950/60 to-transparent")} />
+    </div>
+  );
+}

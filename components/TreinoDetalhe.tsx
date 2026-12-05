@@ -1,5 +1,6 @@
 "use client";
 
+import { nomeLegivel } from "@/lib/utils";
 import { fotoTreino } from "@/lib/fotosApp";
 import { duracaoRotina, intensidadeRotina, musculosDaRotina } from "@/lib/musculos";
 import type { Exercicio, Rotina } from "@/lib/types";
@@ -140,7 +141,7 @@ export function TreinoDetalhe({ rotina, mapa, onClose, onIniciar, onOpen, acoes 
                         <span className="h-16 w-20 shrink-0 rounded-2xl bg-zinc-800" />
                       )}
                       <span className="min-w-0 flex-1">
-                        <span className="line-clamp-1 block font-semibold text-white">{ex?.nome ?? it.exId}</span>
+                        <span className="line-clamp-1 block font-semibold text-white">{ex?.nome ?? nomeLegivel(it.exId)}</span>
                         <span className="text-xs text-zinc-400">
                           {it.series} séries • {reps}
                         </span>

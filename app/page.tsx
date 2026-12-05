@@ -1,5 +1,6 @@
 "use client";
 
+import { DIVISOES } from "@/lib/xp-tipos";
 import { Avaliacoes, PlanoSheet } from "@/components/Avaliacoes";
 import { SexoCorpoContext } from "@/components/BodyMap";
 import { Corpo } from "@/components/Corpo";
@@ -34,9 +35,12 @@ import { aplicarAjuste, resumirProgresso, restricoesVazias, type AjusteMetas, ty
 import { pontoDePartidaSkills, recomendar } from "@/lib/perfil";
 import { modelos } from "@/lib/planos";
 import { useStored } from "@/lib/store";
-import { Missoes, type CronometroSalvo } from "@/components/Missoes";
-import { comecarJornada, desmarcarCronometro, estadoValido, estadoVazio, marcarCronometro, missoesDoDia, missoesEmTexto, pularMissao, rotinaDaMissao, trocarMissao, xpMissoes, type EstadoMissoes } from "@/lib/missoes";
+import { ComoFoi, Missoes, type CronometroSalvo } from "@/components/Missoes";
+import { adaptarMissao, ajustarIntensidade, comecarJornada, desmarcarCronometro, ehIntensidade, intensidadeDoPerfil, type Intensidade, estadoValido, estadoVazio, marcarCronometro, missoesDoDia, missoesEmTexto, pularMissao, rotinaDaMissao, trocarMissao, xpMissoes, type EstadoMissoes } from "@/lib/missoes";
 import { consumoHoje } from "@/lib/feedback";
+import { CardPersonagem, FichaPersonagem, SubidaDeRank } from "@/components/Personagem";
+import { fichaEmTexto, montarFicha, ordemRank } from "@/lib/rpg";
+import { diaDaJornada, diasCumpridos } from "@/lib/missoes";
 import type { TomPersonal } from "@/lib/feedback";
 import { timer } from "@/lib/timer";
 import { criarAvaliacao } from "@/lib/plano";
@@ -155,6 +159,8 @@ export default function Home() {
   const [agendaSalva, setAgendaSalva] = useStored<AgendaSalva | null>("fitbio:agenda", null);
   const [missoesBrutas, setMissoesBrutas] = useStored<EstadoMissoes>("fitbio:missoes", estadoVazio());
   const [cronoMissao, setCronoMissao] = useStored<CronometroSalvo | null>("fitbio:missoes-crono", null);
+  const [intensidadeSalva, setIntensidade] = useStored<Intensidade | null>("fitbio:missoes-intensidade", null);
+  const [comoFoi, setComoFoi] = useState<string | null>(null);
   const [inscricoesBrutas, setInscricoesBrutas] = useStored<InscricaoDesafio[]>("fitbio:desafios-prontos", []);
   const inscricoes = useMemo(() => inscricoesValidas(inscricoesBrutas), [inscricoesBrutas]);
   const vivoDesafios = useRef(inscricoes);
@@ -269,9 +275,33 @@ export default function Home() {
     }),
     [historico, dia.agua, metaCopos, consumo, metas, hojeMissao]
   );
-  const listaMissoes = useMemo(() => missoesDoDia(missoesSt, hojeMissao, { treinoNoPlano: !!treinoDoDia, temMetas: !!metas }), [missoesSt, hojeMissao, treinoDoDia, metas]);
+  const intensidade: Intensidade = ehIntensidade(intensidadeSalva) ? intensidadeSalva : intensidadeDoPerfil(perfil?.nivel);
+  const listaMissoes = useMemo(
+    () => missoesDoDia(missoesSt, hojeMissao, { treinoNoPlano: !!treinoDoDia, temMetas: !!metas }).map((m) => adaptarMissao(m, intensidade)),
+    [missoesSt, hojeMissao, treinoDoDia, metas, intensidade]
+  );
   const textoMissoes = useMemo(() => missoesEmTexto(missoesSt, hojeMissao, listaMissoes, ctxMissoes), [missoesSt, hojeMissao, listaMissoes, ctxMissoes]);
   const mudarMissoes = (f: (s: EstadoMissoes) => EstadoMissoes) => setMissoesBrutas((s) => f(estadoValido(s)));
+
+  // ---- Modo personagem (RPG) ----
+  const cumpridosJornada = useMemo(() => diasCumpridos(missoesSt, historico, hojeMissao), [missoesSt, historico, hojeMissao]);
+  const diaJornadaAtual = diaDaJornada(missoesSt.inicio, hojeMissao);
+  const ficha = useMemo(
+    () =>
+      montarFicha({
+        historico,
+        missoes: missoesSt,
+        dietaHist,
+        hoje: hojeMissao,
+        hojeDieta: { agua: dia.agua, completa: cardapioHoje.length > 0 && cardapioHoje.every((r) => dia.feitas.includes(r.id)), proteinaOk: ctxMissoes.proteinaOk },
+        metaCopos,
+        diasCumpridos: cumpridosJornada
+      }),
+    [historico, missoesSt, dietaHist, hojeMissao, dia.agua, dia.feitas, cardapioHoje, ctxMissoes.proteinaOk, metaCopos, cumpridosJornada]
+  );
+  const [fichaAberta, setFichaAberta] = useState(false);
+  const [rankVisto, setRankVisto, rankVistoPronto] = useStored<string>("fitbio:rpg-rank-visto", "E");
+  const rankNovo = rankVistoPronto && missoesSt.inicio && ordemRank(ficha.rank.atual.letra) > ordemRank(rankVisto) ? ficha.rank.atual : null;
 
   function concluirCheckin(meta: MetaSemana | null, pedirAnalise: boolean) {
     const resumo = resumoSemanaPassada(dadosSemana, checkins);
@@ -373,6 +403,7 @@ export default function Home() {
     if (!sessao) return;
     const final: Sessao = { ...sessao, fim: new Date().toISOString(), exercicios: sessao.exercicios.filter((e) => e.series.some((s) => s.feita)) };
     setHistorico((h) => [final, ...h]);
+    if (sessao.rotinaId?.startsWith("missao:") && final.exercicios.length) setComoFoi(sessao.rotinaNome);
     setSessao(null);
     timer.stop();
     setAba("progresso");
@@ -593,12 +624,29 @@ export default function Home() {
                 progresso={progresso}
                 onReplanejar={replanejar}
                 pref={prefDieta}
+                cardPersonagem={
+                  missoesSt.inicio ? (
+                    <CardPersonagem
+                      ficha={ficha}
+                      nivel={xp.nivel}
+                      xpPct={xp.xpParaProximo ? (xp.xpNoNivel / xp.xpParaProximo) * 100 : 0}
+                      xpFalta={xp.xpParaProximo ? Math.max(0, xp.xpParaProximo - xp.xpNoNivel) : undefined}
+                      diaJornada={diaJornadaAtual}
+                      nome={liga.local?.apelido}
+                      divisao={liga.local && liga.cache ? DIVISOES[liga.cache.divisao] ?? null : null}
+                      onAbrir={() => setFichaAberta(true)}
+                    />
+                  ) : null
+                }
                 cardMissoes={
                   <Missoes
                     st={missoesSt}
                     hoje={hojeMissao}
                     lista={listaMissoes}
                     xpTotal={xp.total}
+                    seqDias={ficha.seq.atual}
+                    intensidade={intensidade}
+                    onIntensidade={setIntensidade}
                     ctx={ctxMissoes}
                     crono={cronoMissao}
                     setCrono={setCronoMissao}
@@ -732,7 +780,7 @@ export default function Home() {
 
             {/* sempre montado: a IA troca de aba durante a conversa e o chat não pode ser perdido */}
             <div hidden={aba !== "personal"}>
-              <PersonalIA contexto={{ perfil, metas, avaliacao: avaliacaoAtual, pref: prefEfetiva, historico, rotinas, exercicios, progresso, restricoes, ajuste, semana: rec?.agenda.map((a) => ({ dia: a.dia, rotina: a.rotina.nome })), semanaPersonalizada: agendaPersonalizada, desafios: `${textoDesafios}\n${textoMissoes}`, metaSemana: metaSemana.checkin?.meta && metaSemana.progresso ? `${metaSemana.checkin.meta.texto} (${metaSemana.progresso.atual}/${metaSemana.progresso.alvo} até agora)` : null }} acoes={acoesIA} pedido={pedidoIA} ponto={pontoIA} />
+              <PersonalIA contexto={{ perfil, metas, avaliacao: avaliacaoAtual, pref: prefEfetiva, historico, rotinas, exercicios, progresso, restricoes, ajuste, semana: rec?.agenda.map((a) => ({ dia: a.dia, rotina: a.rotina.nome })), semanaPersonalizada: agendaPersonalizada, desafios: `${textoDesafios}\n${textoMissoes}\n${fichaEmTexto(ficha)}`, metaSemana: metaSemana.checkin?.meta && metaSemana.progresso ? `${metaSemana.checkin.meta.texto} (${metaSemana.progresso.atual}/${metaSemana.progresso.alvo} até agora)` : null }} acoes={acoesIA} pedido={pedidoIA} ponto={pontoIA} />
             </div>
 
             {aba === "desafios" && (
@@ -812,6 +860,17 @@ export default function Home() {
           setAba("personal");
         }}
       />
+      <FichaPersonagem aberto={fichaAberta} onFechar={() => setFichaAberta(false)} ficha={ficha} nivel={xp.nivel} xpNoNivel={xp.xpNoNivel} xpParaProximo={xp.xpParaProximo} diaJornada={diaJornadaAtual} />
+      <ComoFoi
+        nome={comoFoi}
+        intensidade={intensidade}
+        onFechar={() => setComoFoi(null)}
+        onResponder={(r) => {
+          setIntensidade(ajustarIntensidade(intensidade, r));
+          setComoFoi(null);
+        }}
+      />
+      <SubidaDeRank rank={rankNovo} classe={ficha.classe.nome} onFechar={() => setRankVisto(ficha.rank.atual.letra)} />
       <ModalCheckin open={checkinAberto} onClose={() => setCheckinAberto(false)} resumo={resumoCheckin} onConcluir={concluirCheckin} />
       <TelaConquistas open={conquistasAbertas} onClose={fecharConquistas} xp={xp} liga={liga} desafios={resumoDesafios} />
       <TelaDesafios open={desafiosAbertos} onClose={() => setDesafiosAbertos(false)} desafios={desafios} />

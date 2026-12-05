@@ -61,6 +61,22 @@ const FOTOS: Record<string, string> = {
   desafio_cardio_casa_14: "https://images.unsplash.com/photo-1514994667787-b48ca37155f0",
   desafio_volta_ao_jogo_7: "https://images.unsplash.com/photo-1758520704946-74b96f67ded3",
   desafio_agachamento_100_21: "https://images.unsplash.com/photo-1541600383005-565c949cf777",
+  // Modo personagem (RPG) e missões: fotos escuras de cinema, tratadas com a cor do app
+  rpg_hero: "https://images.unsplash.com/photo-1750432899498-2b85cd437228",
+  rpg_cap1: "https://images.unsplash.com/photo-1712955685153-1b9c8edd071f",
+  rpg_cap2: "https://images.unsplash.com/photo-1607702713064-0143212236ae",
+  rpg_cap3: "https://images.unsplash.com/photo-1499838542682-657cae71ab8e",
+  rpg_cap4: "https://images.unsplash.com/photo-1764183121912-2cac5a86a9f8",
+  rpg_rankup: "https://images.unsplash.com/photo-1777461788029-54db5f3971c2",
+  rpg_forca: "https://images.unsplash.com/photo-1611672585731-fa10603fb9e0",
+  rpg_resistencia: "https://images.unsplash.com/photo-1502224562085-639556652f33",
+  rpg_vitalidade: "https://images.unsplash.com/photo-1534799907264-46bee7464ef3",
+  rpg_disciplina: "https://images.unsplash.com/photo-1516490180331-c4490d1ab5e5",
+  missao_corrida: "https://images.unsplash.com/photo-1594882645126-14020914d58d",
+  missao_cardio: "https://images.unsplash.com/photo-1613048286755-37d7800b04ea",
+  missao_7min: "https://images.unsplash.com/photo-1614367674345-f414b2be3e5b",
+  missao_flexao: "https://images.unsplash.com/photo-1731341400836-baaa5535b8d5",
+  missao_mobilidade: "https://images.unsplash.com/photo-1615260478820-ddc3a5051ff2",
 };
 
 export const CREDITO_FOTOS = "Fotos: Unsplash";

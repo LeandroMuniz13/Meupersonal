@@ -35,20 +35,20 @@ export const MISSOES: Missao[] = [
     minutos: 8,
     meta: "12 exercícios · 30 s cada",
     descricao: "O clássico circuito de 7 minutos: corpo todo, sem equipamento, 30 s de esforço e 10 s de pausa.",
-    foto: "treino_circuito",
+    foto: "missao_7min",
     cor: "#a3e635",
     itens: [
       i("Star_Jump", "30s", 10),
       i("Butt_Lift_Bridge", "30s", 10),
       i("Pushups", "30s", 10),
       i("Crunches", "30s", 10),
-      i("Step-up_with_Knee_Raise", "30s", 10),
+      i("Freehand_Jump_Squat", "30s", 10),
       i("Bodyweight_Squat", "30s", 10),
       i("Bench_Dips", "30s", 10),
       i("Plank", "30s", 10),
       i("Mountain_Climbers", "30s", 10),
       i("Bodyweight_Walking_Lunge", "30s", 10),
-      i("Push_Up_to_Side_Plank", "30s", 10),
+      i("Incline_Push-Up", "30s", 10),
       i("Side_Bridge", "30s", 0)
     ]
   },
@@ -84,7 +84,7 @@ export const MISSOES: Missao[] = [
     minutos: 10,
     meta: "4 exercícios · 3 voltas",
     descricao: "Intervalado para suar rápido: 30 s forte, 15 s de pausa, três voltas.",
-    foto: "desafio_cardio_casa_14",
+    foto: "missao_cardio",
     cor: "#facc15",
     itens: [i("Star_Jump", "30s", 15, 3), i("Mountain_Climbers", "30s", 15, 3), i("Freehand_Jump_Squat", "30s", 15, 3), i("Bodyweight_Squat", "30s", 15, 3)]
   },
@@ -96,7 +96,7 @@ export const MISSOES: Missao[] = [
     minutos: 3,
     meta: "2 séries de 10",
     descricao: "Duas séries de 10 flexões. Se ficar pesado, apoie os joelhos ou as mãos num banco.",
-    foto: "desafio_flexao_do_zero_30",
+    foto: "missao_flexao",
     cor: "#a78bfa",
     itens: [i("Pushups", "10", 60, 2)]
   },
@@ -120,7 +120,7 @@ export const MISSOES: Missao[] = [
     minutos: 5,
     meta: "6 alongamentos · 45 s",
     descricao: "Solta quadril, costas e pernas. Ótimo para acordar ou antes de dormir.",
-    foto: "treino_mobilidade",
+    foto: "missao_mobilidade",
     cor: "#34d399",
     itens: [i("Cat_Stretch", "45s", 5), i("Worlds_Greatest_Stretch", "45s", 5), i("Childs_Pose", "45s", 5), i("Kneeling_Hip_Flexor", "45s", 5), i("Hamstring_Stretch", "45s", 5), i("Quad_Stretch", "45s", 0)]
   },
@@ -132,7 +132,7 @@ export const MISSOES: Missao[] = [
     minutos: 14,
     meta: "2 km · no seu ritmo",
     descricao: "Corrida leve de 2 km. Pode intercalar corrida e caminhada. Use o cronômetro e conclua ao terminar.",
-    foto: "desafio_volta_ao_jogo_7",
+    foto: "missao_corrida",
     cor: "#22d3ee",
     distanciaKm: 2
   },
@@ -422,4 +422,137 @@ export function missoesEmTexto(st: EstadoMissoes, hoje: string, lista: Missao[],
   const g = guiadasFeitas(c.historico);
   const linhas = lista.map((m) => `${m.nome} (${situacaoDe(m, st, hoje, c, g)})`);
   return `${n ? `Jornada 66 dias: dia ${Math.min(n, DIAS_JORNADA)}/${DIAS_JORNADA}, ${diasCumpridos(st, c.historico, hoje).length} dias cumpridos.` : "Jornada 66 dias ainda não começou."} Missões de hoje: ${linhas.join("; ")}.`;
+}
+
+// ---------------------------------------------------------------------------
+// Intensidade: as missões se ajustam ao nível da pessoa (Leve / Normal / Forte).
+// Começa pelo nível do perfil e pode ser trocada na tela ou ajustada pelo "Como foi?".
+// ---------------------------------------------------------------------------
+export type Intensidade = "leve" | "normal" | "forte";
+export const INTENSIDADES: { id: Intensidade; nome: string; resumo: string }[] = [
+  { id: "leve", nome: "Leve", resumo: "Menos tempo, mais pausa e versões mais fáceis dos exercícios." },
+  { id: "normal", nome: "Normal", resumo: "O protocolo padrão de cada missão." },
+  { id: "forte", nome: "Forte", resumo: "Mais tempo de esforço e mais voltas." }
+];
+export const ehIntensidade = (x: unknown): x is Intensidade => x === "leve" || x === "normal" || x === "forte";
+
+/** nível do perfil → intensidade inicial */
+export function intensidadeDoPerfil(nivel?: string | null): Intensidade {
+  if (nivel === "Avançado") return "forte";
+  if (nivel === "Intermediário") return "normal";
+  return "leve";
+}
+
+/** resposta do "Como foi?" → nova intensidade */
+export function ajustarIntensidade(atual: Intensidade, resposta: "facil" | "certo" | "dificil"): Intensidade {
+  const ordem: Intensidade[] = ["leve", "normal", "forte"];
+  const k = ordem.indexOf(atual) + (resposta === "facil" ? 1 : resposta === "dificil" ? -1 : 0);
+  return ordem[Math.max(0, Math.min(2, k))];
+}
+
+const ehTempo = (reps: string) => /^\d+s$/.test(reps);
+const seg = (reps: string) => parseInt(reps, 10);
+const arred5 = (n: number) => Math.max(5, Math.round(n / 5) * 5);
+
+/** versões mais fáceis (todas com ilustração); a segunda opção evita repetir exercício na mesma missão */
+const MAIS_FACIL: Record<string, string[]> = {
+  Star_Jump: ["Standing_Calf_Raises", "Bodyweight_Squat"],
+  Pushups: ["Incline_Push-Up"],
+  Freehand_Jump_Squat: ["Bodyweight_Squat", "Butt_Lift_Bridge"],
+  Mountain_Climbers: ["Reverse_Crunch", "Dead_Bug"],
+  Bodyweight_Walking_Lunge: ["Glute_Kickback", "Single_Leg_Glute_Bridge"],
+  Flutter_Kicks: ["Dead_Bug", "Reverse_Crunch"]
+};
+
+/** circuito de 7 min em versão leve: baixo impacto, sem salto, 20 s de esforço e 20 s de pausa */
+const SETE_LEVE: RotinaItem[] = [
+  i("Standing_Calf_Raises", "20s", 20),
+  i("Butt_Lift_Bridge", "20s", 20),
+  i("Incline_Push-Up", "20s", 20),
+  i("Crunches", "20s", 20),
+  i("Bodyweight_Squat", "20s", 20),
+  i("Dead_Bug", "20s", 20),
+  i("Bench_Dips", "20s", 20),
+  i("Plank", "20s", 20),
+  i("Reverse_Crunch", "20s", 20),
+  i("Glute_Kickback", "20s", 20),
+  i("Russian_Twist", "20s", 20),
+  i("Side_Bridge", "20s", 0)
+];
+
+function itensLeves(m: Missao): RotinaItem[] {
+  if (m.id === "treino-7min") return SETE_LEVE.map((x) => ({ ...x }));
+  const alongamento = m.id === "mobilidade-5min";
+  const usados = new Set<string>();
+  return (m.itens ?? []).map((x) => {
+    let exId = x.exId;
+    for (const alt of MAIS_FACIL[x.exId] ?? []) {
+      if (!usados.has(alt) && !(m.itens ?? []).some((o) => o.exId === alt)) { exId = alt; break; }
+    }
+    usados.add(exId);
+    const reps = alongamento ? x.reps : ehTempo(x.reps) ? `${arred5(seg(x.reps) * (seg(x.reps) >= 60 ? 0.5 : 0.67))}s` : String(Math.max(5, Math.round(seg(x.reps) * 0.7)));
+    const descanso = alongamento || x.descanso === 0 ? x.descanso : ehTempo(x.reps) ? Math.max(20, x.descanso * 2) : x.descanso + 30;
+    const series = x.series >= 3 ? 2 : x.series;
+    return { ...x, exId, reps, descanso, series };
+  });
+}
+
+function itensFortes(m: Missao): RotinaItem[] {
+  const alongamento = m.id === "mobilidade-5min";
+  return (m.itens ?? []).map((x) => {
+    if (alongamento) return { ...x, reps: `${seg(x.reps) + 15}s` };
+    const reps = ehTempo(x.reps) ? `${arred5(seg(x.reps) * (seg(x.reps) >= 60 ? 1.5 : 1.34))}s` : String(Math.round(seg(x.reps) * 1.5));
+    const series = m.id === "treino-7min" ? 2 : x.series >= 2 ? x.series + 1 : x.series === 1 && !ehTempo(x.reps) ? 3 : x.series;
+    return { ...x, reps, series };
+  });
+}
+
+const NIVEIS: Missao["nivel"][] = ["Fácil", "Médio", "Difícil"];
+
+/** minutos estimados (3 s por repetição) */
+function minutosDe(itens: RotinaItem[]): number {
+  const s = itens.reduce((t, x) => t + x.series * ((ehTempo(x.reps) ? seg(x.reps) : seg(x.reps) * 3) + x.descanso), 0);
+  return Math.max(1, Math.round(s / 60));
+}
+
+function metaDe(itens: RotinaItem[], original: string): string {
+  if (!itens.length) return original;
+  const mesmoReps = itens.every((x) => x.reps === itens[0].reps);
+  const series = Math.max(...itens.map((x) => x.series));
+  if (itens.length === 1) {
+    const x = itens[0];
+    return `${x.series} ${x.series === 1 ? "série" : "séries"} de ${ehTempo(x.reps) ? `${seg(x.reps)} s` : x.reps}`;
+  }
+  const qtd = `${itens.length} ${/alongamento/.test(original) ? "alongamentos" : "exercícios"}`;
+  if (mesmoReps && ehTempo(itens[0].reps)) return `${qtd} · ${seg(itens[0].reps)} s cada${series > 1 ? ` · ${series} voltas` : ""}`;
+  return `${qtd}${series > 1 ? ` · ${series} voltas` : ""}`;
+}
+
+/** a missão na intensidade escolhida (mesmo id: conta igual para a jornada e o RPG) */
+export function adaptarMissao(m: Missao, int: Intensidade): Missao {
+  if (int === "normal" || m.tipo === "habito") return m;
+  const passo = int === "leve" ? -1 : 1;
+  const nivel = NIVEIS[Math.max(0, Math.min(2, NIVEIS.indexOf(m.nivel) + passo))];
+  if (m.tipo === "cronometro") {
+    if (m.distanciaKm) {
+      const km = int === "leve" ? Math.max(1, m.distanciaKm / 2) : m.distanciaKm + 1;
+      return { ...m, nivel, distanciaKm: km, minutos: Math.round(km * (int === "leve" ? 9 : 6.5)), nome: `Corra ${km} km`, meta: int === "leve" ? `${km} km · corra e caminhe` : `${km} km · no seu ritmo` };
+    }
+    const alvo = int === "leve" ? Math.max(10, (m.alvoMin ?? 20) - 5) : (m.alvoMin ?? 20) + 10;
+    return { ...m, nivel, alvoMin: alvo, minutos: alvo, nome: m.nome.replace(/\d+ min/, `${alvo} min`), meta: m.meta.replace(/\d+ min/, `${alvo} min`) };
+  }
+  const itens = int === "leve" ? itensLeves(m) : itensFortes(m);
+  const minutos = minutosDe(itens);
+  let descricao = m.descricao;
+  if (m.id === "treino-7min") {
+    descricao =
+      int === "leve"
+        ? "Versão leve do circuito: sem salto, 20 s de esforço e 20 s de pausa. Faça no seu ritmo."
+        : "Versão forte: 40 s de esforço, 10 s de pausa e duas séries de cada exercício.";
+  } else if (int === "leve") {
+    descricao = `${m.descricao} Versão leve: menos tempo e mais pausa.`;
+  } else {
+    descricao = `${m.descricao} Versão forte: mais tempo e mais voltas.`;
+  }
+  return { ...m, nivel, itens, minutos, meta: metaDe(itens, m.meta), descricao };
 }

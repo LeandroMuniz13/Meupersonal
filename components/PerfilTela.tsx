@@ -6,7 +6,7 @@ import type { Metas } from "@/lib/nutricao";
 import type { AjusteMetas, Restricoes } from "@/lib/progresso";
 import { buscarExercicio } from "@/lib/exercises";
 import type { AvaliacaoSalva, Exercicio, Perfil } from "@/lib/types";
-import { cn } from "@/lib/utils";
+import { cn, nomeLegivel } from "@/lib/utils";
 import { Download, Plus, RotateCcw, Sparkles, Target, Trash2, UserRound, X } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { Button, Card } from "./ui";
@@ -324,7 +324,7 @@ export function PerfilTela({ perfil, metas, ajuste, setAjuste, avaliacao, restri
           <div className="flex flex-wrap gap-2">
             {restricoes.exercicios.map((id) => (
               <span key={id} className="inline-flex items-center gap-1 rounded-full border border-zinc-700 bg-zinc-800 py-1 pl-3 pr-1 text-xs font-semibold text-zinc-200">
-                {mapa.get(id)?.nome ?? id}
+                {mapa.get(id)?.nome ?? nomeLegivel(id)}
                 <button aria-label="Remover" onClick={() => setRestricoes({ ...restricoes, exercicios: restricoes.exercicios.filter((x) => x !== id) })} className="rounded-full p-1 hover:bg-zinc-700">
                   <X className="h-3 w-3" />
                 </button>
