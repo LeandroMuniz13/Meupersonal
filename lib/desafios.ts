@@ -55,7 +55,7 @@ export function linkDesafio(codigo: string): string {
 
 export function mensagemConvite(d: Pick<EstadoDesafio, "nome" | "codigo" | "metrica" | "fim">): string {
   const m = METRICAS.find((x) => x.id === d.metrica)?.nome ?? "";
-  return `Bora pro desafio "${d.nome}" no Meu Personal? 💪 Quem tiver mais ${m.toLowerCase()} até ${d.fim.slice(8, 10)}/${d.fim.slice(5, 7)} ganha. Entra pelo link: ${linkDesafio(d.codigo)} (código ${d.codigo})`;
+  return `Bora pro desafio "${d.nome}" no Meu Personal? Quem tiver mais ${m.toLowerCase()} até ${d.fim.slice(8, 10)}/${d.fim.slice(5, 7)} ganha. Entra pelo link: ${linkDesafio(d.codigo)} (código ${d.codigo})`;
 }
 
 /** abre o compartilhamento do celular; sem ele, o WhatsApp direto */

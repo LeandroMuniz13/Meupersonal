@@ -32,7 +32,7 @@ export function Skills({ mapa, progresso, setProgresso, onOpen }: Props) {
         return (
           <div key={sk.id} className="overflow-hidden rounded-3xl border border-zinc-800 bg-zinc-900/60">
             <button onClick={() => setAberto(open ? null : sk.id)} className="flex w-full items-center gap-4 p-4 text-left">
-              <span className="text-3xl">{sk.emoji}</span>
+              <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl border border-zinc-700 bg-zinc-950 font-display text-sm font-bold text-lime-300 tabular-nums" aria-label={`${pct}% concluído`}>{pct}%</span>
               <span className="min-w-0 flex-1">
                 <span className="block font-bold text-white">{sk.nome}</span>
                 <span className="block text-xs text-zinc-400">{sk.objetivo}</span>

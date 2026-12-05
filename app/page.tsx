@@ -34,6 +34,9 @@ import { aplicarAjuste, resumirProgresso, restricoesVazias, type AjusteMetas, ty
 import { pontoDePartidaSkills, recomendar } from "@/lib/perfil";
 import { modelos } from "@/lib/planos";
 import { useStored } from "@/lib/store";
+import { Missoes, type CronometroSalvo } from "@/components/Missoes";
+import { comecarJornada, desmarcarCronometro, estadoValido, estadoVazio, marcarCronometro, missoesDoDia, missoesEmTexto, pularMissao, rotinaDaMissao, trocarMissao, xpMissoes, type EstadoMissoes } from "@/lib/missoes";
+import { consumoHoje } from "@/lib/feedback";
 import type { TomPersonal } from "@/lib/feedback";
 import { timer } from "@/lib/timer";
 import { criarAvaliacao } from "@/lib/plano";
@@ -150,6 +153,8 @@ export default function Home() {
   const mapa = useMemo(() => new Map(exercicios.map((e) => [e.id, e])), [exercicios]);
   const detalhe = detalheId ? mapa.get(detalheId) ?? null : null;
   const [agendaSalva, setAgendaSalva] = useStored<AgendaSalva | null>("fitbio:agenda", null);
+  const [missoesBrutas, setMissoesBrutas] = useStored<EstadoMissoes>("fitbio:missoes", estadoVazio());
+  const [cronoMissao, setCronoMissao] = useStored<CronometroSalvo | null>("fitbio:missoes-crono", null);
   const [inscricoesBrutas, setInscricoesBrutas] = useStored<InscricaoDesafio[]>("fitbio:desafios-prontos", []);
   const inscricoes = useMemo(() => inscricoesValidas(inscricoesBrutas), [inscricoesBrutas]);
   const vivoDesafios = useRef(inscricoes);
@@ -196,8 +201,8 @@ export default function Home() {
   const totalRefeicoes = prefDieta?.refeicoes ?? 5;
   const datasAvaliacoes = useMemo(() => avaliacoes.map((a) => ({ data: a.perfil.data })), [avaliacoes]);
   const xp = useMemo(
-    () => calcularXP({ historico, dietaHist, dia, totalRefeicoes, pesagens, avaliacoes: datasAvaliacoes }),
-    [historico, dietaHist, dia, totalRefeicoes, pesagens, datasAvaliacoes]
+    () => calcularXP({ historico, dietaHist, dia, totalRefeicoes, pesagens, avaliacoes: datasAvaliacoes, missoes: xpMissoes(estadoValido(missoesBrutas)) }),
+    [historico, dietaHist, dia, totalRefeicoes, pesagens, datasAvaliacoes, missoesBrutas]
   );
   const dadosProntos = historicoPronto && dietaHistPronto && diaPronto && pesagensProntas && avaliacoesProntas && prefDietaPronta;
   const liga = useLiga(xp.semana.id, xp.semana.xp, dadosProntos);
@@ -246,6 +251,27 @@ export default function Home() {
   const treinoDoDia = rec?.agenda.find((a) => a.dia === diaSemana)?.rotina ?? null;
   const treinoCard = treinoDoDia ?? rec?.agenda[0]?.rotina ?? null;
   const proximaRefeicao = cardapioHoje.find((r) => !dia.feitas.includes(r.id)) ?? null;
+
+  // ---- Missões do dia + jornada de 66 dias ----
+  const missoesSt = useMemo(() => estadoValido(missoesBrutas), [missoesBrutas]);
+  const hojeMissao = dataLocalD(new Date());
+  const consumo = useMemo(() => consumoHoje(dia, metas, prefEfetiva), [dia, metas, prefEfetiva]);
+  const ctxMissoes = useMemo(
+    () => ({
+      historico,
+      aguaOk: dia.agua >= metaCopos,
+      proteinaOk: !!(consumo && metas && consumo.proteina >= metas.proteina * 0.95),
+      agua: dia.agua,
+      metaCopos,
+      proteina: consumo?.proteina ?? 0,
+      metaProteina: metas ? Math.round(metas.proteina) : undefined,
+      treinoPlanoFeito: historico.some((h) => h.fim && dataLocalD(h.fim) === hojeMissao && !h.rotinaId?.startsWith("missao:") && !h.rotinaId?.startsWith("desafio:") && h.exercicios.some((e) => e.series.some((x) => x.feita)))
+    }),
+    [historico, dia.agua, metaCopos, consumo, metas, hojeMissao]
+  );
+  const listaMissoes = useMemo(() => missoesDoDia(missoesSt, hojeMissao, { treinoNoPlano: !!treinoDoDia, temMetas: !!metas }), [missoesSt, hojeMissao, treinoDoDia, metas]);
+  const textoMissoes = useMemo(() => missoesEmTexto(missoesSt, hojeMissao, listaMissoes, ctxMissoes), [missoesSt, hojeMissao, listaMissoes, ctxMissoes]);
+  const mudarMissoes = (f: (s: EstadoMissoes) => EstadoMissoes) => setMissoesBrutas((s) => f(estadoValido(s)));
 
   function concluirCheckin(meta: MetaSemana | null, pedirAnalise: boolean) {
     const resumo = resumoSemanaPassada(dadosSemana, checkins);
@@ -567,6 +593,30 @@ export default function Home() {
                 progresso={progresso}
                 onReplanejar={replanejar}
                 pref={prefDieta}
+                cardMissoes={
+                  <Missoes
+                    st={missoesSt}
+                    hoje={hojeMissao}
+                    lista={listaMissoes}
+                    xpTotal={xp.total}
+                    ctx={ctxMissoes}
+                    crono={cronoMissao}
+                    setCrono={setCronoMissao}
+                    onComecarJornada={() => mudarMissoes((s) => comecarJornada(s, hojeMissao))}
+                    onGuiado={(m) => {
+                      mudarMissoes((s) => (s.inicio ? s : comecarJornada(s, hojeMissao)));
+                      iniciar(rotinaDaMissao(m, hojeMissao));
+                    }}
+                    onHabito={(m) => {
+                      if (m.id === "treino-plano") treinoCard && iniciar(treinoCard);
+                      else setAba("dieta");
+                    }}
+                    onConcluirCronometro={(m, seg) => mudarMissoes((s) => marcarCronometro(s, hojeMissao, m.id, seg))}
+                    onDesfazerCronometro={(m) => mudarMissoes((s) => desmarcarCronometro(s, hojeMissao, m.id))}
+                    onTrocar={(m) => mudarMissoes((s) => trocarMissao(s, hojeMissao, m.id, !!metas))}
+                    onPular={(m, v) => mudarMissoes((s) => pularMissao(s, hojeMissao, m.id, v))}
+                  />
+                }
                 cardDesafio={<CardDesafioInicio inscricoes={inscricoes} historico={historico} diasParado={diasParado} irParaDesafios={() => setAba("desafios")} onIniciar={iniciar} />}
                 cardHoje={
                   perfil ? (
@@ -682,7 +732,7 @@ export default function Home() {
 
             {/* sempre montado: a IA troca de aba durante a conversa e o chat não pode ser perdido */}
             <div hidden={aba !== "personal"}>
-              <PersonalIA contexto={{ perfil, metas, avaliacao: avaliacaoAtual, pref: prefEfetiva, historico, rotinas, exercicios, progresso, restricoes, ajuste, semana: rec?.agenda.map((a) => ({ dia: a.dia, rotina: a.rotina.nome })), semanaPersonalizada: agendaPersonalizada, desafios: textoDesafios, metaSemana: metaSemana.checkin?.meta && metaSemana.progresso ? `${metaSemana.checkin.meta.texto} (${metaSemana.progresso.atual}/${metaSemana.progresso.alvo} até agora)` : null }} acoes={acoesIA} pedido={pedidoIA} ponto={pontoIA} />
+              <PersonalIA contexto={{ perfil, metas, avaliacao: avaliacaoAtual, pref: prefEfetiva, historico, rotinas, exercicios, progresso, restricoes, ajuste, semana: rec?.agenda.map((a) => ({ dia: a.dia, rotina: a.rotina.nome })), semanaPersonalizada: agendaPersonalizada, desafios: `${textoDesafios}\n${textoMissoes}`, metaSemana: metaSemana.checkin?.meta && metaSemana.progresso ? `${metaSemana.checkin.meta.texto} (${metaSemana.progresso.atual}/${metaSemana.progresso.alvo} até agora)` : null }} acoes={acoesIA} pedido={pedidoIA} ponto={pontoIA} />
             </div>
 
             {aba === "desafios" && (

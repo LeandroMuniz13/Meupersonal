@@ -177,7 +177,7 @@ function CardDesafio({ d, onSair, carregando }: { d: EstadoDesafio; onSair: () =
       </div>
       {d.encerrado && lider && (
         <p className="rounded-xl bg-amber-400/10 px-3 py-2 text-sm text-amber-200">
-          {lider.eu ? "Você venceu! 🏆" : `${lider.apelido} venceu com ${unidade(d.metrica, lider.valor)}.`}
+          {lider.eu ? "Você venceu!" : `${lider.apelido} venceu com ${unidade(d.metrica, lider.valor)}.`}
           {eu && !lider.eu ? ` Você ficou em ${eu.posicao}º.` : ""}
         </p>
       )}

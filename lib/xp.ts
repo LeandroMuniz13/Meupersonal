@@ -44,7 +44,7 @@ export function nivelDe(total: number): { nivel: number; xpNoNivel: number; xpPa
 const inteiro = (v: unknown) => (typeof v === "number" && Number.isFinite(v) && v > 0 ? Math.floor(v) : 0);
 const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) && v > 0 ? v : 0);
 
-const ORDEM: TipoXP[] = ["treino", "refeicao", "dieta-completa", "agua", "meta-agua", "pesagem", "avaliacao", "sequencia"];
+const ORDEM: TipoXP[] = ["treino", "refeicao", "dieta-completa", "agua", "meta-agua", "pesagem", "avaliacao", "missao", "sequencia"];
 
 export function calcularXP(e: EntradaXP): ResumoXP {
   const hoje = e.hoje && /^\d{4}-\d{2}-\d{2}$/.test(e.hoje) ? e.hoje : dataLocal(new Date().toISOString());
@@ -117,6 +117,17 @@ export function calcularXP(e: EntradaXP): ResumoXP {
     if (ult && diaNum(d) - diaNum(ult) < 7) continue;
     avalContadas.push(d);
     add(d, "avaliacao", 50, "Avaliação física");
+  }
+
+  // 6b. Missões de cronômetro (corrida/caminhada): até 40 XP por dia
+  const missaoPorDia: Record<string, number> = {};
+  for (const m of e.missoes ?? []) {
+    if (!m || !/^\d{4}-\d{2}-\d{2}$/.test(m.data) || m.data > hoje) continue;
+    const ja = missaoPorDia[m.data] ?? 0;
+    const xp = Math.min(inteiro(m.xp), 40 - ja);
+    if (xp <= 0) continue;
+    missaoPorDia[m.data] = ja + xp;
+    add(m.data, "missao", xp, String(m.desc || "Missão").slice(0, 60));
   }
 
   // 7. Sequência: bônus 5 × min(n, 7) por dia ativo

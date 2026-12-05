@@ -3,7 +3,7 @@
 import type { DiaDieta, Pesagem, Sessao } from "./types";
 import type { DiaResumo } from "./progresso";
 
-export type TipoXP = "treino" | "refeicao" | "dieta-completa" | "agua" | "meta-agua" | "pesagem" | "avaliacao" | "sequencia";
+export type TipoXP = "treino" | "refeicao" | "dieta-completa" | "agua" | "meta-agua" | "pesagem" | "avaliacao" | "missao" | "sequencia";
 
 export interface EventoXP {
   data: string; // AAAA-MM-DD no horário de Brasília
@@ -30,6 +30,8 @@ export interface EntradaXP {
   pesagens: Pesagem[];
   avaliacoes: { data: string }[]; // ISO
   hoje?: string; // AAAA-MM-DD (para testes); padrão: hoje em Brasília
+  /** missões de cronômetro concluídas (corrida, caminhada); os treinos guiados já contam como treino */
+  missoes?: { data: string; xp: number; desc: string }[];
 }
 
 export interface ResumoXP {

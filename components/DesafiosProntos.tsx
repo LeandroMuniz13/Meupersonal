@@ -202,7 +202,7 @@ export function DesafiosProntos({ inscricoes, setInscricoes, historico, mapa, on
                   <span className="min-w-0">
                     <span className="block font-display text-lg font-black leading-tight text-white">{d.nome}</span>
                     <span className="mt-0.5 block text-xs text-zinc-300">
-                      {p.feitos}/{d.dias} dias{p.sequencia > 1 ? ` · 🔥 ${p.sequencia} seguidos` : ""}
+                      {p.feitos}/{d.dias} dias{p.sequencia > 1 ? ` · ${p.sequencia} seguidos` : ""}
                       {p.atraso ? ` · ${p.atraso} ${p.atraso === 1 ? "dia" : "dias"} de atraso` : ""}
                     </span>
                   </span>
@@ -262,10 +262,9 @@ export function DesafiosProntos({ inscricoes, setInscricoes, historico, mapa, on
                   <span className="absolute left-3 top-3 flex gap-1.5">
                     <span className="rounded-full bg-black/50 px-2.5 py-1 text-[11px] font-bold text-white backdrop-blur">{d.dias} dias</span>
                     {ativo && <span className="rounded-full bg-lime-400 px-2.5 py-1 text-[11px] font-black uppercase text-zinc-950">Ativo</span>}
-                    {medalhas > 0 && <span className="rounded-full bg-amber-400 px-2.5 py-1 text-[11px] font-black text-zinc-950">🏅 {medalhas > 1 ? `${medalhas}x` : "Feito"}</span>}
+                    {medalhas > 0 && <span className="rounded-full bg-amber-400 px-2.5 py-1 text-[11px] font-black text-zinc-950">{medalhas > 1 ? `Concluído ${medalhas}x` : "Concluído"}</span>}
                   </span>
                   <span className="absolute bottom-3 left-4 right-4 flex items-end gap-2">
-                    <span className="text-2xl drop-shadow" aria-hidden>{d.emoji}</span>
                     <span className="font-display text-lg font-black leading-tight text-white drop-shadow group-hover:text-lime-300">{d.nome}</span>
                   </span>
                 </span>
@@ -312,7 +311,7 @@ export function DesafiosProntos({ inscricoes, setInscricoes, historico, mapa, on
 
       <p className="text-center text-[11px] text-zinc-500">{CREDITO_FOTOS}</p>
 
-      <Modal open={!!det} onClose={() => abrir(null)} title={det ? `${det.emoji} ${det.nome}` : ""}>
+      <Modal open={!!det} onClose={() => abrir(null)} title={det ? det.nome : ""}>
         {det && (
           <div className="space-y-4 p-4 sm:p-5">
             <div className="relative aspect-[16/7] overflow-hidden rounded-[20px]">

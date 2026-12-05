@@ -131,7 +131,7 @@ function Conteudo({ ex, todos, onOpen, favorito, onToggleFav, rotinas, onAddToRo
             {minhasRotinas.map((r) => (
               <option key={r.id} value={r.id}>{r.nome}</option>
             ))}
-            <option value="nova">➕ Nova rotina com este exercício</option>
+            <option value="nova">+ Nova rotina com este exercício</option>
           </select>
           <ChevronDown className="pointer-events-none absolute right-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400" />
         </label>

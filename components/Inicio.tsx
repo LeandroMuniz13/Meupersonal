@@ -40,11 +40,12 @@ interface Props {
   cardHoje?: ReactNode;
   /** desafio de hoje ou convite para quem está parado */
   cardDesafio?: ReactNode;
+  cardMissoes?: ReactNode;
 }
 
 const diaHoje = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"][new Date().getDay()];
 
-export function Inicio({ perfil, rec, metas, proj, mapa, dia, pesagens, fotos, historico, onAvaliar, avaliacao, onVerPlano, onIniciar, onVerTreino, irPara, progresso, onReplanejar, pref, backupAntigo, cardNivel, cardHoje, cardDesafio }: Props) {
+export function Inicio({ perfil, rec, metas, proj, mapa, dia, pesagens, fotos, historico, onAvaliar, avaliacao, onVerPlano, onIniciar, onVerTreino, irPara, progresso, onReplanejar, pref, backupAntigo, cardNivel, cardHoje, cardDesafio, cardMissoes }: Props) {
   const hoje = rec?.agenda.find((a) => a.dia === diaHoje)?.rotina ?? null;
   const proximo = rec && !hoje ? rec.agenda[0]?.rotina : null;
   const treinoCard = hoje ?? proximo;
@@ -65,6 +66,7 @@ export function Inicio({ perfil, rec, metas, proj, mapa, dia, pesagens, fotos, h
   return (
     <div className="space-y-7">
       {/* quem já tem perfil vê primeiro o que fazer hoje; o slogan vira uma faixa menor */}
+      {cardMissoes}
       {cardHoje}
       {cardDesafio}
       {/* Hero com foto */}
