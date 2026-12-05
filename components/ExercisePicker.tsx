@@ -65,7 +65,7 @@ export function ExercisePicker({ open, onClose, exercicios, selecionados, onPick
                 )}
               >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={ex.imagens[0]} alt="" loading="lazy" className="h-12 w-14 shrink-0 rounded-xl bg-white object-contain" />
+                <img src={ex.imagens[0]} alt="" loading="lazy" className={ex.ilustrado ? "h-12 w-14 shrink-0 rounded-xl bg-zinc-900 object-contain" : "h-12 w-14 shrink-0 rounded-xl bg-white object-contain"} />
                 <span className="min-w-0 flex-1">
                   <span className="line-clamp-1 text-sm font-semibold text-zinc-100">{ex.nome}</span>
                   <span className="text-xs text-zinc-400">{ex.equipamento} · {ex.nivel}</span>

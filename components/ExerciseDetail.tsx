@@ -255,7 +255,7 @@ function Conteudo({ ex, todos, onOpen, favorito, onToggleFav, rotinas, onAddToRo
                 {lista.length ? lista.map((v) => (
                   <button key={v.id} onClick={() => onOpen(v.id)} className="group flex w-full items-stretch overflow-hidden rounded-[18px] border border-zinc-800/80 bg-zinc-900/70 text-left transition hover:border-zinc-700">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={v.imagens[0]} alt="" loading="lazy" className={cn("h-16 w-[30%] max-w-[96px] shrink-0 object-contain p-1", v.ilustrado ? "bg-[#d7f1fa]" : "bg-white")} />
+                    <img src={v.imagens[0]} alt="" loading="lazy" className={cn("h-16 w-[30%] max-w-[96px] shrink-0 object-contain p-1", v.ilustrado ? "bg-zinc-900" : "bg-white")} />
                     <span className="flex min-w-0 flex-1 items-center gap-2 p-3">
                       <span className="min-w-0 flex-1">
                         <span className="line-clamp-1 text-sm font-semibold text-white">{v.nome}</span>

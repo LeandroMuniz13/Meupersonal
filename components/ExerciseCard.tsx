@@ -30,7 +30,7 @@ export function ExerciseCard({ ex, favorito, onOpen, onToggleFav }: Props) {
       onMouseLeave={() => setHover(false)}
       className="group flex w-full cursor-pointer items-stretch overflow-hidden rounded-[22px] border border-zinc-800/80 bg-zinc-900/70 text-left transition hover:border-zinc-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lime-400/50"
     >
-      <div className={cn("relative w-[38%] min-h-[112px] shrink-0 overflow-hidden sm:w-36", ex.ilustrado ? "bg-[#d7f1fa]" : "bg-white")}>
+      <div className={cn("relative w-[38%] min-h-[112px] shrink-0 overflow-hidden sm:w-36", ex.ilustrado ? "bg-zinc-900" : "bg-white")}>
         {img && !erro ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img

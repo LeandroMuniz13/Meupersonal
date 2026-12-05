@@ -42,7 +42,7 @@ export function Player({ ex, rodape, topo }: { ex: Exercicio; rodape?: ReactNode
 
   return (
     <div className="space-y-3">
-      <section className={cn("relative isolate overflow-hidden rounded-[28px] border border-zinc-800/70", ex.ilustrado ? "bg-[#d7f1fa]" : "bg-white")}>
+      <section className={cn("relative isolate overflow-hidden rounded-[28px] border border-zinc-800/70", ex.ilustrado ? "bg-zinc-900" : "bg-white")}>
         <div className="relative aspect-[4/5] w-full sm:aspect-auto sm:h-[440px]">
           {/* ilustração ocupa a parte de cima; o degradê cobre só o rodapé */}
           <div className="absolute inset-x-0 top-0 bottom-[30%]">
