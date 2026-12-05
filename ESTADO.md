@@ -50,7 +50,7 @@ Atualizado em 2026-12-03. App Next.js 15 (export estático), React 19, TS, Tailw
 ## Aba Desafios (2026-12-05)
 - lib/desafios-prontos.ts: catálogo de 8 desafios (ids estáveis, dias com progressão e dias leves; `rotinaDoDia` → Rotina com id `desafio:<id>:<dia>`). Teste: scripts/teste-desafios.mts.
 - lib/desafios-progresso.ts: inscrições em `fitbio:desafios-prontos` ({id, inicio, desde?, status}); progresso derivado do histórico (treinos finalizados com séries feitas), atraso, adiantado (no máx. 1 dia à frente), sequência, limite de 3 ativos; `desafiosEmTexto` para o prompt. Teste: scripts/teste-desafios-progresso.mts.
-- Visual (2026-12-05): capas `public/desafios/*.webp` (8 + hero: uma figura fazendo o exercício principal de cada desafio; gerador em `scripts/gerar-capas-desafios.py`), `ACENTO`/`capaDe`, componentes `Capa` (degradê de reserva), `Miniatura` e `Anel`. Perfil virou avatar no cabeçalho (`aria-label` começa com "Perfil"); a barra de baixo tem 6 abas.
+- Visual (2026-12-05): capas = fotos reais do Unsplash (chaves `desafio_*` em `lib/fotosApp.ts`, tingidas com `mix-blend-color` na cor do desafio; crédito "Fotos: Unsplash" no fim da aba), `ACENTO`/`capaDe`, componentes `Capa` (degradê de reserva), `Miniatura` e `Anel`. Perfil virou avatar no cabeçalho (`aria-label` começa com "Perfil"); a barra de baixo tem 6 abas.
 - components/DesafiosProntos.tsx: aba (catálogo com filtros, detalhe com os dias, meus desafios, medalhas) e `CardDesafioInicio`.
 - Personal: ferramentas `entrar_desafio` e `fazer_dia_desafio` (também na lista do Worker; teste-agente seção 11 confere), regra DESAFIOS e bloco "## Desafios prontos" no contexto.
 - Barra de baixo com 7 abas (texto 9px abaixo de 360px).
