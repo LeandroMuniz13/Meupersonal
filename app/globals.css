@@ -1,6 +1,6 @@
 :root {
-  --font-sans: "Inter Variable", "Inter";
-  --font-display: "Sora";
+  --font-sans: "Unbounded";
+  --font-display: "Unbounded";
   --font-jogo: "Unbounded";
 }
 
@@ -41,8 +41,9 @@ body {
   background-attachment: fixed;
   color: #f4f4f5;
   font-family: var(--font-sans), ui-sans-serif, system-ui, -apple-system, sans-serif;
-  font-size: 1rem;
-  line-height: 1.5;
+  font-size: 0.9rem;
+  line-height: 1.55;
+  letter-spacing: -0.01em;
   font-optical-sizing: auto;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;

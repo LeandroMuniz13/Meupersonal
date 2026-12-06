@@ -9,7 +9,7 @@ const config: Config = {
         lime: Object.fromEntries([100, 200, 300, 400, 500].map((n) => [n, `rgb(var(--ac-${n}) / <alpha-value>)`]))
       },
       fontFamily: {
-        sans: ["var(--font-sans)", "Inter", "ui-sans-serif", "system-ui", "-apple-system", "Segoe UI", "Roboto", "Helvetica Neue", "Arial", "sans-serif"],
+        sans: ["var(--font-sans)", "ui-sans-serif", "system-ui", "-apple-system", "Segoe UI", "Roboto", "Helvetica Neue", "Arial", "sans-serif"],
         display: ["var(--font-display)", "var(--font-sans)", "ui-sans-serif", "system-ui", "-apple-system", "sans-serif"]
       },
       // Escala tipográfica com entrelinha confortável: a Sora tem acentos altos (Ê, Ã) que
