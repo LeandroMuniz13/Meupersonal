@@ -7,6 +7,7 @@ import { Corpo } from "@/components/Corpo";
 import { Dieta } from "@/components/Dieta";
 import { PerfilTela } from "@/components/PerfilTela";
 import { PersonalIA } from "@/components/PersonalIA";
+import { Jogo, ResumoJogo, type SubJogo } from "@/components/Jogo";
 import type { Acoes } from "@/lib/agente";
 import { ExerciseDetail } from "@/components/ExerciseDetail";
 import { Explorar } from "@/components/Explorar";
@@ -40,7 +41,7 @@ import { adaptarMissao, ajustarIntensidade, comecarJornada, desmarcarCronometro,
 import { consumoHoje } from "@/lib/feedback";
 import { CardPersonagem, FichaPersonagem, SubidaDeRank } from "@/components/Personagem";
 import { fichaEmTexto, montarFicha, ordemRank } from "@/lib/rpg";
-import { diaDaJornada, diasCumpridos } from "@/lib/missoes";
+import { diaDaJornada, diasCumpridos, situacaoDe, guiadasFeitas } from "@/lib/missoes";
 import type { TomPersonal } from "@/lib/feedback";
 import { timer } from "@/lib/timer";
 import { criarAvaliacao } from "@/lib/plano";
@@ -58,9 +59,10 @@ const abas: { id: AbaApp; label: string; icon: typeof Search }[] = [
   { id: "treinos", label: "Treinos", icon: Dumbbell },
   { id: "dieta", label: "Dieta", icon: Salad },
   { id: "progresso", label: "Progresso", icon: ChartLine },
-  { id: "desafios", label: "Desafios", icon: Flame },
+  { id: "jogo", label: "Jogo", icon: Trophy },
   { id: "personal", label: "Personal", icon: Bot }
 ];
+const abasMovel = abas.filter((a) => a.id !== "personal");
 
 const hojeStr = () => new Date().toLocaleDateString("sv-SE"); // AAAA-MM-DD no fuso local
 const diaVazio = (): DiaDieta => ({ data: hojeStr(), feitas: [], agua: 0, variantes: {} });
@@ -99,6 +101,7 @@ export default function Home() {
   const [musculoIA, setMusculoIA] = useState<{ m: MuscleKey; n: number } | null>(null);
   const fecharTreino = useCallback(() => setTreinoAberto(null), []);
   const [conquistasAbertas, setConquistasAbertas] = useState(false);
+  const [subJogo, setSubJogo] = useState<SubJogo>("missoes");
   const [registroAberto, setRegistroAberto] = useState(false);
   const [checkinAberto, setCheckinAberto] = useState(false);
   const [checkins, setCheckins] = useStored<CheckIn[]>("fitbio:checkins", []);
@@ -114,7 +117,8 @@ export default function Home() {
   }, [tentativa]);
   useEffect(() => {
     const h = window.location.hash.slice(1) as AbaApp;
-    if (abas.some((a) => a.id === h) || h === "exercicios") setAbaState(h);
+    if (h === "desafios") { setSubJogo("desafios"); setAbaState("jogo"); }
+    else if (abas.some((a) => a.id === h) || h === "exercicios") setAbaState(h);
   }, []);
 
   // relógio do dia: com o app aberto (PWA em segundo plano) o dia também precisa virar
@@ -149,6 +153,10 @@ export default function Home() {
   }, [tema]);
 
   const setAba = useCallback((a: AbaApp) => {
+    if (a === "desafios") {
+      setSubJogo("desafios");
+      a = "jogo";
+    }
     setAbaState(a);
     history.replaceState(null, "", `#${a}`);
     window.scrollTo({ top: 0 });
@@ -531,6 +539,49 @@ export default function Home() {
     }
   };
 
+  const guiadasHoje = guiadasFeitas(historico);
+  const resumoMissoes = { total: listaMissoes.length, feitas: listaMissoes.filter((m) => situacaoDe(m, missoesSt, hojeMissao, ctxMissoes, guiadasHoje) === "feita").length };
+  const nodePersonagem = (
+    <>{missoesSt.inicio ? (
+                    <CardPersonagem
+                      ficha={ficha}
+                      nivel={xp.nivel}
+                      xpPct={xp.xpParaProximo ? (xp.xpNoNivel / xp.xpParaProximo) * 100 : 0}
+                      xpFalta={xp.xpParaProximo ? Math.max(0, xp.xpParaProximo - xp.xpNoNivel) : undefined}
+                      diaJornada={diaJornadaAtual}
+                      nome={liga.local?.apelido}
+                      divisao={liga.local && liga.cache ? DIVISOES[liga.cache.divisao] ?? null : null}
+                      onAbrir={() => setFichaAberta(true)}
+                    />
+                  ) : null}</>
+  );
+  const nodeMissoes = (
+    <Missoes
+                    st={missoesSt}
+                    hoje={hojeMissao}
+                    lista={listaMissoes}
+                    xpTotal={xp.total}
+                    seqDias={ficha.seq.atual}
+                    intensidade={intensidade}
+                    onIntensidade={setIntensidade}
+                    ctx={ctxMissoes}
+                    crono={cronoMissao}
+                    setCrono={setCronoMissao}
+                    onComecarJornada={() => mudarMissoes((s) => comecarJornada(s, hojeMissao))}
+                    onGuiado={(m) => {
+                      mudarMissoes((s) => (s.inicio ? s : comecarJornada(s, hojeMissao)));
+                      iniciar(rotinaDaMissao(m, hojeMissao));
+                    }}
+                    onHabito={(m) => {
+                      if (m.id === "treino-plano") treinoCard && iniciar(treinoCard);
+                      else setAba("dieta");
+                    }}
+                    onConcluirCronometro={(m, seg) => mudarMissoes((s) => marcarCronometro(s, hojeMissao, m.id, seg))}
+                    onDesfazerCronometro={(m) => mudarMissoes((s) => desmarcarCronometro(s, hojeMissao, m.id))}
+                    onTrocar={(m) => mudarMissoes((s) => trocarMissao(s, hojeMissao, m.id, !!metas))}
+                    onPular={(m, v) => mudarMissoes((s) => pularMissao(s, hojeMissao, m.id, v))}
+                  />
+  );
   return (
     <SexoCorpoContext.Provider value={perfil?.sexo ?? "M"}>
     <div className="min-h-screen pb-[calc(10rem+env(safe-area-inset-bottom))] md:pb-10">
@@ -624,45 +675,15 @@ export default function Home() {
                 progresso={progresso}
                 onReplanejar={replanejar}
                 pref={prefDieta}
-                cardPersonagem={
-                  missoesSt.inicio ? (
-                    <CardPersonagem
-                      ficha={ficha}
-                      nivel={xp.nivel}
-                      xpPct={xp.xpParaProximo ? (xp.xpNoNivel / xp.xpParaProximo) * 100 : 0}
-                      xpFalta={xp.xpParaProximo ? Math.max(0, xp.xpParaProximo - xp.xpNoNivel) : undefined}
-                      diaJornada={diaJornadaAtual}
-                      nome={liga.local?.apelido}
-                      divisao={liga.local && liga.cache ? DIVISOES[liga.cache.divisao] ?? null : null}
-                      onAbrir={() => setFichaAberta(true)}
-                    />
-                  ) : null
-                }
-                cardMissoes={
-                  <Missoes
-                    st={missoesSt}
-                    hoje={hojeMissao}
-                    lista={listaMissoes}
-                    xpTotal={xp.total}
-                    seqDias={ficha.seq.atual}
-                    intensidade={intensidade}
-                    onIntensidade={setIntensidade}
-                    ctx={ctxMissoes}
-                    crono={cronoMissao}
-                    setCrono={setCronoMissao}
-                    onComecarJornada={() => mudarMissoes((s) => comecarJornada(s, hojeMissao))}
-                    onGuiado={(m) => {
-                      mudarMissoes((s) => (s.inicio ? s : comecarJornada(s, hojeMissao)));
-                      iniciar(rotinaDaMissao(m, hojeMissao));
-                    }}
-                    onHabito={(m) => {
-                      if (m.id === "treino-plano") treinoCard && iniciar(treinoCard);
-                      else setAba("dieta");
-                    }}
-                    onConcluirCronometro={(m, seg) => mudarMissoes((s) => marcarCronometro(s, hojeMissao, m.id, seg))}
-                    onDesfazerCronometro={(m) => mudarMissoes((s) => desmarcarCronometro(s, hojeMissao, m.id))}
-                    onTrocar={(m) => mudarMissoes((s) => trocarMissao(s, hojeMissao, m.id, !!metas))}
-                    onPular={(m, v) => mudarMissoes((s) => pularMissao(s, hojeMissao, m.id, v))}
+                cardJogo={
+                  <ResumoJogo
+                    xp={xp}
+                    liga={liga}
+                    iniciou={!!missoesSt.inicio}
+                    diaJornada={diaJornadaAtual}
+                    feitas={resumoMissoes.feitas}
+                    total={resumoMissoes.total}
+                    onAbrir={(sub) => { setSubJogo(sub); setAba("jogo"); }}
                   />
                 }
                 cardDesafio={<CardDesafioInicio inscricoes={inscricoes} historico={historico} diasParado={diasParado} irParaDesafios={() => setAba("desafios")} onIniciar={iniciar} />}
@@ -686,7 +707,6 @@ export default function Home() {
                     />
                   ) : null
                 }
-                cardNivel={<CardNivel xp={xp} liga={liga} onAbrir={() => setConquistasAbertas(true)} />}
                 backupAntigo={historico.length > 0 && (!ultimoBackup || Date.now() - new Date(ultimoBackup).getTime() > 14 * 24 * 3600 * 1000)}
               />
             )}
@@ -783,8 +803,16 @@ export default function Home() {
               <PersonalIA contexto={{ perfil, metas, avaliacao: avaliacaoAtual, pref: prefEfetiva, historico, rotinas, exercicios, progresso, restricoes, ajuste, semana: rec?.agenda.map((a) => ({ dia: a.dia, rotina: a.rotina.nome })), semanaPersonalizada: agendaPersonalizada, desafios: `${textoDesafios}\n${textoMissoes}\n${fichaEmTexto(ficha)}`, metaSemana: metaSemana.checkin?.meta && metaSemana.progresso ? `${metaSemana.checkin.meta.texto} (${metaSemana.progresso.atual}/${metaSemana.progresso.alvo} até agora)` : null }} acoes={acoesIA} pedido={pedidoIA} ponto={pontoIA} />
             </div>
 
-            {aba === "desafios" && (
-              <DesafiosProntos inscricoes={inscricoes} setInscricoes={setInscricoes} historico={historico} mapa={mapa} onIniciar={iniciar} diasParado={diasParado} />
+            {aba === "jogo" && (
+              <Jogo
+                sub={subJogo}
+                setSub={setSubJogo}
+                xp={xp}
+                liga={liga}
+                personagem={nodePersonagem}
+                missoes={nodeMissoes}
+                desafios={<DesafiosProntos inscricoes={inscricoes} setInscricoes={setInscricoes} historico={historico} mapa={mapa} onIniciar={iniciar} diasParado={diasParado} />}
+              />
             )}
             {aba === "perfil" && (
               <PerfilTela
@@ -812,19 +840,29 @@ export default function Home() {
             )}
           </>
         )}
-        {(aba === "inicio" || aba === "treinos" || aba === "dieta" || aba === "progresso" || aba === "desafios") && (
+        {(aba === "inicio" || aba === "treinos" || aba === "dieta" || aba === "progresso" || aba === "jogo") && (
           <p className="pb-2 pt-8 text-center text-xs text-zinc-500">Desenvolvido por Leandro Muniz</p>
         )}
       </main>
 
-      <nav className="fixed bottom-0 left-0 right-0 z-40 grid grid-cols-6 border-t border-zinc-900 bg-[#09090b]/95 px-1 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl md:hidden">
-        {abas.map((a) => (
+      <nav className="fixed bottom-0 left-0 right-0 z-40 grid grid-cols-5 border-t border-zinc-900 bg-[#09090b]/95 px-1 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl md:hidden">
+        {abasMovel.map((a) => (
           <button key={a.id} onClick={() => setAba(a.id)} className={cn("flex min-w-0 flex-col items-center gap-1 pb-2.5 pt-2.5 text-[8px] font-semibold leading-tight tracking-[-0.03em] whitespace-nowrap min-[400px]:text-[9px] min-[480px]:text-[11px] transition-colors", aba === a.id ? "text-lime-400" : "text-zinc-400")}>
             <a.icon className="h-[22px] w-[22px]" strokeWidth={aba === a.id ? 2.25 : 1.75} />
             {a.label}
           </button>
         ))}
       </nav>
+
+      {aba !== "personal" && !sessao && (
+        <button
+          onClick={() => setAba("personal")}
+          aria-label="Falar com o Personal"
+          className="fixed bottom-[calc(4.6rem+env(safe-area-inset-bottom))] right-4 z-40 grid h-12 w-12 place-items-center rounded-full bg-lime-400 text-zinc-950 shadow-[0_10px_30px_-8px] shadow-lime-400/70 transition active:scale-95 md:bottom-6"
+        >
+          <Bot className="h-6 w-6" />
+        </button>
+      )}
 
       <TreinoDetalhe
         rotina={treinoAberto}

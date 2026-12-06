@@ -1,5 +1,5 @@
 // Service worker do Meu Personal: cache das páginas, dados e imagens dos exercícios para uso offline.
-const CACHE = "meupersonal-v13";
+const CACHE = "meupersonal-v14";
 
 self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", (event) => {

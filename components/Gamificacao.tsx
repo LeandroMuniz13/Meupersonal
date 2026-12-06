@@ -227,6 +227,35 @@ export function TelaConquistas({
   liga: EstadoLiga;
   desafios?: { ativos: number; lider?: string; onAbrir: () => void };
 }) {
+  return (
+    <Modal open={open} onClose={onClose} title="Nível e conquistas">
+      {open ? <CorpoConquistas xp={xp} liga={liga} desafios={desafios} parte="tudo" /> : null}
+    </Modal>
+  );
+}
+
+/** Painel da liga semanal (usado na aba Jogo): atualiza o ranking ao abrir */
+export function LigaPainel({ xp, liga }: { xp: ResumoXP; liga: EstadoLiga }) {
+  const { local, atualizar, desde } = liga;
+  useEffect(() => {
+    if (local && Date.now() - desde() > 15000) void atualizar();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [local?.id]);
+  return <LigaSecao xp={xp} liga={liga} />;
+}
+
+/** Corpo da tela de conquistas. parte="tudo" inclui a liga; "conquistas" mostra só nível, sequência e medalhas (a liga tem aba própria). */
+export function CorpoConquistas({
+  xp,
+  liga,
+  desafios,
+  parte
+}: {
+  xp: ResumoXP;
+  liga: EstadoLiga;
+  desafios?: { ativos: number; lider?: string; onAbrir: () => void };
+  parte: "tudo" | "conquistas";
+}) {
   const pct = xp.xpParaProximo ? Math.min(100, Math.round((xp.xpNoNivel / xp.xpParaProximo) * 100)) : 0;
   const hoje = hojeBrasilia();
   const ultimos7 = Array.from({ length: 7 }, (_, i) => somaDias(hoje, i - 6));
@@ -236,12 +265,12 @@ export function TelaConquistas({
   // ao abrir, atualiza o ranking (no máximo a cada 15 s)
   const { local, atualizar, desde } = liga;
   useEffect(() => {
-    if (open && local && Date.now() - desde() > 15000) void atualizar();
+    if (parte === "tudo" && local && Date.now() - desde() > 15000) void atualizar();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, local?.id]);
+  }, [local?.id]);
 
   return (
-    <Modal open={open} onClose={onClose} title="Nível e conquistas">
+    <>
       <div className="space-y-7 px-4 pb-[calc(2rem+env(safe-area-inset-bottom))] pt-4">
         {/* Nível */}
         <section className={cn(cartao, "flex items-center gap-4 p-4")}>
@@ -314,9 +343,11 @@ export function TelaConquistas({
         )}
 
         {/* Liga */}
-        <Secao titulo={`Liga ${NOME_LIGA}`}>
-          <LigaSecao xp={xp} liga={liga} />
-        </Secao>
+        {parte === "tudo" && (
+          <Secao titulo={`Liga ${NOME_LIGA}`}>
+            <LigaSecao xp={xp} liga={liga} />
+          </Secao>
+        )}
 
         {/* Conquistas */}
         <Secao titulo="Conquistas" direita={<span className="text-sm font-semibold tabular-nums text-zinc-400">{ganhas}/{xp.conquistas.length}</span>}>
@@ -379,7 +410,7 @@ export function TelaConquistas({
           <p className="text-[11px] text-zinc-400">O XP é calculado a partir dos seus registros: desmarcar algo tira o XP correspondente.</p>
         </Secao>
       </div>
-    </Modal>
+    </>
   );
 }
 

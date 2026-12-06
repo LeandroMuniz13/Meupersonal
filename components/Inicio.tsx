@@ -13,7 +13,7 @@ import { ArrowRight, BarChart3, ChevronRight, Camera, ChartLine, Clock, Droplets
 import { useMemo, type ReactNode } from "react";
 import { Carrossel, Foto, MetaChip, PhotoHero, PhotoRowCard, PhotoTile, PlayIcon, RoundAction, SectionHeader } from "./premium";
 
-export type AbaApp = "inicio" | "treinos" | "dieta" | "progresso" | "desafios" | "exercicios" | "personal" | "perfil";
+export type AbaApp = "inicio" | "treinos" | "dieta" | "progresso" | "desafios" | "jogo" | "exercicios" | "personal" | "perfil";
 
 interface Props {
   perfil: Perfil | null;
@@ -41,13 +41,13 @@ interface Props {
   cardHoje?: ReactNode;
   /** desafio de hoje ou convite para quem está parado */
   cardDesafio?: ReactNode;
-  cardMissoes?: ReactNode;
-  cardPersonagem?: ReactNode;
+  /** resumo do jogo (nível, jornada, missões e liga) */
+  cardJogo?: ReactNode;
 }
 
 const diaHoje = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"][new Date().getDay()];
 
-export function Inicio({ perfil, rec, metas, proj, mapa, dia, pesagens, fotos, historico, onAvaliar, avaliacao, onVerPlano, onIniciar, onVerTreino, irPara, progresso, onReplanejar, pref, backupAntigo, cardNivel, cardHoje, cardDesafio, cardMissoes, cardPersonagem }: Props) {
+export function Inicio({ perfil, rec, metas, proj, mapa, dia, pesagens, fotos, historico, onAvaliar, avaliacao, onVerPlano, onIniciar, onVerTreino, irPara, progresso, onReplanejar, pref, backupAntigo, cardHoje, cardDesafio, cardJogo }: Props) {
   const hoje = rec?.agenda.find((a) => a.dia === diaHoje)?.rotina ?? null;
   const proximo = rec && !hoje ? rec.agenda[0]?.rotina : null;
   const treinoCard = hoje ?? proximo;
@@ -72,12 +72,11 @@ export function Inicio({ perfil, rec, metas, proj, mapa, dia, pesagens, fotos, h
         <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-lime-400">Frase do dia</p>
         <p className="font-jogo mt-1 text-[15px] font-extrabold leading-snug text-white min-[400px]:text-base">{fraseDoDia()}</p>
       </div>
-      {cardPersonagem}
-      {cardMissoes}
       {cardHoje}
+      {perfil && cardJogo}
       {cardDesafio}
-      {/* Hero com foto */}
-      <PhotoHero foto={fotoApp("hero_inicio", 1000)} altura={perfil ? "min-h-[190px] sm:min-h-[230px]" : "min-h-[300px] sm:min-h-[360px]"} className="grid">
+      {/* Hero com foto: só para quem ainda não fez a avaliação (quem já tem perfil começa pelo "Hoje") */}
+      {!perfil && <PhotoHero foto={fotoApp("hero_inicio", 1000)} altura={perfil ? "min-h-[190px] sm:min-h-[230px]" : "min-h-[300px] sm:min-h-[360px]"} className="grid">
         <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-lime-400">Seu treino · Sua dieta · Seu resultado</p>
         <h1 className={cn("mt-2 font-bold leading-[1.12] tracking-[-0.02em] text-white", perfil ? "text-3xl sm:text-4xl" : "text-4xl sm:text-5xl")}>
           Mais forte.
@@ -86,52 +85,16 @@ export function Inicio({ perfil, rec, metas, proj, mapa, dia, pesagens, fotos, h
           <br />
           <span className="text-lime-400">Mais você.</span>
         </h1>
-        {perfil && metas ? (
-          <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5">
-            <MetaChip icon={<BarChart3 />}>{perfil.nivel}</MetaChip>
-            <MetaChip icon={<Flame />}>{metas.kcal.toLocaleString("pt-BR")} kcal/dia</MetaChip>
-            {proj?.semanas ? <MetaChip icon={<Target />}>{proj.pesoMeta.toLocaleString("pt-BR")} kg em ~{proj.semanas} sem</MetaChip> : null}
-          </div>
-        ) : (
-          <p className="mt-3 max-w-md text-sm text-zinc-300">Treinos personalizados, plano alimentar e evolução com fotos — tudo em um lugar.</p>
-        )}
+        <p className="mt-3 max-w-md text-sm text-zinc-300">Treinos personalizados, plano alimentar e evolução com fotos — tudo em um lugar.</p>
         <div className="mt-5">
-          {perfil && treinoCard ? (
-            <button onClick={() => onIniciar(treinoCard)} className="inline-flex items-center gap-2.5 rounded-full bg-lime-400 py-2 pl-2 pr-6 font-semibold text-zinc-950 shadow-[0_10px_36px_-10px] shadow-lime-400/70 transition hover:bg-lime-300 active:scale-[0.98]">
-              <span className="grid h-9 w-9 place-items-center rounded-full bg-zinc-950 text-lime-400"><PlayIcon className="h-4 w-4" /></span>
-              {hoje ? "Começar treino de hoje" : "Adiantar o próximo treino"}
-            </button>
-          ) : (
-            <div className="flex flex-col items-start gap-2">
+          <div className="flex flex-col items-start gap-2">
               <button onClick={onAvaliar} className="inline-flex items-center gap-2 rounded-full bg-lime-400 px-6 py-3 font-semibold text-zinc-950 shadow-[0_10px_36px_-10px] shadow-lime-400/70 transition hover:bg-lime-300">
                 Monte seu plano · 1 min <ArrowRight className="h-4 w-4" />
               </button>
               <span className="text-xs text-zinc-300">Avaliação rápida em 1 min ou completa em ~3 min</span>
             </div>
-          )}
         </div>
-      </PhotoHero>
-
-      {/* nível, liga e desafios só depois que a pessoa começou (avaliação feita) */}
-      {perfil && cardNivel}
-
-      {/* Atalhos em cards (o primeiro em destaque) */}
-      <section className="grid grid-cols-4 gap-2 sm:gap-3">
-        {atalhos.map((a, i) => (
-          <button
-            key={a.aba}
-            onClick={() => irPara(a.aba)}
-            className={cn(
-              "flex min-w-0 flex-col items-center gap-1.5 rounded-[22px] border px-1 py-3.5 text-center transition active:scale-[0.97] sm:py-5",
-              i === 0 ? "border-lime-400 bg-lime-400 text-zinc-950 shadow-[0_10px_30px_-12px] shadow-lime-400/70" : "border-zinc-800/80 bg-zinc-900/70 text-white hover:border-zinc-700"
-            )}
-          >
-            <a.icon className={cn("h-6 w-6", i === 0 ? "text-zinc-950" : "text-lime-400")} />
-            <span className="w-full break-words text-[11px] font-bold leading-tight min-[360px]:text-xs sm:text-sm">{a.label}</span>
-            <span className={cn("hidden text-[11px] leading-tight min-[380px]:block", i === 0 ? "text-zinc-950/70" : "text-zinc-400")}>{a.sub}</span>
-          </button>
-        ))}
-      </section>
+      </PhotoHero>}
 
       {!perfil && (
         <PhotoRowCard
@@ -141,38 +104,6 @@ export function Inicio({ perfil, rec, metas, proj, mapa, dia, pesagens, fotos, h
           onClick={onAvaliar}
           direita={<SetaRedonda tom="lime" />}
         />
-      )}
-
-      {/* Treino de hoje em destaque */}
-      {perfil && (
-        <section className="space-y-3">
-          <SectionHeader titulo={hoje ? "Treino de hoje" : "Próximo treino"} acao="Rotinas" onAcao={() => irPara("treinos")} />
-          {treinoCard ? (
-            <div className="flex overflow-hidden rounded-[22px] border border-zinc-800/80 bg-zinc-900/70">
-              <div className="relative w-[42%] shrink-0">
-                <Foto src={capa} alt="" className="foto-ex absolute inset-0" />
-                <div className="absolute inset-0 bg-gradient-to-r from-transparent to-zinc-950/40" />
-                <RoundAction tom="lime" tamanho="lg" onClick={() => onIniciar(treinoCard)} aria-label="Começar treino" className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 active:scale-95">
-                  <PlayIcon className="ml-0.5 h-6 w-6" />
-                </RoundAction>
-              </div>
-              <button onClick={() => onVerTreino(treinoCard)} className="flex min-w-0 flex-1 items-center gap-2 p-4 text-left">
-                <span className="min-w-0 flex-1 space-y-1.5">
-                  <span className="inline-flex rounded-full bg-lime-400/15 px-2.5 py-0.5 text-[11px] font-semibold text-lime-300">{hoje ? `Hoje · ${diaHoje}` : "Hoje é descanso"}</span>
-                  <span className="line-clamp-2 block font-display text-base font-bold leading-snug text-white">{treinoCard.nome}</span>
-                  <span className="line-clamp-2 block text-xs text-zinc-400">{musTreino?.resumo}</span>
-                  <span className="flex flex-wrap gap-x-3 gap-y-1">
-                    <MetaChip icon={<Clock />}>{duracaoRotina(treinoCard)} min</MetaChip>
-                    <MetaChip icon={<BarChart3 />}>{intensidadeRotina(treinoCard, mapa)}</MetaChip>
-                  </span>
-                </span>
-                <SetaRedonda />
-              </button>
-            </div>
-          ) : (
-            <PhotoRowCard titulo="Escolha uma rotina" subtitulo="Monte seu treino ou use um modelo pronto." onClick={() => irPara("treinos")} direita={<SetaRedonda />} />
-          )}
-        </section>
       )}
 
       {/* Plano da avaliação */}
@@ -196,46 +127,6 @@ export function Inicio({ perfil, rec, metas, proj, mapa, dia, pesagens, fotos, h
           </button>
         );
       })()}
-
-      {/* Carrossel da semana */}
-      {perfil && rec && rec.agenda.length > 0 && (
-        <section className="space-y-3">
-          <SectionHeader titulo="Meus treinos da semana" acao="Ver tudo" onAcao={() => irPara("treinos")} />
-          <Carrossel>
-            {rec.agenda.map((a) => (
-              <div key={a.dia} className="relative">
-                <PhotoTile
-                  foto={fotoTreino(a.rotina, mapa, 400)}
-                  titulo={a.rotina.nome}
-                  subtitulo={`${a.dia} · ${duracaoRotina(a.rotina)} min`}
-                  onClick={() => onVerTreino(a.rotina)}
-                />
-                {a.dia === diaHoje && <span className="pointer-events-none absolute left-2.5 top-2.5 rounded-full bg-lime-400 px-2 py-0.5 text-[11px] font-bold text-zinc-950">Hoje</span>}
-              </div>
-            ))}
-          </Carrossel>
-        </section>
-      )}
-
-      {/* Dieta de hoje */}
-      {perfil && metas && (
-        <section className="space-y-3">
-          <SectionHeader titulo="Dieta de hoje" acao="Abrir" onAcao={() => irPara("dieta")} />
-          <PhotoRowCard
-            foto={fotoApp("dieta_hero", 400)}
-            titulo={`${metas.kcal.toLocaleString("pt-BR")} kcal · ${metas.proteina} g de proteína`}
-            subtitulo="Cardápio com comida de verdade, montado para a sua meta."
-            onClick={() => irPara("dieta")}
-            direita={<SetaRedonda />}
-            metas={
-              <>
-                <MetaChip icon={<Utensils />}>{dia.feitas.length}/{cardapio.length} refeições</MetaChip>
-                <MetaChip icon={<Droplets />}>{(dia.agua * 0.25).toLocaleString("pt-BR")} L</MetaChip>
-              </>
-            }
-          />
-        </section>
-      )}
 
       {/* Linha de números da semana */}
       {perfil && proj && (
@@ -285,14 +176,14 @@ export function Inicio({ perfil, rec, metas, proj, mapa, dia, pesagens, fotos, h
         </button>
       )}
 
-      <PhotoHero foto={fotoApp("banner_passos", 800)} altura="min-h-[170px]" className="grid">
+      {!perfil && <PhotoHero foto={fotoApp("banner_passos", 800)} altura="min-h-[170px]" className="grid">
         <p className="font-display text-xl font-bold leading-snug text-white">
           Pequenos passos.
           <br />
           <span className="text-lime-400">Grandes mudanças.</span>
         </p>
         <p className="mt-1 text-sm text-zinc-300">Constância vence intensidade. Faça o de hoje.</p>
-      </PhotoHero>
+      </PhotoHero>}
     </div>
   );
 }
