@@ -219,7 +219,7 @@ export function PersonalIA({ contexto, acoes, pedido, ponto }: { contexto: Conte
           <div className="space-y-4">
             <div className="flex items-end gap-2.5">
               <Avatar pequeno />
-              <div className="max-w-[85%] rounded-[22px] rounded-bl-md bg-zinc-800/80 px-4 py-3 text-sm leading-relaxed text-zinc-100">
+              <div className="max-w-[85%] rounded-[22px] rounded-bl-md bg-zinc-800/80 px-3.5 py-2.5 text-[13px] leading-normal text-zinc-100">
                 Oi! Sou seu personal. Pergunte qualquer coisa sobre treino, dieta ou evolução, ou comece por uma das sugestões abaixo.
               </div>
             </div>
@@ -276,7 +276,7 @@ export function PersonalIA({ contexto, acoes, pedido, ponto }: { contexto: Conte
         {msgs.map((m, i) =>
           m.role === "tool" ? null : m.role === "user" ? (
             <div key={i} className="flex justify-end">
-              <div className="max-w-[82%] whitespace-pre-wrap rounded-[22px] rounded-br-md bg-lime-400 px-4 py-3 text-sm font-medium leading-relaxed text-zinc-950">
+              <div className="max-w-[88%] whitespace-pre-wrap rounded-[22px] rounded-br-md bg-lime-400 px-3.5 py-2.5 text-[13px] font-medium leading-normal text-zinc-950">
                 {m.foto && <span className="mb-1 flex items-center gap-1.5 text-xs font-bold text-zinc-950/70"><Camera className="h-3.5 w-3.5" /> Foto enviada</span>}
                 {m.content}
               </div>
@@ -296,7 +296,7 @@ export function PersonalIA({ contexto, acoes, pedido, ponto }: { contexto: Conte
                   </div>
                 )}
                 {(m.content || (gerando && i === msgs.length - 1)) && (
-                  <div className="whitespace-pre-wrap rounded-[22px] rounded-bl-md bg-zinc-800/80 px-4 py-3 text-sm leading-relaxed text-zinc-100">
+                  <div className="whitespace-pre-wrap rounded-[22px] rounded-bl-md bg-zinc-800/80 px-3.5 py-2.5 text-[13px] leading-normal text-zinc-100">
                     {m.content || <Loader2 className="h-4 w-4 animate-spin text-zinc-400" />}
                   </div>
                 )}
@@ -347,7 +347,7 @@ export function PersonalIA({ contexto, acoes, pedido, ponto }: { contexto: Conte
             {reduzindo ? <Loader2 className="h-5 w-5 animate-spin" /> : <Camera className="h-5 w-5" />}
           </button>
         )}
-        <input value={texto} onChange={(e) => setTexto(e.target.value)} placeholder={anexo ? "Algo sobre a foto?" : "Mensagem para o seu personal…"} aria-label="Mensagem para o seu personal" className="h-10 min-w-0 flex-1 bg-transparent px-3 text-sm text-zinc-100 outline-none placeholder:text-zinc-500" />
+        <input value={texto} onChange={(e) => setTexto(e.target.value)} placeholder={anexo ? "Algo sobre a foto?" : "Fale com o personal…"} aria-label="Mensagem para o seu personal" className="h-10 min-w-0 flex-1 bg-transparent px-3 text-sm text-zinc-100 outline-none placeholder:text-zinc-500" />
         {gerando ? (
           <RoundAction type="button" aria-label="Parar" onClick={() => abortar.current?.abort()}>
             <Square className="h-4 w-4 fill-current" />

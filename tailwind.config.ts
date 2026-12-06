@@ -15,13 +15,13 @@ const config: Config = {
       // Escala tipográfica com entrelinha confortável: a Sora tem acentos altos (Ê, Ã) que
       // cortavam com as entrelinhas padrão de 1.0–1.1 nos tamanhos grandes
       fontSize: {
-        xs: ["0.75rem", { lineHeight: "1.1rem" }],
-        sm: ["0.875rem", { lineHeight: "1.35rem" }],
-        base: ["1rem", { lineHeight: "1.5rem" }],
-        lg: ["1.125rem", { lineHeight: "1.6rem" }],
-        xl: ["1.25rem", { lineHeight: "1.7rem" }],
-        "2xl": ["1.5rem", { lineHeight: "1.9rem" }],
-        "3xl": ["1.875rem", { lineHeight: "2.25rem" }],
+        xs: ["0.68rem", { lineHeight: "1rem" }],
+        sm: ["0.78rem", { lineHeight: "1.2rem" }],
+        base: ["0.875rem", { lineHeight: "1.35rem" }],
+        lg: ["1rem", { lineHeight: "1.5rem" }],
+        xl: ["1.125rem", { lineHeight: "1.6rem" }],
+        "2xl": ["1.3rem", { lineHeight: "1.75rem" }],
+        "3xl": ["1.6rem", { lineHeight: "2.05rem" }],
         "4xl": ["2.25rem", { lineHeight: "1.18" }],
         "5xl": ["3rem", { lineHeight: "1.15" }],
         "6xl": ["3.75rem", { lineHeight: "1.12" }]

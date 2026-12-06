@@ -1,5 +1,6 @@
 "use client";
 
+import { fraseDoDia } from "@/lib/frases";
 import { montarCardapio, type Metas, type PreferenciasDieta, type Projecao } from "@/lib/nutricao";
 import type { Recomendacao } from "@/lib/perfil";
 import { andamento } from "@/lib/plano";
@@ -67,6 +68,10 @@ export function Inicio({ perfil, rec, metas, proj, mapa, dia, pesagens, fotos, h
   return (
     <div className="space-y-7">
       {/* quem já tem perfil vê primeiro o que fazer hoje; o slogan vira uma faixa menor */}
+      <div className="rounded-r-2xl border-l-4 border-lime-400 bg-zinc-900/60 px-4 py-3">
+        <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-lime-400">Frase do dia</p>
+        <p className="font-jogo mt-1 text-[15px] font-extrabold leading-snug text-white min-[400px]:text-base">{fraseDoDia()}</p>
+      </div>
       {cardPersonagem}
       {cardMissoes}
       {cardHoje}
