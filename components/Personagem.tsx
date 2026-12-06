@@ -10,14 +10,17 @@ import { DIAS_JORNADA } from "@/lib/missoes";
 import { ATRIBUTOS, CAPITULOS, RANKS, capituloDe, nivelAtributo, type FichaRPG, type Rank } from "@/lib/rpg";
 import { BASE_PATH, cn } from "@/lib/utils";
 import { ChevronRight, Lock, Shield, Sparkles } from "lucide-react";
+import { useContext } from "react";
+import { SexoCorpoContext } from "./BodyMap";
 import { FotoCinema } from "./premium";
 import { Modal } from "./ui";
 
 /** avatar ilustrado de cada rank (o personagem evolui do E ao S) */
-export const avatarDoRank = (letra: string) => `${BASE_PATH}/img/avatar/rank-${letra}.webp`;
+export const avatarDoRank = (letra: string, sexo: "M" | "F" = "M") => `${BASE_PATH}/img/avatar/rank-${letra}${sexo === "F" ? "-f" : ""}.webp`;
 
 function AvatarRank({ letra, className, alt = "" }: { letra: string; className?: string; alt?: string }) {
-  return <img src={avatarDoRank(letra)} alt={alt} loading="lazy" decoding="async" draggable={false} className={cn("select-none object-cover", className)} />;
+  const sexo = useContext(SexoCorpoContext);
+  return <img src={avatarDoRank(letra, sexo)} alt={alt} loading="lazy" decoding="async" draggable={false} className={cn("select-none object-cover", className)} />;
 }
 
 /** letra do rank num selo angular (hexágono) */
