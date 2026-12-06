@@ -462,6 +462,10 @@ export class Liga extends DurableObject {
     const atual = this.virar(agora);
     if (semana !== atual.id) return { conflito: atual.id };
     const existe = this.sql.exec("SELECT 1 FROM jogadores WHERE id = ?", id).toArray().length > 0;
+    // apelido único na liga (sem diferenciar maiúsculas): impede se passar por outro jogador
+    const chave = (t) => String(t).toLowerCase().replace(/[ _.\-]/g, "");
+    const usado = this.sql.exec("SELECT apelido FROM jogadores WHERE id <> ?", id).toArray().some((l) => chave(l.apelido) === chave(apelido));
+    if (usado) return { apelidoEmUso: true };
     if (!existe) {
       // limite de jogadores novos por rede por dia (a rede é guardada só como hash e apagada no dia seguinte)
       const dia = new Date(agora - BRT_MS).toISOString().slice(0, 10);
@@ -687,6 +691,7 @@ async function rotaLiga(req, env) {
   if (c.semana !== atual) return semanaConflito(atual);
   const r = await liga.sync(id, apelido, c.semana, c.xp, agora, await hashRede(rede));
   if (r.conflito) return semanaConflito(r.conflito);
+  if (r.apelidoEmUso) return erro(req, 400, "Esse apelido já está em uso na liga. Escolha outro.");
   if (r.bloqueado) return erro(req, 429, r.bloqueado);
   return json(req, r);
 }

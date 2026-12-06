@@ -1,6 +1,6 @@
 "use client";
 
-import { apagarCopiaAntiga, dataCopiaAntiga, recuperarCopiaAntiga } from "@/lib/reset";
+import { apagarCopiaAntiga, apagarDadosLocais, dataCopiaAntiga, recuperarCopiaAntiga } from "@/lib/reset";
 import { NOME_LIGA } from "@/lib/xp-tipos";
 import type { Metas } from "@/lib/nutricao";
 import type { AjusteMetas, Restricoes } from "@/lib/progresso";
@@ -64,6 +64,14 @@ export function validarBackup(d: unknown): Record<string, string> | null {
       v = JSON.parse(bruto);
     } catch {
       continue;
+    }
+    // fotos só em data URL de imagem: uma URL externa viraria pixel de rastreio
+    if (k === "fitbio:fotos" && Array.isArray(v)) {
+      const boas = v.filter((x) => x && typeof x === "object" && typeof (x as { img?: unknown }).img === "string" && /^data:image\/(jpeg|png|webp);base64,/.test((x as { img: string }).img));
+      if (boas.length !== v.length) {
+        saida[k] = JSON.stringify(boas);
+        continue;
+      }
     }
     const ok =
       forma === "lista" ? Array.isArray(v) && v.every((x) => x !== null && typeof x !== "undefined") :
@@ -151,8 +159,8 @@ export function PerfilTela({ perfil, metas, ajuste, setAjuste, avaliacao, restri
   }
 
   function apagarTudo() {
-    if (!confirm("Apagar TODOS os dados deste aparelho (perfil, treinos, dieta, fotos, chat)? Não dá para desfazer.")) return;
-    Object.keys(localStorage).filter((k) => k.startsWith("fitbio:")).forEach((k) => localStorage.removeItem(k));
+    if (!confirm("Apagar TODOS os dados deste aparelho (perfil, treinos, dieta, fotos, chat e cópia de antes do reset)? Você continua na liga e nos desafios. Não dá para desfazer.")) return;
+    apagarDadosLocais();
     location.reload();
   }
 

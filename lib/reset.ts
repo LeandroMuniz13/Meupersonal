@@ -47,3 +47,11 @@ export function apagarCopiaAntiga() {
     .filter((k) => k.startsWith(PREFIXO_ANTIGO))
     .forEach((k) => localStorage.removeItem(k));
 }
+
+/** "Apagar tudo": apaga os dados do app e a cópia de antes do reset; mantém a conexão com a IA e a participação na liga e nos desafios */
+export const MANTER_AO_APAGAR = ["fitbio:ia", "fitbio:liga", "fitbio:liga-cache", "fitbio:desafios-eu", "fitbio:desafios-cache"];
+export function apagarDadosLocais() {
+  Object.keys(localStorage)
+    .filter((k) => (k.startsWith("fitbio:") && !MANTER_AO_APAGAR.includes(k)) || k.startsWith(PREFIXO_ANTIGO))
+    .forEach((k) => localStorage.removeItem(k));
+}

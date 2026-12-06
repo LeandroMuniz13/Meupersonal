@@ -18,6 +18,7 @@ export const metadata: Metadata = {
   title: "Meu Personal — Treino e Dieta",
   description: "Seu personal no bolso: avaliação de nível, treinos de musculação e calistenia, plano alimentar e evolução com fotos.",
   applicationName: "Meu Personal",
+  referrer: "same-origin",
   authors: [{ name: "Leandro Muniz" }],
   creator: "Leandro Muniz",
   manifest: `${base}/manifest.webmanifest`,
@@ -36,6 +37,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="pt-BR" suppressHydrationWarning>
       <head>
+        <meta httpEquiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://images.unsplash.com https://raw.githubusercontent.com; font-src 'self' data:; connect-src 'self' https://meu-personal-ia.leandromuniz.workers.dev; frame-src https://www.youtube-nocookie.com https://www.youtube.com; object-src 'none'; base-uri 'self'; form-action 'self'" />
         {/* reset geral (lib/reset.ts) antes de qualquer leitura do localStorage */}
         <script dangerouslySetInnerHTML={{ __html: SCRIPT_RESET }} />
         <script dangerouslySetInnerHTML={{ __html: `try{var t=JSON.parse(localStorage.getItem("fitbio:tema")||"null");if(t==="vermelho")document.documentElement.dataset.tema=t}catch(e){}` }} />

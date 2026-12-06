@@ -10,3 +10,12 @@ next-env.d.ts
 public/media/ex/
 public/media/fotos/
 artifact-arquivos.json
+
+# segredos e dados pessoais locais (o repositório é público)
+.dev.vars
+.dev.vars.*
+.wrangler/
+meu-personal-backup-*.json
+*.pem
+*.key
+ESTADO.md
