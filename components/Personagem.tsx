@@ -8,10 +8,17 @@
 import { fotoApp } from "@/lib/fotosApp";
 import { DIAS_JORNADA } from "@/lib/missoes";
 import { ATRIBUTOS, CAPITULOS, RANKS, capituloDe, nivelAtributo, type FichaRPG, type Rank } from "@/lib/rpg";
-import { cn } from "@/lib/utils";
+import { BASE_PATH, cn } from "@/lib/utils";
 import { ChevronRight, Lock, Shield, Sparkles } from "lucide-react";
 import { FotoCinema } from "./premium";
 import { Modal } from "./ui";
+
+/** avatar ilustrado de cada rank (o personagem evolui do E ao S) */
+export const avatarDoRank = (letra: string) => `${BASE_PATH}/img/avatar/rank-${letra}.webp`;
+
+function AvatarRank({ letra, className, alt = "" }: { letra: string; className?: string; alt?: string }) {
+  return <img src={avatarDoRank(letra)} alt={alt} loading="lazy" decoding="async" draggable={false} className={cn("select-none object-cover", className)} />;
+}
 
 /** letra do rank num selo angular (hexágono) */
 export function SeloRank({ letra, tamanho = "md", apagado }: { letra: string; tamanho?: "sm" | "md" | "lg" | "xl"; apagado?: boolean }) {
@@ -85,9 +92,10 @@ export function CardPersonagem({ ficha, nivel, xpPct, xpFalta, diaJornada, nome,
       className="group relative isolate block w-full overflow-hidden rounded-[26px] border border-zinc-800/80 bg-zinc-950 text-left transition active:scale-[0.99]"
     >
       {/* foto no lado direito, esmaecendo para a esquerda */}
-      <span aria-hidden className="absolute inset-y-0 right-0 -z-10 w-[58%]">
-        <FotoCinema src={fotoApp("rpg_hero", 700)} className="absolute inset-0" />
-        <span className="absolute inset-0 bg-gradient-to-r from-zinc-950 via-zinc-950/30 to-transparent" />
+      <span aria-hidden className="absolute inset-0 -z-10">
+        <AvatarRank letra={ficha.rank.atual.letra} className="absolute inset-y-0 right-0 h-full w-[78%] object-[70%_12%] min-[400px]:w-[68%]" />
+        <span className="absolute inset-0 bg-gradient-to-r from-zinc-950 via-zinc-950/55 to-transparent" />
+        <span className="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-zinc-950 via-zinc-950/80 to-transparent" />
       </span>
       <div className="relative px-4 pt-4">
         <div className="flex items-start justify-between gap-2">
@@ -175,10 +183,15 @@ export function FichaPersonagem({ aberto, onFechar, ficha, nivel, xpNoNivel, xpP
       <div className="pb-[calc(1.25rem+env(safe-area-inset-bottom))]">
         {/* herói */}
         <div className="relative isolate overflow-hidden">
-          <FotoCinema src={fotoApp("rpg_hero", 1100)} className="absolute inset-0 -z-10" intensidade="forte" />
-          <div className="flex flex-col items-center px-5 pb-6 pt-10 text-center">
-            <SeloRank letra={ficha.rank.atual.letra} tamanho="xl" />
-            <p className="mt-4 text-[11px] font-bold uppercase tracking-[0.2em] text-lime-300">Rank {ficha.rank.atual.letra} · {ficha.rank.atual.nome}</p>
+          <div aria-hidden className="relative h-[300px] min-[420px]:h-[360px]">
+            <AvatarRank letra={ficha.rank.atual.letra} className="absolute inset-0 h-full w-full object-[70%_15%]" />
+            <span className="absolute inset-0 bg-gradient-to-t from-zinc-950 via-zinc-950/20 to-transparent" />
+            <span className="absolute left-5 top-5">
+              <SeloRank letra={ficha.rank.atual.letra} tamanho="lg" />
+            </span>
+          </div>
+          <div className="-mt-16 flex flex-col items-center px-5 pb-6 text-center">
+            <p className=" text-[11px] font-bold uppercase tracking-[0.2em] text-lime-300">Rank {ficha.rank.atual.letra} · {ficha.rank.atual.nome}</p>
             <h3 className="mt-1 font-jogo text-3xl font-extrabold text-white">
               Nível {nivel} · {ficha.classe.nome}
             </h3>
@@ -240,12 +253,19 @@ export function FichaPersonagem({ aberto, onFechar, ficha, nivel, xpNoNivel, xpP
           <section aria-label="Ranks" className="space-y-2.5">
             <h4 className="text-[11px] font-bold uppercase tracking-[0.18em] text-zinc-400">Ranks da jornada</h4>
             <ol className="grid grid-cols-6 gap-1.5">
-              {RANKS.map((r, i) => (
-                <li key={r.letra} className="flex flex-col items-center gap-1 text-center">
-                  <SeloRank letra={r.letra} tamanho="sm" apagado={i > ficha.rank.indice} />
-                  <span className={cn("text-[10px] font-semibold leading-tight", i <= ficha.rank.indice ? "text-zinc-200" : "text-zinc-600")}>{r.min}d</span>
-                </li>
-              ))}
+              {RANKS.map((r, i) => {
+                const liberado = i <= ficha.rank.indice;
+                return (
+                  <li key={r.letra} className="flex flex-col items-center gap-1 text-center" aria-label={`Rank ${r.letra}: ${liberado ? "liberado" : `libera com ${r.min} dias`}`}>
+                    <span className={cn("relative block aspect-[3/4] w-full overflow-hidden rounded-lg border", i === ficha.rank.indice ? "border-lime-400" : "border-zinc-800")}>
+                      <AvatarRank letra={r.letra} className={cn("h-full w-full object-[70%_10%]", !liberado && "brightness-0")} />
+                      {!liberado && <Lock aria-hidden className="absolute left-1/2 top-1/2 h-3.5 w-3.5 -translate-x-1/2 -translate-y-1/2 text-zinc-500" />}
+                      <span className={cn("absolute bottom-0.5 left-1 font-jogo text-xs font-black", liberado ? "text-lime-300" : "text-zinc-500")}>{r.letra}</span>
+                    </span>
+                    <span className={cn("text-[10px] font-semibold leading-tight", liberado ? "text-zinc-200" : "text-zinc-600")}>{r.min}d</span>
+                  </li>
+                );
+              })}
             </ol>
             {ficha.rank.prox && (
               <div className="space-y-1.5">
@@ -305,14 +325,17 @@ export function SubidaDeRank({ rank, classe, onFechar }: { rank: Rank | null; cl
     <Modal open={!!rank} onClose={onFechar} title="Novo rank">
       {rank && (
         <div className="relative isolate overflow-hidden">
-          <FotoCinema src={fotoApp("rpg_rankup", 1000)} className="absolute inset-0 -z-10" intensidade="forte" />
-          <div className="flex flex-col items-center px-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))] pt-12 text-center">
+          <div className="relative h-[320px] animate-fade-in">
+            <AvatarRank letra={rank.letra} alt={`Seu personagem no rank ${rank.letra}`} className="absolute inset-0 h-full w-full object-[70%_15%]" />
+            <span aria-hidden className="absolute inset-0 bg-gradient-to-t from-zinc-950 via-zinc-950/10 to-transparent" />
+            <span className="absolute left-5 top-5">
+              <SeloRank letra={rank.letra} tamanho="lg" />
+            </span>
+          </div>
+          <div className="-mt-10 flex flex-col items-center px-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))] text-center">
             <p className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.22em] text-lime-300">
               <Sparkles className="h-3.5 w-3.5" /> Rank alcançado
             </p>
-            <div className="mt-5 animate-fade-in">
-              <SeloRank letra={rank.letra} tamanho="xl" />
-            </div>
             <h3 className="mt-5 font-jogo text-3xl font-extrabold text-white">{rank.nome}</h3>
             <p className="mt-1 text-sm font-semibold text-zinc-300">{classe}</p>
             <p className="mt-3 max-w-xs text-sm text-zinc-300">{rank.frase}</p>
