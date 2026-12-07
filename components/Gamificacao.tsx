@@ -139,7 +139,7 @@ export function CardNivel({ xp, liga, onAbrir }: { xp: ResumoXP; liga: EstadoLig
     <button
       onClick={onAbrir}
       className="group flex w-full items-center gap-3 rounded-[22px] border border-zinc-800/80 bg-zinc-900/70 p-3.5 text-left transition hover:border-lime-400/50 active:scale-[0.99]"
-      aria-label={`Nível ${xp.nivel}. Abrir nível e conquistas`}
+      aria-label={`Nível ${xp.nivel}. Abrir nível e medalhas`}
     >
       <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-lime-400 font-display text-lg font-bold text-zinc-950 shadow-[0_0_24px_-8px] shadow-lime-400/70">
         {xp.nivel}
@@ -228,7 +228,7 @@ export function TelaConquistas({
   desafios?: { ativos: number; lider?: string; onAbrir: () => void };
 }) {
   return (
-    <Modal open={open} onClose={onClose} title="Nível e conquistas">
+    <Modal open={open} onClose={onClose} title="Nível e medalhas">
       {open ? <CorpoConquistas xp={xp} liga={liga} desafios={desafios} parte="tudo" /> : null}
     </Modal>
   );
@@ -349,8 +349,8 @@ export function CorpoConquistas({
           </Secao>
         )}
 
-        {/* Conquistas */}
-        <Secao titulo="Conquistas" direita={<span className="text-sm font-semibold tabular-nums text-zinc-400">{ganhas}/{xp.conquistas.length}</span>}>
+        {/* Medalhas */}
+        <Secao titulo="Medalhas" direita={<span className="text-sm font-semibold tabular-nums text-zinc-400">{ganhas}/{xp.conquistas.length}</span>}>
           <div className="grid grid-cols-2 gap-2.5">
             {conquistas.map((c) => {
               const Ic = iconeConquista[c.icone] ?? Trophy;
@@ -398,8 +398,11 @@ export function CorpoConquistas({
         </Secao>
 
         {/* Como ganhar */}
-        <Secao titulo="Como ganhar XP">
-          <div className={cn(cartao, "divide-y divide-zinc-800/80")}>
+        <details className="group rounded-[22px] border border-zinc-800/80 bg-zinc-900/70">
+          <summary className="flex cursor-pointer list-none items-center justify-between px-4 py-3.5 font-display text-base font-bold text-white">
+            Como ganhar XP <span className="text-xs font-semibold text-lime-300 group-open:hidden">Ver</span>
+          </summary>
+          <div className="divide-y divide-zinc-800/80 border-t border-zinc-800/80">
             {tabelaXP.map(([o, v]) => (
               <div key={o} className="flex items-start justify-between gap-3 px-4 py-2.5 text-sm">
                 <span className="min-w-0 text-zinc-300">{o}</span>
@@ -407,8 +410,8 @@ export function CorpoConquistas({
               </div>
             ))}
           </div>
-          <p className="text-[11px] text-zinc-400">O XP é calculado a partir dos seus registros: desmarcar algo tira o XP correspondente.</p>
-        </Secao>
+          <p className="px-4 pb-3 pt-2 text-xs text-zinc-400">Desmarcou? O XP sai junto.</p>
+        </details>
       </div>
     </>
   );

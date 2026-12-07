@@ -256,7 +256,7 @@ export function DesafiosProntos({ inscricoes, setInscricoes, historico, mapa, on
             const medalhas = concluidos.filter((c) => c.id === d.id).length;
             return (
               <button key={d.id} type="button" onClick={() => abrir(d.id)} className="group overflow-hidden rounded-[24px] border border-zinc-800/80 bg-zinc-900/80 text-left transition hover:-translate-y-0.5 hover:border-zinc-700">
-                <span className="relative block aspect-[16/9] w-full overflow-hidden">
+                <span className="relative block aspect-[16/6] w-full overflow-hidden sm:aspect-[16/9]">
                   <Capa src={capaDe(d.id)} acento={ACENTO[d.id]} className="absolute inset-0 h-full w-full transition duration-500 group-hover:scale-[1.03]" />
                   <span className="absolute inset-0 bg-gradient-to-t from-[#09090b] via-[#09090b]/30 to-transparent" aria-hidden />
                   <span className="absolute left-3 top-3 flex gap-1.5">
@@ -270,7 +270,7 @@ export function DesafiosProntos({ inscricoes, setInscricoes, historico, mapa, on
                 </span>
                 <span className="block space-y-2 p-4 pt-3">
                   <span className="block text-sm text-zinc-400">{d.resumo}</span>
-                  <span className="flex items-center gap-1.5" aria-hidden>
+                  <span className="hidden items-center gap-1.5 sm:flex" aria-hidden>
                     {[...new Set(d.diasLista.flatMap((x) => x.itens.map((i) => i.exId)))].slice(0, 4).map((exId) => {
                       const ex = mapa.get(exId);
                       return ex?.imagens?.[0] ? <Miniatura key={exId} src={ex.imagens[0]} ilustrado={ex.ilustrado} pequena /> : null;

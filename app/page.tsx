@@ -771,7 +771,7 @@ export default function Home() {
                 <button onClick={() => setConquistasAbertas(true)} className="flex w-full items-center gap-3 rounded-[22px] border border-zinc-800/80 bg-zinc-900/70 p-3.5 text-left transition hover:border-lime-400/50">
                   <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-lime-400/15 text-lime-400"><Trophy className="h-5 w-5" /></span>
                   <span className="min-w-0 flex-1">
-                    <span className="block font-display font-bold text-white">Nível e conquistas</span>
+                    <span className="block font-display font-bold text-white">Nível e medalhas</span>
                     <span className="block text-xs text-zinc-400">Nível {xp.nivel} · {xp.total.toLocaleString("pt-BR")} XP · {xp.conquistas.filter((c) => c.ganha).length}/{xp.conquistas.length} conquistas</span>
                   </span>
                   <ChevronRight className="h-5 w-5 shrink-0 text-zinc-400" />
