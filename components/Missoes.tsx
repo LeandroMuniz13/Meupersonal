@@ -71,7 +71,7 @@ const ganhoTexto = (id: string) =>
     .map(([k, v]) => `+${v} ${SIGLA[k]}`)
     .join(" ");
 
-const XP_TEXTO = (m: Missao) => (m.tipo === "cronometro" ? "+20 XP" : m.tipo === "guiado" ? "XP de treino" : "XP do dia");
+const XP_TEXTO = (m: Missao) => (m.tipo === "cronometro" ? "+20 XP" : m.tipo === "guiado" ? "+30 XP" : "+XP");
 
 export function Missoes(p: Props) {
   const [aba, setAba] = useState<Situacao>("afazer");

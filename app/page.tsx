@@ -602,7 +602,7 @@ export default function Home() {
               </button>
             ))}
           </nav>
-          <div className="ml-auto flex shrink-0 items-center gap-2">
+          <div className="ml-auto flex shrink-0 items-center gap-1.5 min-[360px]:gap-2">
             {!perfil && (
               <button
                 onClick={() => setAvaliacaoAberta(true)}
@@ -610,10 +610,18 @@ export default function Home() {
                 className="flex items-center gap-1.5 whitespace-nowrap rounded-2xl border border-lime-400/50 bg-lime-400/10 px-2 py-2 text-[11px] min-[360px]:text-xs font-semibold text-lime-200 min-[360px]:px-3"
               >
                 <Sparkles className="h-4 w-4" />
-                <span className="min-[420px]:hidden">Avaliar</span>
+                <span className="hidden min-[400px]:inline min-[420px]:hidden">Avaliar</span>
                 <span className="hidden min-[420px]:inline md:hidden xl:inline">Fazer avaliação</span>
               </button>
             )}
+            <button
+              onClick={() => setAba("personal")}
+              aria-label="Falar com o Personal"
+              aria-current={aba === "personal" ? "page" : undefined}
+              className={cn("grid h-9 w-9 place-items-center rounded-full border transition", aba === "personal" ? "border-lime-400 bg-lime-400 text-zinc-950" : "border-lime-400/50 bg-lime-400/10 text-lime-300 hover:border-lime-400")}
+            >
+              <Bot className="h-5 w-5" />
+            </button>
             <button
               onClick={() => setAba("perfil")}
               aria-label={perfil ? `Perfil (nível ${perfil.nivel})` : "Perfil"}
@@ -809,6 +817,7 @@ export default function Home() {
                 setSub={setSubJogo}
                 xp={xp}
                 liga={liga}
+                diaJornada={missoesSt.inicio ? diaJornadaAtual : null}
                 personagem={nodePersonagem}
                 missoes={nodeMissoes}
                 desafios={<DesafiosProntos inscricoes={inscricoes} setInscricoes={setInscricoes} historico={historico} mapa={mapa} onIniciar={iniciar} diasParado={diasParado} />}
@@ -847,22 +856,12 @@ export default function Home() {
 
       <nav className="fixed bottom-0 left-0 right-0 z-40 grid grid-cols-5 border-t border-zinc-900 bg-[#09090b]/95 px-1 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl md:hidden">
         {abasMovel.map((a) => (
-          <button key={a.id} onClick={() => setAba(a.id)} className={cn("flex min-w-0 flex-col items-center gap-1 pb-2.5 pt-2.5 text-[8px] font-semibold leading-tight tracking-[-0.03em] whitespace-nowrap min-[400px]:text-[9px] min-[480px]:text-[11px] transition-colors", aba === a.id ? "text-lime-400" : "text-zinc-400")}>
+          <button key={a.id} onClick={() => setAba(a.id)} className={cn("flex min-w-0 flex-col items-center gap-1 pb-2.5 pt-2.5 text-[10px] font-semibold leading-tight tracking-[-0.03em] whitespace-nowrap min-[480px]:text-[11px] transition-colors", aba === a.id ? "text-lime-400" : "text-zinc-400")}>
             <a.icon className="h-[22px] w-[22px]" strokeWidth={aba === a.id ? 2.25 : 1.75} />
             {a.label}
           </button>
         ))}
       </nav>
-
-      {aba !== "personal" && !sessao && (
-        <button
-          onClick={() => setAba("personal")}
-          aria-label="Falar com o Personal"
-          className="fixed bottom-[calc(4.6rem+env(safe-area-inset-bottom))] right-4 z-40 grid h-12 w-12 place-items-center rounded-full bg-lime-400 text-zinc-950 shadow-[0_10px_30px_-8px] shadow-lime-400/70 transition active:scale-95 md:bottom-6"
-        >
-          <Bot className="h-6 w-6" />
-        </button>
-      )}
 
       <TreinoDetalhe
         rotina={treinoAberto}

@@ -470,7 +470,7 @@ export function CardDesafioInicio({ inscricoes, historico, diasParado, irParaDes
       <Flame className="h-6 w-6 shrink-0 text-lime-400" />
       <span className="min-w-0 flex-1">
         <span className="block text-sm font-black text-white">{diasParado >= 30 ? "Bora voltar?" : `${diasParado} dias sem treinar`}</span>
-        <span className="block text-xs text-zinc-300">Entre num desafio curto (7 a 30 dias) e ganhe gás de novo.</span>
+        <span className="block text-xs text-zinc-300">Volte com um desafio curto de 7 a 30 dias.</span>
       </span>
       <span className="text-xs font-bold text-lime-300">Ver desafios</span>
     </button>
