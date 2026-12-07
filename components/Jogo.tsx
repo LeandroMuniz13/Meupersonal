@@ -33,9 +33,11 @@ export function Jogo({
   personagem,
   missoes,
   desafios,
-  diaJornada
+  diaJornada,
+  onFicha
 }: {
   diaJornada: number | null;
+  onFicha?: () => void;
   sub: SubJogo;
   setSub: (s: SubJogo) => void;
   xp: ResumoXP;
@@ -48,11 +50,33 @@ export function Jogo({
   const dias = atual ? diasAte(atual.terminaEm) : 0;
   return (
     <div className="space-y-5">
-      <header>
-        <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-lime-400">Jogo</p>
-        <h1 className="font-jogo text-2xl font-black leading-tight text-white">{diaJornada ? `Dia ${diaJornada} de 66` : "Sua jornada de 66 dias"}</h1>
-        <p className="mt-1 text-xs text-zinc-300">{diaJornada ? `Faltam ${Math.max(0, 66 - diaJornada)} dias. Não quebre a sequência.` : "Missões de hoje, ranking da semana e medalhas."}</p>
-      </header>
+      {/* nível sempre no topo: toque abre a ficha do personagem */}
+      <button
+        type="button"
+        onClick={onFicha}
+        aria-label={`Nível ${xp.nivel}. Abrir ficha do personagem`}
+        className="flex w-full items-center gap-3 rounded-[22px] border border-zinc-800/80 bg-zinc-900/70 p-3 text-left transition hover:border-lime-400/50 active:scale-[0.99]"
+      >
+        <span className="grid h-14 w-14 shrink-0 place-items-center rounded-full bg-lime-400 text-zinc-950 shadow-[0_0_24px_-8px] shadow-lime-400/70">
+          <span className="text-center leading-none">
+            <span className="block text-[9px] font-bold uppercase tracking-wider">Nível</span>
+            <span className="font-jogo block text-xl font-black">{xp.nivel}</span>
+          </span>
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="font-jogo block truncate text-base font-black leading-tight text-white">
+            {diaJornada ? `Dia ${diaJornada} de 66` : "Sua jornada de 66 dias"}
+          </span>
+          <span className="mt-1.5 block h-2 overflow-hidden rounded-full bg-zinc-800">
+            <span className="block h-full rounded-full bg-lime-400 transition-[width] duration-500" style={{ width: `${xp.xpParaProximo ? Math.min(100, Math.round((xp.xpNoNivel / xp.xpParaProximo) * 100)) : 0}%` }} />
+          </span>
+          <span className="mt-1 block truncate text-xs text-zinc-300">
+            {xp.xpParaProximo ? `${Math.max(0, xp.xpParaProximo - xp.xpNoNivel).toLocaleString("pt-BR")} XP para o nível ${xp.nivel + 1}` : `Nível ${xp.nivel}`}
+            {diaJornada ? ` · faltam ${Math.max(0, 66 - diaJornada)} dias` : ""}
+          </span>
+        </span>
+        <ChevronRight className="h-5 w-5 shrink-0 text-zinc-400" />
+      </button>
 
       {/* faixa da liga + abas ficam fixas sob o cabeçalho: a liga está sempre à vista, em qualquer aba */}
       <div className="sticky top-[calc(4rem+env(safe-area-inset-top))] z-20 -mx-4 space-y-2 bg-[#09090b]/95 px-4 pb-2 pt-2 backdrop-blur-xl md:top-[72px]">
