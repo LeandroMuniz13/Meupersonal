@@ -256,6 +256,7 @@ export function CorpoConquistas({
   desafios?: { ativos: number; lider?: string; onAbrir: () => void };
   parte: "tudo" | "conquistas";
 }) {
+  const [verTodoXP, setVerTodoXP] = useState(false);
   const pct = xp.xpParaProximo ? Math.min(100, Math.round((xp.xpNoNivel / xp.xpParaProximo) * 100)) : 0;
   const hoje = hojeBrasilia();
   const ultimos7 = Array.from({ length: 7 }, (_, i) => somaDias(hoje, i - 6));
@@ -364,11 +365,11 @@ export function CorpoConquistas({
                   </div>
                   <div className="mt-auto">
                     {c.ganha ? (
-                      <p className="text-[11px] font-semibold text-lime-300">Ganha{c.data ? ` em ${dataCurta(c.data)}` : ""}</p>
+                      <p className="text-xs font-bold text-lime-300">Conquistada{c.data ? ` em ${dataCurta(c.data)}` : ""}</p>
                     ) : c.progresso ? (
                       <div className="space-y-1">
-                        <div className="h-1.5 overflow-hidden rounded-full bg-zinc-800"><div className="h-full rounded-full bg-zinc-500" style={{ width: `${p}%` }} /></div>
-                        <p className="text-[11px] tabular-nums text-zinc-400">{fmt(Math.min(c.progresso.atual, c.progresso.meta))}/{fmt(c.progresso.meta)}</p>
+                        <div className="h-1.5 overflow-hidden rounded-full bg-zinc-800"><div className="h-full rounded-full bg-lime-400/70" style={{ width: `${p}%` }} /></div>
+                        <p className="text-xs tabular-nums text-zinc-300">{fmt(Math.min(c.progresso.atual, c.progresso.meta))}/{fmt(c.progresso.meta)}</p>
                       </div>
                     ) : (
                       <p className="text-[11px] text-zinc-500">Bloqueada</p>
@@ -386,7 +387,7 @@ export function CorpoConquistas({
             <p className={cn(cartao, "p-4 text-sm text-zinc-400")}>Ainda sem XP. Marque uma refeição, beba água ou faça um treino para começar.</p>
           ) : (
             <ul className={cn(cartao, "divide-y divide-zinc-800/80")}>
-              {xp.eventos.slice(0, 15).map((e, i) => (
+              {xp.eventos.slice(0, verTodoXP ? 15 : 5).map((e, i) => (
                 <li key={`${e.data}-${e.tipo}-${i}`} className="flex items-center gap-3 px-4 py-2.5">
                   <span className="w-[4.5rem] shrink-0 text-xs tabular-nums text-zinc-400">{dataCurta(e.data)}</span>
                   <span className="min-w-0 flex-1 truncate text-sm text-zinc-200">{e.desc}</span>
@@ -394,6 +395,11 @@ export function CorpoConquistas({
                 </li>
               ))}
             </ul>
+          )}
+          {xp.eventos.length > 5 && (
+            <button type="button" onClick={() => setVerTodoXP((v) => !v)} className="w-full rounded-2xl border border-zinc-800 py-2.5 text-xs font-bold text-lime-300 transition hover:border-lime-400/50">
+              {verTodoXP ? "Ver menos" : "Ver mais"}
+            </button>
           )}
         </Secao>
 

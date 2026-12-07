@@ -857,7 +857,7 @@ export default function Home() {
       <nav className="fixed bottom-0 left-0 right-0 z-40 grid grid-cols-5 border-t border-zinc-900 bg-[#09090b]/95 px-1 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl md:hidden">
         {abasMovel.map((a) => (
           <button key={a.id} onClick={() => setAba(a.id)} className={cn("flex min-w-0 flex-col items-center gap-1 pb-2.5 pt-2.5 text-[10px] font-semibold leading-tight tracking-[-0.03em] whitespace-nowrap min-[480px]:text-[11px] transition-colors", aba === a.id ? "text-lime-400" : "text-zinc-400")}>
-            <a.icon className="h-[22px] w-[22px]" strokeWidth={aba === a.id ? 2.25 : 1.75} />
+            <a.icon className="h-6 w-6" strokeWidth={aba === a.id ? 2.25 : 1.75} />
             {a.label}
           </button>
         ))}

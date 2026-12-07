@@ -269,7 +269,7 @@ const BARRAS = { Fácil: 1, Médio: 2, Difícil: 3 } as const;
 function CardMissao({ m, s, seq, rodando, prog, onAcao, onDesfazer, onTrocar, onPular }: { m: Missao; s: Situacao; seq: number; rodando: boolean; prog: { txt: string; pct: number }; onAcao: () => void; onDesfazer?: () => void; onTrocar: () => void; onPular: (v: boolean) => void }) {
   const feita = s === "feita";
   const rotuloAcao = feita ? `${m.nome}: feita` : m.tipo === "guiado" ? `Começar ${m.nome}` : m.tipo === "cronometro" ? `Abrir cronômetro: ${m.nome}` : `Ir para ${m.nome}`;
-  const icoBtn = "grid h-9 w-9 place-items-center rounded-md border border-white/15 bg-zinc-950/60 text-zinc-200 backdrop-blur transition hover:bg-zinc-900";
+  const icoBtn = "grid h-11 w-11 place-items-center rounded-lg border border-white/15 bg-zinc-950/60 text-zinc-200 backdrop-blur transition hover:bg-zinc-900";
   return (
     <li className={cn("relative isolate min-h-[148px] overflow-hidden rounded-xl border-2 bg-zinc-900 shadow-[3px_3px_0_0_rgba(0,0,0,.5)]", feita ? "border-lime-400/70" : "border-zinc-700/80")}>
       <FotoCinema src={fotoApp(m.foto, 700)} className="absolute inset-0 -z-10" />
@@ -306,12 +306,8 @@ function CardMissao({ m, s, seq, rodando, prog, onAcao, onDesfazer, onTrocar, on
         </div>
         <div className="mt-6 flex items-end gap-3">
           <div className="min-w-0 flex-1">
-            <h3 className="font-jogo text-[22px] font-extrabold leading-tight text-white [text-shadow:0_2px_10px_rgba(0,0,0,.6)]">{m.nome}</h3>
-            <p className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] font-medium text-zinc-200">
-              <span className="inline-flex items-center gap-1">
-                <Repeat className="h-3.5 w-3.5" /> Diária
-              </span>
-              <span aria-hidden className="text-zinc-500">|</span>
+            <h3 className="font-jogo text-xl font-extrabold leading-tight text-white [text-shadow:0_2px_10px_rgba(0,0,0,.6)]">{m.nome}</h3>
+            <p className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-medium text-zinc-200 [&>*]:whitespace-nowrap">
               <span className="inline-flex items-center gap-1" aria-label={`Nível ${m.nivel}`}>
                 <span aria-hidden className="inline-flex items-end gap-[2px]">
                   {[1, 2, 3].map((b) => (
@@ -323,7 +319,7 @@ function CardMissao({ m, s, seq, rodando, prog, onAcao, onDesfazer, onTrocar, on
               <span aria-hidden className="text-zinc-500">|</span>
               <span className="tabular-nums">{prog.txt}</span>
             </p>
-            <p className="mt-1 inline-flex items-center gap-1 text-[11px] font-semibold text-zinc-400">
+            <p className="mt-1 inline-flex flex-wrap items-center gap-1 whitespace-nowrap text-xs font-semibold text-zinc-300">
               {m.minutos > 0 && (
                 <>
                   <Clock className="h-3 w-3" /> {m.minutos} min <span aria-hidden className="mx-1 text-zinc-600">·</span>

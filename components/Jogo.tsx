@@ -64,10 +64,10 @@ export function Jogo({
           <Trophy className="h-6 w-6" />
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block text-[10px] font-bold uppercase tracking-[0.14em] text-lime-400">Liga {atual?.nome ?? NOME_LIGA}</span>
+          <span className="block text-[11px] font-bold uppercase tracking-[0.14em] text-lime-400">Liga {atual?.nome ?? NOME_LIGA}</span>
           {atual ? (
             <>
-              <span className="font-jogo block text-lg font-black leading-tight text-white">{atual.posicao}º de {atual.total}</span>
+              <span className="font-jogo block text-2xl font-black leading-tight text-white">{atual.posicao}º <span className="text-sm font-bold text-zinc-300">de {atual.total}</span></span>
               <span className="block text-xs text-zinc-300">
                 {DIVISOES[atual.divisao] ?? "Divisão"} · {dias === 0 ? "fecha hoje" : `fecha em ${dias} ${dias === 1 ? "dia" : "dias"}`} · {atual.sobem > 0 && atual.posicao <= atual.sobem ? "na zona de subida" : "dispute o topo"}
               </span>
@@ -95,7 +95,7 @@ export function Jogo({
             aria-selected={sub === s.id}
             onClick={() => setSub(s.id)}
             className={cn(
-              "font-jogo rounded-xl px-0.5 py-2.5 text-[11px] min-[360px]:text-xs font-extrabold transition",
+              "font-jogo rounded-2xl px-0.5 py-3 text-[11px] min-[360px]:text-xs font-extrabold transition",
               sub === s.id ? "bg-lime-400 text-zinc-950" : "text-zinc-300 hover:text-white"
             )}
           >
@@ -145,7 +145,7 @@ export function ResumoJogo({
         <span className="min-w-0 flex-1 space-y-1.5">
           <span className="flex items-baseline justify-between gap-2">
             <span className="font-jogo text-sm font-extrabold text-white">{iniciou && diaJornada ? `Dia ${diaJornada} de 66` : "Jornada de 66 dias"}</span>
-            <span className="shrink-0 text-[11px] font-semibold tabular-nums text-lime-300">+{xp.hoje} XP hoje</span>
+            <span className="shrink-0 text-xs font-semibold tabular-nums text-lime-300">+{xp.hoje} XP hoje</span>
           </span>
           <span className="block h-1.5 overflow-hidden rounded-full bg-zinc-800">
             <span className="block h-full rounded-full bg-lime-400" style={{ width: `${pct}%` }} />
@@ -158,14 +158,14 @@ export function ResumoJogo({
       </button>
       <button
         onClick={() => onAbrir("liga")}
-        className="flex w-full items-center gap-2 rounded-2xl bg-zinc-950/60 px-3 py-2.5 text-left text-xs transition hover:bg-zinc-950"
+        className="flex w-full items-center gap-3 rounded-2xl border border-lime-400/30 bg-lime-400/10 p-3 text-left text-sm transition hover:border-lime-400"
         aria-label={atual ? `Liga: ${atual.posicao}º lugar. Ver ranking` : "Entrar na liga"}
       >
-        <Trophy className="h-4 w-4 shrink-0 text-lime-400" />
-        <span className="min-w-0 flex-1 truncate font-semibold text-zinc-200">
+        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-lime-400 text-zinc-950"><Trophy className="h-5 w-5" /></span>
+        <span className="min-w-0 flex-1 truncate font-extrabold text-white">
           {atual ? `Liga · ${atual.posicao}º de ${atual.total}` : liga.local ? "Liga · você está dentro" : "Entrar na liga"}
         </span>
-        <span className="shrink-0 font-bold text-lime-300">Ranking</span>
+        <ChevronRight className="h-5 w-5 shrink-0 text-lime-300" />
       </button>
     </section>
   );
