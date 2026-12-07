@@ -140,9 +140,13 @@ export function Missoes(p: Props) {
 
       {/* Intensidade: os treinos se ajustam ao nível */}
       {p.intensidade && p.onIntensidade && (
-        <div className="rounded-2xl border border-zinc-800/80 bg-zinc-900/50 p-3">
+        <details className="group rounded-2xl border border-zinc-800/80 bg-zinc-900/50 p-3" data-intensidade>
+          <summary className="flex cursor-pointer list-none items-center justify-between text-[11px] font-bold uppercase tracking-[0.14em] text-zinc-300">
+            <span>Intensidade: {INTENSIDADES.find((x) => x.id === p.intensidade)?.nome}</span>
+            <span className="text-lime-300 group-open:hidden">Ajustar</span>
+          </summary>
+          <div className="mt-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="w-full text-[11px] font-bold uppercase tracking-[0.14em] text-zinc-400 min-[360px]:w-auto">Intensidade</p>
             <div role="radiogroup" aria-label="Intensidade das missões" className="grid w-full grid-cols-3 gap-1 min-[360px]:w-auto min-[360px]:min-w-[220px]">
               {INTENSIDADES.map((x) => (
                 <button
@@ -162,7 +166,8 @@ export function Missoes(p: Props) {
             </div>
           </div>
           <p className="mt-2 text-xs text-zinc-400">{INTENSIDADES.find((x) => x.id === p.intensidade)?.resumo}</p>
-        </div>
+          </div>
+        </details>
       )}
 
       {/* Abas */}

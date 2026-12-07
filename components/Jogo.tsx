@@ -54,40 +54,31 @@ export function Jogo({
         <p className="mt-1 text-xs text-zinc-300">{diaJornada ? `Faltam ${Math.max(0, 66 - diaJornada)} dias. Não quebre a sequência.` : "Missões de hoje, ranking da semana e medalhas."}</p>
       </header>
 
-      {/* a liga fica sempre à vista (some na própria aba Liga, para não duplicar) */}
-      {sub !== "liga" && <button
-        onClick={() => setSub("liga")}
-        className="flex w-full items-center gap-3 rounded-[22px] border border-lime-400/40 bg-lime-400/10 p-4 text-left transition hover:border-lime-400 active:scale-[0.99]"
-        aria-label={atual ? `Liga ${atual.nome ?? NOME_LIGA}: você está em ${atual.posicao}º lugar. Ver ranking` : `Liga ${NOME_LIGA}: entrar`}
-      >
-        <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-lime-400 text-zinc-950">
-          <Trophy className="h-6 w-6" />
-        </span>
-        <span className="min-w-0 flex-1">
-          <span className="block text-[11px] font-bold uppercase tracking-[0.14em] text-lime-400">Liga {atual?.nome ?? NOME_LIGA}</span>
-          {atual ? (
-            <>
-              <span className="font-jogo block text-2xl font-black leading-tight text-white">{atual.posicao}º <span className="text-sm font-bold text-zinc-300">de {atual.total}</span></span>
-              <span className="block text-xs text-zinc-300">
-                {DIVISOES[atual.divisao] ?? "Divisão"} · {dias === 0 ? "fecha hoje" : `fecha em ${dias} ${dias === 1 ? "dia" : "dias"}`} · {atual.sobem > 0 && atual.posicao <= atual.sobem ? "na zona de subida" : "dispute o topo"}
+      {/* faixa da liga + abas ficam fixas sob o cabeçalho: a liga está sempre à vista, em qualquer aba */}
+      <div className="sticky top-[calc(4rem+env(safe-area-inset-top))] z-20 -mx-4 space-y-2 bg-[#09090b]/95 px-4 pb-2 pt-2 backdrop-blur-xl md:top-[72px]">
+        {sub !== "liga" && (
+          <button
+            onClick={() => setSub("liga")}
+            className="flex w-full items-center gap-3 rounded-2xl border border-lime-400/40 bg-lime-400/10 px-3 py-2.5 text-left transition hover:border-lime-400 active:scale-[0.99]"
+            aria-label={atual ? `Liga ${atual.nome ?? NOME_LIGA}: você está em ${atual.posicao}º lugar. Ver ranking` : `Liga ${NOME_LIGA}: entrar`}
+          >
+            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-lime-400 text-zinc-950"><Trophy className="h-5 w-5" /></span>
+            <span className="min-w-0 flex-1">
+              <span className="font-jogo block truncate text-sm font-black leading-tight text-white">
+                {atual ? `${atual.posicao}º de ${atual.total}` : liga.local ? "Você está na liga" : "Dispute o topo"}
               </span>
-            </>
-          ) : liga.local ? (
-            <>
-              <span className="font-jogo block text-lg font-black leading-tight text-white">Você está na liga</span>
-              <span className="block text-xs text-zinc-300">Zero XP esta semana. Faça uma missão para aparecer no ranking.</span>
-            </>
-          ) : (
-            <>
-              <span className="font-jogo block text-lg font-black leading-tight text-white">Dispute o topo</span>
-              <span className="block text-xs text-zinc-300">Todo domingo o ranking fecha. Quem lidera sobe de divisão.</span>
-            </>
-          )}
-        </span>
-        <span className="shrink-0 text-xs font-bold text-lime-300">Ver ranking</span>
-      </button>}
-
-      <div role="tablist" aria-label="Seções do jogo" className="grid grid-cols-4 gap-1.5 rounded-2xl bg-zinc-900/80 p-1">
+              <span className="block truncate text-xs text-zinc-300">
+                {atual
+                  ? `${DIVISOES[atual.divisao] ?? "Divisão"} · ${dias === 0 ? "fecha hoje" : `fecha em ${dias} ${dias === 1 ? "dia" : "dias"}`}`
+                  : liga.local
+                    ? "Faça uma missão para aparecer no ranking"
+                    : "Liga semanal: quem lidera sobe de divisão"}
+              </span>
+            </span>
+            <span className="shrink-0 text-xs font-bold text-lime-300">{!atual && !liga.local ? "Entrar" : "Ranking"}</span>
+          </button>
+        )}
+        <div role="tablist" aria-label="Seções do jogo" className="grid grid-cols-4 gap-1.5 rounded-2xl bg-zinc-900/80 p-1">
         {SUBS.map((s) => (
           <button
             key={s.id}
@@ -102,6 +93,7 @@ export function Jogo({
             {s.label}
           </button>
         ))}
+        </div>
       </div>
 
       {sub === "missoes" && (

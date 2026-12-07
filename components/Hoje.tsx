@@ -41,17 +41,6 @@ export function CardHoje(p: HojeProps) {
         <span className="text-xs text-zinc-400">{new Date().toLocaleDateString("pt-BR", { weekday: "long", day: "2-digit", month: "short" })}</span>
       </div>
 
-      {p.checkinPendente && (
-        <button onClick={p.onCheckin} className="flex w-full items-center gap-3 rounded-2xl border border-lime-400/40 bg-lime-400/10 px-3 py-3 text-left">
-          <span className={cn(icone, "bg-lime-400 text-zinc-950")}><ClipboardCheck className="h-5 w-5" /></span>
-          <span className="min-w-0 flex-1">
-            <span className="block text-sm font-bold text-white">Check-in da semana</span>
-            <span className="block text-xs text-zinc-300">Veja como foi a semana passada e escolha 1 meta (1 min)</span>
-          </span>
-          <span className="rounded-full bg-lime-400 px-3 py-1.5 text-xs font-bold text-zinc-950">Fazer</span>
-        </button>
-      )}
-
       {/* Treino */}
       {p.treino || p.treinoFeito ? (
         <button onClick={p.treinoFeito ? undefined : p.onTreino} disabled={p.treinoFeito} className={cn(linha, p.treinoFeito && "cursor-default")} aria-label={p.treinoFeito ? "Treino de hoje feito" : `Começar ${p.treino?.nome}`}>
@@ -77,7 +66,7 @@ export function CardHoje(p: HojeProps) {
           </span>
           <span className="mt-2 block h-1.5 overflow-hidden rounded-full bg-zinc-800"><span className="block h-full rounded-full bg-sky-400" style={{ width: `${pctAgua}%` }} /></span>
         </span>
-        <button onClick={p.onAgua} aria-label="Somar 1 copo de água" className="grid h-11 shrink-0 place-items-center rounded-full bg-sky-400 px-3.5 text-sm font-bold text-zinc-950 active:scale-95">
+        <button onClick={p.onAgua} aria-label="Somar 1 copo de água" className="grid h-11 shrink-0 place-items-center rounded-full border border-zinc-600 bg-zinc-800 px-3.5 text-sm font-bold text-zinc-100 active:scale-95">
           <span className="flex items-center gap-1"><Plus className="h-4 w-4" />1</span>
         </button>
       </div>
@@ -93,11 +82,22 @@ export function CardHoje(p: HojeProps) {
           {p.refeicao && <span className="mt-0.5 block text-xs text-zinc-400">{p.refeicao.kcal} kcal · {p.refeicoesFeitas} de {p.refeicoesTotal} feitas hoje</span>}
         </span>
         {p.refeicao && (
-          <button onClick={p.onMarcarRefeicao} aria-label={`Marcar ${p.refeicao.nome} como feita`} className="grid h-11 shrink-0 place-items-center rounded-full bg-amber-400 px-3.5 text-sm font-bold text-zinc-950 active:scale-95">
+          <button onClick={p.onMarcarRefeicao} aria-label={`Marcar ${p.refeicao.nome} como feita`} className="grid h-11 shrink-0 place-items-center rounded-full border border-zinc-600 bg-zinc-800 px-3.5 text-sm font-bold text-zinc-100 active:scale-95">
             <span className="flex items-center gap-1"><Check className="h-4 w-4" />Comi</span>
           </button>
         )}
       </div>
+
+      {p.checkinPendente && (
+        <button onClick={p.onCheckin} className="flex w-full items-center gap-3 rounded-2xl border border-zinc-700 px-3 py-3 text-left transition hover:border-zinc-500">
+          <span className={cn(icone, "bg-zinc-800 text-zinc-200")}><ClipboardCheck className="h-5 w-5" /></span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-sm font-bold text-white">Check-in da semana</span>
+            <span className="block text-xs text-zinc-300">Veja como foi a semana passada e escolha 1 meta (1 min)</span>
+          </span>
+          <span className="rounded-full border border-zinc-600 px-3 py-1.5 text-xs font-bold text-zinc-100">Fazer</span>
+        </button>
+      )}
 
       <button onClick={p.onRegistrar} className="flex min-h-[64px] w-full items-center gap-3 rounded-2xl border border-dashed border-zinc-700 px-3.5 py-3 text-left transition hover:border-lime-400/60">
         <span className={cn(icone, "bg-lime-400/10 text-lime-400")}><Mic className="h-5 w-5" /></span>

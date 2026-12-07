@@ -97,7 +97,7 @@ export function CardPersonagem({ ficha, nivel, xpPct, xpFalta, diaJornada, nome,
       {/* foto no lado direito, esmaecendo para a esquerda */}
       <span aria-hidden className="absolute inset-0 -z-10">
         <AvatarRank letra={ficha.rank.atual.letra} className="absolute inset-y-0 right-0 h-full w-[78%] object-[70%_12%] min-[400px]:w-[68%]" />
-        <span className="absolute inset-0 bg-gradient-to-r from-zinc-950 via-zinc-950/55 to-transparent" />
+        <span className="absolute inset-0 bg-gradient-to-r from-zinc-950 from-35% via-zinc-950/80 via-60% to-transparent" />
         <span className="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-zinc-950 via-zinc-950/80 to-transparent" />
       </span>
       <div className="relative px-4 pt-4">
@@ -105,7 +105,7 @@ export function CardPersonagem({ ficha, nivel, xpPct, xpFalta, diaJornada, nome,
           <p className="min-w-0 truncate font-jogo text-[22px] font-extrabold min-[360px]:text-[26px] leading-none tracking-tight text-white">{titulo}</p>
           <ChevronRight className="mt-0.5 h-5 w-5 shrink-0 text-zinc-500 transition group-hover:translate-x-0.5 group-hover:text-lime-300" />
         </div>
-        <p className="mt-0.5 text-[11px] font-bold uppercase tracking-[0.16em] text-zinc-400">
+        <p className="mt-1 max-w-[62%] text-[11px] font-bold uppercase leading-snug tracking-[0.12em] text-zinc-300">
           {ficha.classe.nome} · Rank {ficha.rank.atual.letra} {ficha.rank.atual.nome}
         </p>
         <div className="mt-3 flex items-end gap-2">
@@ -113,7 +113,7 @@ export function CardPersonagem({ ficha, nivel, xpPct, xpFalta, diaJornada, nome,
         </div>
         <p
           aria-label={`Nível ${nivel}`}
-          className="font-jogo text-[88px] font-black leading-[0.82] tracking-tighter text-zinc-50 tabular-nums [text-shadow:4px_4px_0_#65a30d]"
+          className="font-jogo text-[64px] font-black leading-[0.85] tracking-tighter text-zinc-50 tabular-nums [text-shadow:4px_4px_0_#65a30d]"
         >
           {nivel}
         </p>
